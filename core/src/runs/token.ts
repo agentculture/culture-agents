@@ -10,6 +10,11 @@
  * - `steer`, `cancel` and `answer` present it in their body; the core hashes what was presented and
  *   compares the two digests in constant time. A wrong token, or a run without a stored one (a run
  *   recorded before 4.0), is `denied`.
+ * - The one exception (owner-approved deviation d1): a cancel that says `without_token: true` instead
+ *   of carrying a token is accepted from the owner of this core's control socket (whoever can open
+ *   that socket, by file permission), and only from it: never over the fleet transport, and never a
+ *   steer or an answer. The action records it (`without_token` on the action record). A request with
+ *   both a token and the marker is refused by the schema, so a wrong token is never downgraded.
  * - A replayed submit (the same idempotency key and request) gets a new token, whose hash replaces
  *   the stored one: the first response may have been lost, and only the latest token works.
  */
@@ -56,9 +61,30 @@ export function requireRunToken(dir: string, runId: string, presented: string): 
   throw new ControlError("denied", `The request does not carry the token of run ${runId}; only the holder of the token its submit returned may steer, cancel or answer it.`);
 }
 
-/** A control request as it travels on: without the token, which is never recorded or sent to the worker. */
-export function withoutToken<T extends { run_token?: string }>(request: T): Omit<T, "run_token"> {
+/** What a control request presents as its authority: the run's token, or (a cancel only) the marker that it has none. */
+export interface Authority {
+  run_token?: string;
+  without_token?: true;
+}
+
+/**
+ * Refuse with `denied` unless the request may act on run `runId`: it carries the run's token, or it is
+ * a cancel without the token (`without_token`) that arrived on this core's own control socket.
+ */
+export function requireAuthority(dir: string, runId: string, request: Authority, ownerSocket: boolean): void {
+  if (request.without_token !== true) return requireRunToken(dir, runId, request.run_token ?? "");
+  if (ownerSocket) return;
+  throw new ControlError("denied", `A cancel without the token of run ${runId} is accepted only on this core's own control socket, never from another fleet member: the operator of this core can make it there.`);
+}
+
+/**
+ * A control request as it travels on and as its idempotency digest sees it: without the token, which is
+ * never recorded or sent to the worker, and without the marker of a cancel made without it. Both say
+ * who may act; neither is the request.
+ */
+export function withoutToken<T extends Authority>(request: T): Omit<T, "run_token" | "without_token"> {
   const rest: T = { ...request };
   Reflect.deleteProperty(rest, "run_token");
+  Reflect.deleteProperty(rest, "without_token");
   return rest;
 }

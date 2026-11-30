@@ -97,10 +97,16 @@ export interface SubmitOptions {
   remote?: boolean;
 }
 
-/** What a steer or cancel from another fleet member adds; a local one passes none. */
+/** What a steer or cancel from another fleet member adds, and what the control socket's routes add. */
 export interface ControlOptions {
   /** The action's idempotency key lives in this namespace (one per member), as a remote submit's does. */
   keyNamespace?: string;
+  /**
+   * The request arrived on this core's own control socket, whose owner (by file permission) may cancel
+   * a run without its token (deviation d1). Set only by the socket's routes (routes.ts); a request from
+   * another fleet member never sets it, so a tokenless cancel from one is `denied`.
+   */
+  ownerSocket?: boolean;
 }
 
 export interface RunListQuery {

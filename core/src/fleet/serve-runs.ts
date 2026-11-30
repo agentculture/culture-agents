@@ -13,7 +13,8 @@
  * - `GET /v1/fleet/runs/{id}`, `GET .../events`, `POST .../steer`, `POST .../cancel`: only on a run
  *   that this member submitted (`denied` otherwise). A steer or cancel must also carry the run's
  *   token in its body (4.0), checked by the run service as for a local caller: the member check
- *   says who may ask, the token that the asker holds the run. Nothing here widens what a member may do.
+ *   says who may ask, the token that the asker holds the run. Nothing here widens what a member may do:
+ *   these calls never set `ownerSocket`, so a member's cancel without the token is `denied` (deviation d1).
  * - `GET /v1/fleet/runs/{id}/result` and `GET .../bundle` (3.3, bundle.ts): the outcome of a finished
  *   run this member submitted, and its branch as a git bundle holding only that run's ref. Events,
  *   result and bundle cross unredacted; events and bundle carry the sensitivity header.
