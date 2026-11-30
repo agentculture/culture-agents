@@ -133,6 +133,12 @@ ATTACH_FLAGS = (
 )
 CANCEL_FLAGS = (
     Flag(names=("--reason",), dest="reason", help="why, recorded with the action"),
+    Flag(
+        names=("--without-token",),
+        dest="without_token",
+        action="store_true",
+        help="cancel without the run's token (only the core's socket owner; recorded as such)",
+    ),
     *CALLER_FLAGS,
 )
 

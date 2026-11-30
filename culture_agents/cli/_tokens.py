@@ -54,8 +54,17 @@ def save(run_id: str, token: str) -> None:
         raise _unstorable(exc.__class__.__name__) from None
 
 
-def load(run_id: str) -> str:
-    """The stored token of a run, or a user error that says only the submitter controls it."""
+_CANCEL_HINT = (
+    "; the owner of the core's socket may cancel without the token: "
+    "'agents runs cancel <run_id> --without-token' (recorded as such)"
+)
+
+
+def load(run_id: str, cancel: bool = False) -> str:
+    """The stored token of a run, or a user error that says only the submitter controls it.
+
+    ``cancel`` adds the one way left without the token (deviation d1) to the hint.
+    """
     path = _path(run_id)
     token = None
     if path is not None:
@@ -72,7 +81,7 @@ def load(run_id: str) -> str:
                 "only the submitter can steer, cancel or answer a run: run the verb as the user "
                 "who submitted it, or from the process that kept the token ('runs submit "
                 "--print-token'); a run recorded before API 4.0 has no token and cannot be "
-                "controlled"
+                "controlled" + (_CANCEL_HINT if cancel else "")
             ),
         )
     return token

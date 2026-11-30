@@ -17,7 +17,8 @@ caller's checkout from a git bundle (``_fetch``).
 
 API 4.0: the core returns a run's token once, at submit. The CLI stores it for the submitting
 user (``_tokens``: a 0600 file in a 0700 directory) and ``steer``, ``cancel`` and ``answer``
-send it; it is a secret and is printed only when ``submit --print-token`` asks.
+send it; it is a secret and is printed only when ``submit --print-token`` asks. One exception
+(deviation d1): ``cancel --without-token`` sends no token, for the core's socket owner.
 
 Task text and steer messages are data sent verbatim, never interpreted.
 """
@@ -264,12 +265,19 @@ def runs_steer(
 def runs_cancel(
     run_id: str,
     reason: str | None = None,
+    without_token: bool = False,
     caller: str | None = None,
     caller_kind: str | None = None,
     idempotency_key: str | None = None,
 ) -> Rendered:
-    """Cancel a run; it moves to cancelling, then a terminal state."""
-    token = _tokens.load(run_id)
+    """Cancel a run; it moves to cancelling, then a terminal state.
+
+    ``--without-token`` (deviation d1) sends ``without_token: true`` and no token, stored or not:
+    the core takes it only from the owner of its own control socket and records it on the action.
+    """
+    authority = (
+        {"without_token": True} if without_token else {"run_token": _tokens.load(run_id, True)}
+    )
     client = CoreClient()
     key, generated = _key(idempotency_key)
     body = _drop_none(
@@ -277,13 +285,24 @@ def runs_cancel(
             "caller": _principal(client, caller, caller_kind),
             "reason": reason,
             "idempotency_key": key,
-            "run_token": token,
+            **authority,
         }
     )
     route = client.run_route(run_id)[0] + "/cancel"
-    return _keyed(
-        _render.accepted(client.post_keyed(route, "accepted_response", body)), key, generated
-    )
+    try:
+        sent = client.post_keyed(route, "accepted_response", body)
+    except CoreError as exc:
+        if without_token and exc.error_code == "denied" and client.is_remote(run_id):
+            node = _text.visible(run_id.split("-", 1)[0])
+            exc.remediation = (
+                f"a run on another member is not cancelled without its token from here: the "
+                f"operator of {node} can run 'agents runs cancel <run_id> --without-token' on "
+                f"{node}'s own core socket"
+            )
+        raise
+    if without_token and not _mode.JSON_MODE.get():
+        sys.stderr.write("note: the cancel was made without the run token; the run records it\n")
+    return _keyed(_render.accepted(sent), key, generated)
 
 
 def runs_answer(

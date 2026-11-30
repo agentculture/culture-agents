@@ -296,6 +296,8 @@ def _action(action: Any) -> str:
         f"{_val(_get(action, 'kind'))} {_val(_get(action, 'outcome'))} "
         f"for {_val(_get(action, 'run_id'))} (action {_val(_get(action, 'id'))})"
     )
+    if _get(action, "without_token") is True:  # a cancel the socket's owner made (deviation d1)
+        text += " (without the run token)"
     error = _get(action, "error")
     return f"{text}: {_error(error)}" if error else text
 

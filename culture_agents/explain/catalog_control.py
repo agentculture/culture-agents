@@ -254,12 +254,24 @@ Starts cancellation: the run moves to `cancelling`, then a terminal state once
 the harness has stopped. `--reason` is recorded. `--idempotency-key` is
 generated and printed when omitted, and retried unchanged after a timeout. It
 sends the run's token as `steer` does: with none stored it fails as a user
-error and sends nothing (only the submitter can cancel). Cancelling a run that is
-already `cancelling` is accepted and has no further effect.
+error and sends nothing (only the submitter can cancel), and its hint names
+`--without-token`. Cancelling a run that is already `cancelling` is accepted and
+has no further effect.
+
+`--without-token` sends the cancel without the run's token (`without_token:
+true`, never with a token, even a stored one), for a run whose token is lost.
+The owner of the core's control socket may do this, and only cancel: `steer`
+and `answer` have no such flag. The core records the action as made without
+the token: `runs logs` shows `(without the run token)` on it, and in text mode
+the CLI notes it on stderr. Keys and retries work as for any cancel. A run on
+another fleet member cannot be cancelled this way from here: that member
+refuses it `denied`, and only the operator of that member can, on its own
+core's socket.
 
 ## Usage
 
     agents runs cancel <run_id> --reason "wrong repository"
+    agents runs cancel <run_id> --without-token --reason "token lost"
 
 {CORE_NOTE}"""
 
