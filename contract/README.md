@@ -557,7 +557,9 @@ change, and the version rule above applies between released versions.
   state, live control, delivery, idempotency key). The action record carries
   `without_token: true`, so `run.control` (and `run.refused`, when a later
   check refuses it) shows in `runs.logs` that the cancel was made without the
-  token. `steer_request` and `answer_request` have no such field: a body with
+  token. It does not read the run's stored hash, so a run recorded before 4.0
+  is not refused at this step either (whether its worker takes the cancel is
+  not tested). `steer_request` and `answer_request` have no such field: a body with
   it is `invalid`.
 - **A remote run whose token is lost.** The caller cannot cancel it: its core
   forwards the body to the executing member, which refuses a cancel without

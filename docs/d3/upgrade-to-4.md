@@ -17,8 +17,9 @@ is not planned and not tested.
   and a remote run between them cannot be submitted, shown, steered or cancelled.
 - **Runs still active from before 4.0 cannot be controlled afterwards.** A run recorded by a 3.x
   core has no token. A 4.0 core answers `steer`, `cancel` and `answer` on it with `denied`, and
-  there is no way to grant one. Such a run keeps running until it ends on its own; the only way
-  to stop it is the operating system (stop its worker), after which it ends `unknown`. Finish or
+  there is no way to grant one. Such a run keeps running until it ends on its own; the only
+  tested way to stop it is the operating system (stop its worker), after which it ends `unknown`
+  (step 8 says what the socket owner's cancel without the token does and does not promise here). Finish or
   cancel every active run, on every host, before the upgrade. Reading (`show`, `list`, `attach`,
   `logs`, `result`) works as before.
 - **A 3.x core cannot read a 4.0 run directory.** The store schema is 2 in 4.0. A 3.x core
@@ -58,6 +59,21 @@ is not planned and not tested.
 7. **Scripts that parse `--json`.** The submit output is unchanged unless `--print-token` is
    given, which adds `run_token`. A caller reference is passed with `--caller-ref <scheme>
    <name>=<value> ...`; without it nothing changes.
+8. **A lost token: cancel without it, on the run's own core.** The owner of a core's control
+   socket (whoever can open it, by file permission) may cancel, and only cancel, a run of that
+   core without its token: `agents runs cancel <run_id> --without-token` (owner-approved
+   deviation d1). The core records the cancel in the run's events as made without the token, and
+   `agents runs logs` shows `(without the run token)` on it. `steer` and `answer` still need the
+   token. Without the flag, a cancel with no stored token fails as before, and its hint names the
+   flag.
+   - **A run on a remote member whose token is lost:** the caller cannot cancel it. Its core
+     forwards the cancel to the member, and the member refuses a cancel without the token that
+     comes over the fleet transport (`denied`); the operator of that member can cancel it on that
+     member's own socket, with the same command run on that host. Nothing more is built for this
+     case.
+   - The cancel without the token does not read the run's stored token hash, so it is not refused
+     for a run recorded before 4.0 either. Whether such a run's worker takes the cancel after the
+     upgrade is not tested; treat those runs as the first section says.
 
 ## If a host was missed
 

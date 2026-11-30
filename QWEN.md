@@ -210,8 +210,14 @@ one refuse each other (exit 2, `incompatible_version`), so every core, CLI and f
 moves together, and runs still active from before 4.0 cannot be steered, cancelled or answered
 (`docs/d3/upgrade-to-4.md`). **Token rule:** a submit returns the run's `run_token` once (the
 core keeps only its hash); `steer`, `cancel` and `answer` must carry it (missing is `invalid`,
-wrong or absent on the core is `denied`), on remote runs too. The CLI stores it for the
-submitting user (a 0600 file in a 0700 directory under
+wrong or absent on the core is `denied`), on remote runs too. One exception (owner-approved
+deviation d1): the socket's owner may cancel, and only cancel, a run without its token by sending
+`without_token: true` in place of `run_token` (`agents runs cancel <run_id> --without-token`);
+the core accepts it only on its own control socket, never over the fleet transport (a remote
+run whose token is lost is cancelled by that member's operator on that member's socket), and
+records the cancel in the run's events as made without the token; `steer` and `answer` still
+need the token, and a body with neither the token nor the marker is still `invalid`. The CLI
+stores it for the submitting user (a 0600 file in a 0700 directory under
 `${XDG_STATE_HOME:-$HOME/.local/state}/culture-agents/tokens`, never `/tmp`), reads it for those
 verbs, removes it when it learns the run is terminal, and never prints, logs or puts it in an
 error message; only `agents runs submit --print-token` prints it. Never write a real token into
