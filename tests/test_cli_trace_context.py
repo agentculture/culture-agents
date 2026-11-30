@@ -62,9 +62,7 @@ def test_a_malformed_trace_context_is_refused_as_internal(core, capsys) -> None:
 
 
 def test_a_remote_run_shows_the_executing_members_trace_context(core, capsys) -> None:
-    core.respond(
-        "GET /v1/version", 200, {**fixture("version", "root.current"), "node": "xxxxxxxx"}
-    )
+    core.respond("GET /v1/version", 200, {**fixture("version", "root.current"), "node": "xxxxxxxx"})
     view = {
         "run_id": RUN_ID,
         "node": "thor",
