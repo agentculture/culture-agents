@@ -199,11 +199,12 @@ Edit the Owner/Model columns before approving gate 2 — the default Model is a 
 
 ### t15 — Part two: the design record, for the owner's approval
 
-- instruction: Write docs/d3/part-two-design.md with one-line questions and a recommended answer each, as D2's part two design record did. It must settle: how a person signs in (parked v13); what compaction does to stored messages and who performs it (v8); which model embeds messages and how the producer reaches the gateway (v9); the UI's stack and where it is served from; whether a resident agent is present in culture-chat, in IRC or both (v11); and how a client lists rooms, members and threads and reads presence, which protocol version 1 has no frame for (deviation d2, item 4 of docs/d3/agentirc-behaviours.md). Status 'pending' until the owner approves. No code.
+- instruction: Write docs/d3/part-two-design.md with one-line questions and a recommended answer each, as D2's part two design record did. It must settle: how a person signs in (parked v13); what compaction does to stored messages and who performs it (v8); which model embeds messages and how the producer reaches the gateway (v9); the UI's stack and where it is served from; whether a resident agent is present in culture-chat, in IRC or both (v11); how a client lists rooms, members and threads and reads presence, which protocol version 1 has no frame for (deviation d2, item 4 of docs/d3/agentirc-behaviours.md); and the three protocol gaps of deviation d4: how a node added to a room's scope later takes the room's history, how an operator narrows a link locally, and a 'notice' kind for the run marker. Status 'pending' until the owner approves. No code.
 - acceptance:
   - each of the parked items v8, v9, v11 and v13 has a question with a recommended answer in the record
   - no part two code task starts before the record's status is 'approved' by the owner
   - the record has a question with a recommended answer for room, member, thread and presence queries
+  - the record has a question with a recommended answer for each of the three protocol gaps of deviation d4
 
 ## Wave 8
 

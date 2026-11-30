@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.0] - 2026-12-01
+
+### Added
+
+- Control API 4.0 (breaking). A submit may carry a `caller_ref` (a closed `{scheme, values}` object) and returns a per-run `run_token` once; the core stores only its SHA-256.
+- `agents runs cancel --without-token`: the owner of the core's own socket may cancel, and only cancel, a run whose token is lost; the run's events record it. Never over the fleet transport.
+- A run carries its W3C trace context (`trace.traceparent`), computed by the same code the trace exporter uses.
+- `agents runs submit --caller-ref` and `--print-token`; the CLI keeps run tokens in its own state directory (mode 0600) and removes them when a run is terminal.
+- `tests/acceptance/d3/`: stopping a chat server leaves runs and their control intact (needs a `culture-chat` executable; NOT VERIFIED without one), and no chat address in `core/src` or chat type in `contract/`. The deliberate-fault record is `docs/d3/chat-independence-fault-check.md`.
+- `docs/d3/upgrade-to-4.md`: how to move cores, CLIs and fleet members to 4.0 together.
+
+### Changed
+
+- `steer`, `cancel` and `answer` require the run token: a missing token is `invalid`, a wrong one `denied`. A 3.3 client or core is refused; mixed versions do not work.
+- The D3 plan and ledger: deviations d1 to d4 and lapses l1 to l8.
+
 ## [0.17.3] - 2026-11-30
 
 ### Added
