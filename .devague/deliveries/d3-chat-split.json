@@ -1,0 +1,39 @@
+{
+  "plan_slug": "d3-chat-split",
+  "schema_version": 2,
+  "created": "2026-11-30T21:27:41Z",
+  "updated": "2026-11-30T21:27:41Z",
+  "deviations": [
+    {
+      "id": "d1",
+      "what": "The socket's owner may cancel, and only cancel, a run without its run token; the cancel is recorded in the run's events as made without the token. Steer and answer still require the token.",
+      "task_ref": "t8",
+      "reason": "A lost run token would otherwise leave a run that nobody can stop. Approved by the owner on 2026-11-30.",
+      "affects": [
+        "t8",
+        "t9"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 1
+    },
+    {
+      "id": "d2",
+      "what": "t15's design record must also settle room, member and presence queries (list rooms, list members, list threads, read presence), which protocol version 1 has no frame for and the UI needs. The other 13 undecided AgentIRC behaviours in docs/d3/agentirc-behaviours.md stay on the IRC stack until D6.",
+      "task_ref": "t15",
+      "reason": "t2's list found 14 behaviours no decision covered; the owner confirmed the list as it stands on 2026-11-30 and approved adding the queries to t15.",
+      "affects": [
+        "t15",
+        "t2"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 2
+    }
+  ],
+  "evidence": [],
+  "deltas": [],
+  "supersessions": []
+}
