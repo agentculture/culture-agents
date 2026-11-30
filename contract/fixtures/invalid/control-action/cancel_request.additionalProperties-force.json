@@ -3,5 +3,6 @@
     "kind": "operator",
     "id": "thor-operator"
   },
-  "force": true
+  "force": true,
+  "run_token": "example-run-token-for-fixtures-only-0000000"
 }

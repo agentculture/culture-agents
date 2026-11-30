@@ -1,6 +1,6 @@
 # culture-agents control-plane contract
 
-API version **3.3** (single source: `api.json` → `api_version`).
+API version **4.0** (single source: `api.json` → `api_version`).
 
 This directory is the contract between the TypeScript core daemon and every
 client of it, starting with the Python `agents` CLI. The JSON Schemas
@@ -18,8 +18,10 @@ submitted to and controlled on another fleet member, and the list of run
 directories the core cannot read, as another (see
 [Changes in 3.2](#changes-in-32)). Version 3.3 adds the unreachable view of a
 run on a member that does not answer, and a remote run's logs, result and
-commits as a git bundle (see [Changes in 3.3](#changes-in-33)). The shapes are
-fixed here.
+commits as a git bundle (see [Changes in 3.3](#changes-in-33)). Version 4.0 is
+a MAJOR bump that adds a caller reference on submit and a per-run token that
+`steer`, `cancel` and `answer` need (see [Changes in 4.0](#changes-in-40)); a
+3.x client and a 4.0 core refuse each other. The shapes are fixed here.
 Some of the behaviour behind them is not built yet. Every such rule below is
 marked **(planned)** with the task of the D2 plan
 (`docs/plans/2026-11-26-d2-fleet-and-recovery.md`) that builds it, and
@@ -35,7 +37,7 @@ Key words: **must**, **must not** and **may** are normative.
 
 | File | Root schema | `$defs` used by routes |
 | --- | --- | --- |
-| `common.json` | none | identifiers, `timestamp`, `principal`, `extension` |
+| `common.json` | none | identifiers, `timestamp`, `principal`, `extension`, `caller_ref` and `run_token` (4.0) |
 | `agent.json` | Agent | `agent_list` |
 | `session.json` | Session | none |
 | `run.json` | Run | `state`, `terminal_state`, `submitter`, `run_list`, `run_result` |
@@ -124,7 +126,9 @@ sets `additionalProperties: false`, except the one opaque `extension` object
 - `core_version` in `/v1/version` is the core's release version. It is
   informational only and never used for compatibility.
 - Between two cores a different rule applies, so that a fleet upgrades one
-  host at a time: see [Calls between cores](#calls-between-cores-32).
+  host at a time within one MAJOR: see [Calls between cores](#calls-between-cores-32).
+  A MAJOR bump, such as 4.0, is not upgraded one host at a time: every core,
+  CLI and fleet member moves together (see [Changes in 4.0](#changes-in-40)).
 
 ## Changes from 2.0
 
@@ -306,9 +310,10 @@ Spec c42, c48, h31, h37; `docs/d2/part-two-design.md`, Decisions 4 and 5;
   attach to, steer and cancel only the runs it submitted, and only with the key
   it submitted them with: a node name moved to another key inherits none of
   them. A run recorded without `key` is matched by node. Any other run is
-  `denied`. No setting widens this. The executing
-  core's local operator keeps full control of every run on it through the
-  control socket.
+  `denied`. No setting widens this. From 4.0 a steer or cancel must also
+  carry the run's token, and so must the executing core's local operator on
+  the control socket ([Run tokens](#run-tokens-40)); reading a run (show,
+  events, result, bundle) needs no token.
 - **Idempotency.** A remote submit's key is held in the submitting member's
   own namespace, so a member's key never matches a local submit's or another
   member's. A repeat with the same key and the same request returns the first
@@ -360,6 +365,9 @@ Between cores:
   and member list in both directions, and the 3.2 core serves its 3.2 routes
   to a caller that sends a lower MINOR. A fleet upgrades one host at a time;
   remote runs to a host start once that host runs 3.2.
+- (4.0) Every remote-run route of 3.2 and 3.3 is in 4.0, so every 4.0 member
+  serves them all. A 3.x member and a 4.0 core are of different MAJORs: they
+  never list each other and their calls are answered `incompatible_version`.
 
 ### Unreadable runs (3.2)
 
@@ -467,6 +475,98 @@ core, which has none of these routes (the client rule above).
   member does not answer. The CLI's `agents runs show <remote run id>` reads
   the view.
 
+## Changes in 4.0
+
+Version 4.0 is one MAJOR bump, built by task t8 of the D3 plan
+(`docs/plans/2026-11-30-d3-chat-split.md`; spec c37, h52). The owner approved
+breaking 3.x callers: a 3.x client that meets a 4.0 core gets
+`incompatible_version` (HTTP 412, exit 2) on every route but `GET /v1/version`,
+and a 4.0 client refuses a 3.x core on connect. There is no compatibility
+layer. Between cores the rule is still "same MAJOR", so a 4.0 core neither
+lists nor serves a 3.x member, and the other way round: the fleet is upgraded
+together.
+
+| Change | Where | Required in 4.0 |
+| --- | --- | --- |
+| `api_version` is `4.0` | `api.json`, `GET /v1/version` | yes |
+| `caller_ref`: the caller's own reference for a run | `submit_request`, the remote `submit_request`, Run, the remote run, every event | optional on the request; on the run and on every event exactly when the submit carried one |
+| `run_token`: the run's token, returned once | `submit_response`, the remote `submit_response` | required |
+| `run_token` in the body of `steer`, `cancel` and `answer` | `steer_request`, `cancel_request`, `answer_request` (and so `fleet.runs.steer` and `fleet.runs.cancel`) | required; a wrong token is `denied` |
+| `runs.steer`, `runs.cancel` and `runs.answer` may answer `denied` | routes | |
+| the store schema is 2 | the run directory's `store.json` | a 3.x core reports a 4.0 run directory `newer_version` and reads nothing else of it |
+
+`pause_request` and `resume_request` carry no token: both routes are refused
+`unsupported` whatever the body says.
+
+### Run tokens (4.0)
+
+- **Made at submit.** When the core accepts a submit it makes the run's token:
+  32 bytes from the operating system's random source, base64url without
+  padding (43 characters, `common.json#/$defs/run_token`). The submit response
+  carries it as `run_token`. No other response, and no event, carries it.
+- **Stored as a hash.** The core writes the token's SHA-256, hex, to
+  `<state>/runs/<run-id>/token.sha256` (mode 0600) before it starts the worker
+  and before it answers the submit. The token itself is never written
+  anywhere: not to the run record, the event log, the worker's log, the
+  idempotency index, the broker or the core's own log, and it is never sent to
+  the run's worker. Reading a run's directory gives no usable token. Because
+  the hash is on disk, a restarted core checks the token of a run whose worker
+  survived, as before the restart.
+- **Required.** `steer`, `cancel` and `answer` carry the token in their body.
+  A body without it is `invalid` (field `/run_token`). A token that is not the
+  run's, or a run with no stored hash (one recorded before 4.0), is `denied`.
+  The core compares the SHA-256 of what was presented with the stored one in
+  constant time. The check comes right after the body is validated and before
+  everything else of the action (see [Order of checks](#order-of-checks)), so
+  a request without the token learns nothing of the run's state, its
+  capabilities or its idempotency keys, and nothing is written to the run's log.
+- **Who it stops.** Before 4.0 any process that could connect to the socket
+  controlled any run. The token is what the submitter holds, so a second
+  process of the same local user, or the executing core's own operator, is
+  refused unless it was given the token. No setting, field or persona grants
+  control without it. An operator who has lost a run's token can still stop
+  its worker with the operating system; the run then ends `unknown`. This
+  closes D0 decision 3 for these three actions.
+- **A replayed submit gets a new token.** A repeat of a submit with the same
+  idempotency key and the same request (the CLI retries this way when the first
+  response may have been lost) returns the first run with `replayed: true` and
+  a **new** token, whose hash replaces the stored one. The earlier token stops
+  working. The first response may never have arrived, and the core cannot give
+  the same token back, because it keeps only a hash. Whoever repeats the submit
+  with the same key and request in the same key namespace is taken to be its
+  submitter; a fleet member's keys are in its own namespace, so no other member
+  and no local caller can rotate a member's token.
+- **Across hosts.** A remote submit's token is made by the executing member
+  and returned through the calling core unchanged, which stores nothing (as
+  for every remote run). The caller's `fleet.runs.steer` and
+  `fleet.runs.cancel` carry it in the body, which the calling core forwards
+  unchanged over the fleet transport (TLS 1.3, both ends authenticated), and
+  the executing member checks it as for a local caller. Both checks apply
+  there: the run must have been submitted by that member with that key
+  ([Remote runs](#remote-runs-32)), and the body must carry the run's token.
+- **Idempotency.** The token is not part of "the same request": the digest of
+  a steer or cancel is taken over the body without `run_token`.
+
+### Caller reference (4.0)
+
+- `caller_ref` (`common.json#/$defs/caller_ref`) is an optional field of a
+  submit, local or remote: `scheme`, a lowercase word naming the system that
+  made the reference (for example `culture-chat`), and `values`, 1 to 8 named
+  texts (names `^[a-z][a-z0-9_]{0,31}$`, each value 1 to 256 characters with no
+  control character). For example a chat bridge records the room, the thread
+  and the chat identity that may answer the run. The object is closed: any
+  other field is `invalid`.
+- The core stores it with the run and returns it, exactly as sent, as
+  `caller_ref` on the run, on the remote run, and on **every** event of the
+  run's log (the envelope field `caller_ref`), whether the event is read from
+  the logs route, attach or the file. A run submitted without one has none,
+  and neither have its events.
+- **It cannot carry control meaning.** The core never reads, compares,
+  matches or acts on it, and nothing in it grants or refuses anything. It is
+  untrusted data, like task text. It is not part of the broker's messages,
+  which stay lifecycle facts only. The bridge that wrote it is where any check
+  on it happens (spec c47).
+
 ## Routes
 
 The authoritative list is `api.json` → `routes`, which gives each route's
@@ -554,7 +654,8 @@ Clients and tests may rely on the order.
    (`POST /v1/fleet/runs`) is refused this way, decided on the executing core; a local submit is
    never refused here (an unknown signal adds a `signal_unknown` warning).
 8. The core writes the key (when there is one), then creates the session and
-   run directory, then starts the worker. The worker writes its PID, its
+   run directory and writes the hash of the run's new token into it (4.0),
+   then starts the worker. The worker writes its PID, its
    event log with event 1 (`run.state`, `null` → `queued`) and its cursor to
    disk. Only after that does the core answer 201 with the run in state
    `queued`.
@@ -569,7 +670,11 @@ Run-scoped control routes (`steer`, `cancel`, `pause`, `resume`, `answer`):
 
 1. The version header → `incompatible_version`.
 2. The path `run_id` format → `invalid`. The run exists → `not_found`.
-3. The body against the route's request schema → `invalid`.
+3. The body against the route's request schema → `invalid` (a `steer`,
+   `cancel` or `answer` without `run_token` fails here, field `/run_token`).
+   Then (4.0) for `steer`, `cancel` and `answer`: the body's `run_token` is
+   the run's token → else `denied`. Nothing is written to the run's log for
+   this refusal, and an idempotency key is not looked up before it passes.
 4. A deferred action (`pause`, `resume`) → `unsupported`, naming that
    capability.
 5. The run's harness capability document does not support the action (`steer`,
@@ -705,6 +810,9 @@ attempt for its run has finished waits or gets `unavailable` with
 - Event 1 is always `run.state` from `null` to `queued`. Each `run.state` has
   `from` equal to the previous state and makes a legal transition. Nothing
   follows the terminal `run.state`.
+- (4.0) Every event of a run whose submit carried a `caller_ref` carries it,
+  exactly as sent, as the envelope field `caller_ref`. No event carries a run
+  token.
 - Event kinds in this API version:
   - `run.state`: a state transition.
   - `run.output`: normalized harness output. `channel` is `text`,
@@ -759,7 +867,8 @@ Deduplication is built (t6) for `runs.submit`, `runs.steer` and
 
 - A repeat of a key with the same request takes effect once. The response has
   the same status as the first one and `replayed: true`. For a submit, `run`
-  is the first run as it is now, which need not be `queued`. For a control
+  is the first run as it is now, which need not be `queued`, and `run_token`
+  is a new token that replaces the first (4.0, [Run tokens](#run-tokens-40)). For a control
   request, `action` is the first action record.
 - The same key with a different request is refused with `conflict`,
   `retryable: false`, carrying `idempotency_key` and the `run_id` the key
@@ -772,8 +881,9 @@ Deduplication is built (t6) for `runs.submit`, `runs.steer` and
 - "The same request" is decided by a sha256 digest of the request body
   without `idempotency_key`, with object keys sorted (field order does not
   count), plus the route and, for steer and cancel, the `run_id` of the path.
-  Every other field counts, `caller` included. A submit's `repo` is compared
-  after canonicalization.
+  Every other field counts, `caller` and `caller_ref` included, except a
+  control request's `run_token` (4.0). A submit's `repo` is compared after
+  canonicalization.
 - Order on disk for a submit: the key and digest, then the run directory, then
   the worker. After a core restart, a key whose run reached event 1 is kept and
   replays that run; a key whose run was never established is released, so a
@@ -1014,9 +1124,11 @@ read the event logs of finished runs.
   `extension` can never add an entry.
 - `caller` (a `principal`) is recorded as supplied, as provenance: the run's
   `owner` is the submit's `caller`. In D1 the core does not authenticate it.
-  Authority comes from the owner-only socket and the allow-list. Any
-  connected client may control any run. Per-run ownership is issue #2's
-  Decision 3, which is still open.
+  Authority comes from the owner-only socket and the allow-list, and (4.0)
+  for `steer`, `cancel` and `answer` from the run's token: only a caller that
+  holds the token its submit returned controls the run
+  ([Run tokens](#run-tokens-40)). This closes issue #2's Decision 3 for those
+  three actions; reading a run needs no token.
 - `submitter` is what the core itself established about who submitted a
   run. For a request on the control socket it is `local_user` with the `uid`
   of the user that owns the socket. For a request from another core it is
@@ -1043,7 +1155,7 @@ sentence. For environment errors, the message includes a remediation hint.
 | Code | HTTP | CLI exit | `retryable` | Extra fields | Meaning |
 | --- | --- | --- | --- | --- | --- |
 | `invalid` | 400 | 1 | false | `field` (optional) | The request breaks the schema or a rule in this README |
-| `denied` | 403 | 1 | false | none | No allow-list entry matches |
+| `denied` | 403 | 1 | false | none | No allow-list entry matches, a member asks for a run it did not submit, or (4.0) a control request does not carry the run's token |
 | `not_found` | 404 | 1 | false | `run_id` (optional) | Unknown agent, harness, run or path |
 | `conflict` | 409 | 1 | varies (see above) | `run_id`; `idempotency_key` or `question_id` (optional) | The run's state does not allow the action, or an idempotency key was used with a different request |
 | `limit_reached` | 429 | 1 | true | `limit` (`name`, `value`, `active`, and `repo` for a repository limit) | A limit the operator configured has no room; nothing is queued |

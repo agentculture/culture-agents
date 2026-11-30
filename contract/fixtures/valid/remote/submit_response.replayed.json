@@ -15,5 +15,6 @@
     "created_at": "2026-11-25T10:00:00Z",
     "updated_at": "2026-11-25T10:00:00Z"
   },
+  "run_token": "example-run-token-for-fixtures-only-0000001",
   "replayed": true
 }

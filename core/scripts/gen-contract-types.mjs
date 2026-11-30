@@ -160,6 +160,9 @@ function renderObject(node, depth, ctx, closedCheck = true) {
   const required = new Set(node.required ?? []);
   const entries = Object.entries(props);
   if (entries.length === 0) {
+    // Names checked by one pattern (the caller reference's values, 4.0): a record of that value type.
+    const patterns = Object.values(node.patternProperties ?? {});
+    if (patterns.length === 1) return `Record<string, ${render(patterns[0], depth, ctx)}>`;
     if (closedCheck && node.additionalProperties === false) return "Record<string, never>";
     return "Record<string, unknown>";
   }

@@ -7,5 +7,6 @@
   "choice_ids": [
     "green"
   ],
-  "idempotency_key": "answer-1"
+  "idempotency_key": "answer-1",
+  "run_token": "example-run-token-for-fixtures-only-0000000"
 }

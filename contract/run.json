@@ -58,6 +58,10 @@
       "description": "Who submitted the run, as the core established it and never from a request field. Absent only on a run recorded before the core set it (README: authorization).",
       "$ref": "#/$defs/submitter"
     },
+    "caller_ref": {
+      "description": "The caller reference the submit carried (4.0), exactly as sent. Absent when the submit carried none. Opaque to the core, which never acts on it.",
+      "$ref": "common.json#/$defs/caller_ref"
+    },
     "idempotency_key": {
       "oneOf": [
         {
