@@ -24,6 +24,13 @@ export function tokenOf(runId: string): string | undefined {
 export function withToken(method: string, path: string, body: unknown): unknown {
   const m = method === "POST" ? CONTROL.exec(path) : null;
   if (m === null || typeof body !== "object" || body === null || Array.isArray(body) || "run_token" in body) return body;
-  const token = tokens.get(decodeURIComponent(m[1] ?? ""));
-  return token === undefined ? body : { ...body, run_token: token };
+  const held = tokens.get(decodeURIComponent(m[1] ?? ""));
+  return held === undefined ? body : { ...body, run_token: held };
+}
+
+/** `body` with the remembered token of `runId`, for a test that calls the run service in-process. */
+export function tokened<T extends object>(runId: string, body: T): T & { run_token: string } {
+  const token = tokens.get(runId);
+  if (token === undefined) throw new Error(`no token remembered for run ${runId}`);
+  return { ...body, run_token: token };
 }

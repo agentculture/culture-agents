@@ -18,6 +18,7 @@ import {
   validate,
   type ActionRecord,
   type AnswerData,
+  type CallerRef,
   type ControlData,
   type ErrorData,
   type EventKind,
@@ -153,6 +154,8 @@ export class EventLogWriter {
     private readonly dir: string,
     readonly runId: RunId,
     private readonly clock: () => number,
+    /** The run's caller reference (contract 4.0): written on every event this writer appends. */
+    private readonly callerRef: CallerRef | undefined,
   ) {
     this.fd = openSync(runFile(dir, "events"), "a+", FILE_MODE);
     const size = fstatSync(this.fd).size;
@@ -167,8 +170,9 @@ export class EventLogWriter {
     this.bytes = parsed.completeBytes;
   }
 
-  static open(dir: string, runId: RunId, clock: () => number = Date.now): EventLogWriter {
-    return new EventLogWriter(dir, runId, clock);
+  /** `callerRef`: the run record's `caller_ref`, carried on every appended event (absent when the run has none). */
+  static open(dir: string, runId: RunId, clock: () => number = Date.now, callerRef?: CallerRef): EventLogWriter {
+    return new EventLogWriter(dir, runId, clock, callerRef);
   }
 
   get cursor(): number {
@@ -219,6 +223,7 @@ export class EventLogWriter {
       time: new Date(this.clock()).toISOString(),
       kind: input.kind,
       data: input.data,
+      ...(this.callerRef !== undefined && { caller_ref: this.callerRef }),
     };
     const checked = checkNext(this.runId, this.tail, assertValid("event", candidate), candidate.cursor);
     const line = Buffer.from(`${JSON.stringify(checked.event)}\n`, "utf8");

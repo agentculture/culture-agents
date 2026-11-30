@@ -35,6 +35,9 @@ export const stream = (name: string): RunEvent[] =>
     .map((l) => JSON.parse(l) as RunEvent);
 
 /** In-memory `RunService` for daemon tests. It records every call so tests can prove what was (not) reached. */
+/** The token a fake run service returns for every submit: pattern-valid, and no run's. */
+export const FAKE_RUN_TOKEN = "fake-run-token-of-the-fake-run-service-0000";
+
 export class FakeRunService implements RunService {
   readonly calls: string[] = [];
   readonly submitted: SubmitRequest[] = [];
@@ -76,7 +79,7 @@ export class FakeRunService implements RunService {
     this.calls.push("submit");
     this.submitted.push(request);
     const base = fixture<Run>("valid/run/root.queued.json");
-    return Promise.resolve({ run: { ...base, agent_id: request.agent_id, harness: request.harness, repo: request.repo, task: request.task, owner: request.caller } });
+    return Promise.resolve({ run: { ...base, agent_id: request.agent_id, harness: request.harness, repo: request.repo, task: request.task, owner: request.caller }, run_token: FAKE_RUN_TOKEN });
   }
 
   listUnreadable(): Promise<UnreadableRunList> {

@@ -18,6 +18,7 @@ import { runDir } from "../../src/store/files.js";
 import { KeyIndex, keysDir, recoverKeys } from "../../src/store/idempotency.js";
 import { listRunIds } from "../../src/store/run-store.js";
 import { AGENT, CALLER, HANG, makeEnv, waitFor, type Env } from "./support.js";
+import { rememberToken, tokened } from "../daemon/run-tokens.js";
 
 const FAKE_DRIVER = fileURLToPath(new URL("../../src/worker/fake-driver.js", import.meta.url));
 const yes = { supported: true, reason: null, caveats: [] };
@@ -48,6 +49,7 @@ const refusal = (p: Promise<unknown>): Promise<ErrorBody> =>
 
 async function running(svc: ReturnType<typeof createRunService>, env: Env, key?: string): Promise<string> {
   const made = await svc.submit({ agent_id: AGENT, harness: "fake", repo: env.repoA, task: "Do the thing.", caller: CALLER, ...(key !== undefined && { idempotency_key: key }) } as never);
+  rememberToken(made);
   await waitFor(async () => (await svc.getRun(made.run.id))?.state === "running", 8000, "running");
   return made.run.id;
 }
@@ -58,22 +60,22 @@ test("a steer slower than the steer timeout keeps its key reserved: a repeat is 
   const id = await running(svc, env);
   const steer = { caller: CALLER, message: "go left", idempotency_key: "slow-1" };
 
-  const first = await refusal(svc.steer(id, steer));
+  const first = await refusal(svc.steer(id, tokened(id, steer)));
   assert.equal(first.code, "unavailable");
   assert.ok(existsSync(keyFile(env, "steer", "slow-1")), "the key of a steer whose outcome is unknown stays");
-  const second = await refusal(svc.steer(id, steer));
+  const second = await refusal(svc.steer(id, tokened(id, steer)));
   assert.equal(second.code, "unavailable");
   assert.equal(second.retry_after_ms, 500, "a repeat is told to retry");
 
   await waitFor(() => steers(logOf(env, id)).length > 0, 8000, "the first steer to be recorded");
-  const third = await svc.steer(id, steer);
+  const third = await svc.steer(id, tokened(id, steer));
   assert.equal(third.replayed, true);
   assert.equal(third.action.id, (steers(logOf(env, id))[0]?.data as { action: ActionRecord }).action.id);
   await new Promise((resolve) => setTimeout(resolve, 1800)); // longer than one more delivery would take
   assert.equal(steers(logOf(env, id)).length, 1, "1 run.control steer");
   assert.equal(echoes(logOf(env, id)).length, 1, "the harness got the steer once");
   assert.equal(JSON.parse(readFileSync(keyFile(env, "steer", "slow-1"), "utf8")).state, "established");
-  await svc.cancel(id, { caller: CALLER });
+  await svc.cancel(id, tokened(id, { caller: CALLER }));
 });
 
 test("a steer the harness refused after the timeout releases its key once the log shows the refusal", async (t) => {
@@ -81,11 +83,11 @@ test("a steer the harness refused after the timeout releases its key once the lo
   const svc = service(env, { steerDelayMs: 600, steerError: "no thanks" }, { worker: { steerTimeoutMs: 200 } });
   const id = await running(svc, env);
   const steer = { caller: CALLER, message: "go left", idempotency_key: "slow-refused" };
-  assert.equal((await refusal(svc.steer(id, steer))).code, "unavailable");
+  assert.equal((await refusal(svc.steer(id, tokened(id, steer)))).code, "unavailable");
   await waitFor(() => logOf(env, id).some((e) => e.kind === "run.error"), 8000, "the refusal in the log");
   // The repeat settles the key from the log (released) and is delivered afresh, refused again.
-  assert.equal((await refusal(svc.steer(id, steer))).code, "unavailable");
-  await svc.cancel(id, { caller: CALLER });
+  assert.equal((await refusal(svc.steer(id, tokened(id, steer)))).code, "unavailable");
+  await svc.cancel(id, tokened(id, { caller: CALLER }));
 });
 
 test("after a core crash during a delivery, start-up keeps the key of a live worker's action reserved", async (t) => {
@@ -102,7 +104,7 @@ test("after a core crash during a delivery, start-up keeps the key of a live wor
   assert.deepEqual(report.released, [], "nothing released while the worker may still deliver");
   assert.ok(existsSync(keyFile(env, "steer", "crash-steer")));
   assert.ok(existsSync(keyFile(env, "cancel", "crash-cancel")));
-  await svc.cancel(id, { caller: CALLER });
+  await svc.cancel(id, tokened(id, { caller: CALLER }));
 });
 
 test("a run the start-up scan cannot read keeps its submit key; a repeat after it reads again replays", async (t) => {

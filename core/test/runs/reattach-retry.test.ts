@@ -14,6 +14,7 @@ import type { HarnessCatalog } from "../../src/runs/ports.js";
 import { runDir, runFile } from "../../src/store/files.js";
 import { reconnectWorker } from "../../src/worker/spawn.js";
 import { CALLER, HANG, killDaemon, makeEnv, processExists, startDaemon, submit, submitBody, ok, waitFor, waitRun, type FakeHarness } from "./support.js";
+import { tokened } from "../daemon/run-tokens.js";
 
 const FAKE_DRIVER = fileURLToPath(new URL("../../src/worker/fake-driver.js", import.meta.url));
 const yes = { supported: true, reason: null, caveats: [] };
@@ -76,7 +77,7 @@ test("a live worker that misses its first ping is never reported unknown, is ref
   assert.equal(silent.terminal, false);
   assert.equal(silent.live_control, false);
   assert.ok(validate("run", silent).ok);
-  const cancel = await codeOf(service.cancel(run.id, { caller: CALLER }));
+  const cancel = await codeOf(service.cancel(run.id, tokened(run.id, { caller: CALLER })));
   assert.equal(cancel?.code, "unavailable");
   assert.equal(cancel?.run_id, run.id);
   assert.ok((cancel?.retry_after_ms ?? 0) > 0);
@@ -87,7 +88,7 @@ test("a live worker that misses its first ping is never reported unknown, is ref
   process.kill(pid, "SIGCONT");
   // The bounded backoff reattaches with no control call.
   await waitFor(async () => (await service.getRun(run.id))?.live_control === true, 10_000, "reattached by backoff");
-  const accepted = await service.cancel(run.id, { caller: CALLER });
+  const accepted = await service.cancel(run.id, tokened(run.id, { caller: CALLER }));
   assert.equal(accepted.action.kind, "cancel");
   await waitFor(async () => (await service.getRun(run.id))?.state === "cancelled", 10_000, "cancelled");
 });
@@ -107,9 +108,9 @@ test("a stopped worker is reattached by the next control call after it resumes",
   await waitFor(() => calls.length >= 1, 2000, "first attempt started");
   await new Promise((resolve) => setTimeout(resolve, 600));
   process.kill(pid, "SIGCONT");
-  const accepted = await service.steer(run.id, { caller: CALLER, message: "after" });
+  const accepted = await service.steer(run.id, tokened(run.id, { caller: CALLER, message: "after" }));
   assert.equal(accepted.action.kind, "steer");
-  await service.cancel(run.id, { caller: CALLER });
+  await service.cancel(run.id, tokened(run.id, { caller: CALLER }));
 });
 
 test("every run read while its live worker's control socket is silent validates against the run schema", async (t) => {

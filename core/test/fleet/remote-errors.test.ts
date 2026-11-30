@@ -10,7 +10,7 @@ import type { Members } from "../../src/fleet/members.js";
 import { createRemote, Unreached } from "../../src/fleet/remote.js";
 import { FleetCallError, type FleetResponse } from "../../src/fleet/transport.js";
 
-const members = { view: () => ({ members: [{ node: "thor", api_version: "3.3" }] }) } as unknown as Members;
+const members = { view: () => ({ members: [{ node: "thor", api_version: "4.0" }] }) } as unknown as Members;
 
 function remoteFailingWith(error: Error) {
   return createRemote({

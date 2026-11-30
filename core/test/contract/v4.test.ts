@@ -56,10 +56,11 @@ test("the caller reference is closed and bounded: it holds names and short texts
 });
 
 test("a submit response returns the run's token; steer, cancel and answer require it", () => {
-  const sent = valid<SubmitResponse>("control-action", "control-action/submit_response.queued");
+  const sent = valid<SubmitResponse>("control-action#submit_response", "control-action/submit_response.queued");
   assert.match(sent.run_token, /^[A-Za-z0-9_-]{43}$/);
-  assert.match(valid<RemoteSubmitResponse>("remote", "remote/submit_response.queued").run_token, /^[A-Za-z0-9_-]{43}$/);
-  const { run_token: _token, ...without } = read<Record<string, unknown>>("fixtures/valid/control-action/submit_response.queued.json");
+  assert.match(valid<RemoteSubmitResponse>("remote#submit_response", "remote/submit_response.queued").run_token, /^[A-Za-z0-9_-]{43}$/);
+  const without = read<Record<string, unknown>>("fixtures/valid/control-action/submit_response.queued.json");
+  Reflect.deleteProperty(without, "run_token");
   assert.equal(validate("control-action#submit_response", without).ok, false, "a submit response always carries the token");
   for (const [schema, fixture] of [
     ["control-action#steer_request", "steer_request.minimal"],
@@ -68,7 +69,8 @@ test("a submit response returns the run's token; steer, cancel and answer requir
   ] as const) {
     const body = read<Record<string, unknown>>(`fixtures/valid/control-action/${fixture}.json`);
     assert.ok(validate(schema, body).ok, fixture);
-    const { run_token: _t, ...bare } = body;
+    const bare = { ...body };
+    Reflect.deleteProperty(bare, "run_token");
     const result = validate(schema, bare);
     assert.equal(result.ok, false, `${fixture} without a token`);
     if (!result.ok) assert.equal(result.issues[0]?.keyword, "required");

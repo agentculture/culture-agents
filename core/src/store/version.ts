@@ -8,8 +8,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import { FILE_MODE, runFile } from "./files.js";
 
-/** The schema this code writes. Bump it when a stored shape changes incompatibly. */
-export const STORE_SCHEMA_VERSION = 1;
+/**
+ * The schema this code writes. Bump it when a stored shape changes incompatibly. 2 (contract 4.0): a
+ * run's record and events may carry `caller_ref`, and its directory holds `token.sha256`, which a 3.x
+ * core cannot read or would ignore; such a core reports the directory `newer_version` instead.
+ */
+export const STORE_SCHEMA_VERSION = 2;
 
 export class StoreVersionError extends Error {
   override readonly name = "StoreVersionError";

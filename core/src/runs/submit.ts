@@ -9,6 +9,7 @@ import { notFound, unavailable, unsupported } from "../daemon/errors.js";
 import { settleKey, type KeyEntry, type KeyIndex } from "../store/idempotency.js";
 import { WorkerSpawnError, spawnWorker, type SpawnedWorker, type SpawnWorkerOptions } from "../worker/spawn.js";
 import type { SubmitFault } from "./keys.js";
+import { storeRunToken } from "./token.js";
 import type { HarnessCatalog, HarnessEntry } from "./ports.js";
 import type { RunServiceOptions } from "./service.js";
 
@@ -39,6 +40,8 @@ export function newRunRecord(run: RunId, request: SubmitRequest, submitter: Subm
     task: request.task,
     owner: request.caller,
     ...(submitter !== undefined && { submitter }),
+    // Stored and returned as sent; the core never acts on it (contract 4.0).
+    ...(request.caller_ref !== undefined && { caller_ref: request.caller_ref }),
     idempotency_key: request.idempotency_key ?? null,
     deadline: request.deadline ?? null,
     state: "queued",
@@ -79,6 +82,8 @@ export interface StartWorkerOptions {
   keys: KeyIndex;
   /** The submit's reserved key, or null without one. */
   reserved: KeyEntry | null;
+  /** The run's new token; its hash is stored in the run directory before the worker starts. */
+  token: string;
 }
 
 /**
@@ -93,7 +98,10 @@ export async function startWorker(o: StartWorkerOptions): Promise<SpawnedWorker>
       run: o.record,
       driver: { module: o.entry.driver.module, options: o.entry.driver.options },
       ...workerSettings(o.worker),
-      onCreated: () => o.fault("after-run-dir"),
+      onCreated: (dir) => {
+        storeRunToken(dir, o.token);
+        o.fault("after-run-dir");
+      },
     });
   } catch (err) {
     // A run that reached event 1 keeps its key; otherwise the key is released.

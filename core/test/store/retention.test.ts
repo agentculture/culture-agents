@@ -15,6 +15,7 @@ import { DAY_MS, pruneFinishedRuns, retentionFromEnv } from "../../src/store/ret
 import { createRun, listRuns } from "../../src/store/run-store.js";
 import { listRunEntries } from "../../src/store/entries.js";
 import { HANG, CALLER } from "../runs/support.js";
+import { rememberToken, tokened } from "../daemon/run-tokens.js";
 
 const FAKE_DRIVER = fileURLToPath(new URL("../../src/worker/fake-driver.js", import.meta.url));
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -65,7 +66,9 @@ test("with 500 finished runs on disk, submit, list and attach for a new run read
   const service = createRunService({ stateDir: state, node: "thor", catalog: { list: () => [entry], get: () => entry }, allowlist: () => ({ status: "ok", entries: [] }) as never, readFile: reader.read, warn: () => undefined });
   const repo = tmp(t);
   commitedRepo(repo);
-  const { run } = await service.submit({ agent_id: "thor-culture-agents", harness: "fake", repo, task: "x", caller: CALLER } as never);
+  const made = await service.submit({ agent_id: "thor-culture-agents", harness: "fake", repo, task: "x", caller: CALLER } as never);
+  const { run } = made;
+  rememberToken(made);
   const logsAfterSubmit = reader.logs();
   const listed = await service.listRuns({ limit: 1000 } as never);
   assert.equal(listed.length, 501);
@@ -75,7 +78,7 @@ test("with 500 finished runs on disk, submit, list and attach for a new run read
   // Only the new run's own log is read: once per call (submit, list, attach), never one of the 500.
   assert.ok(logsAfterSubmit <= 3, `submit read ${logsAfterSubmit} logs`);
   assert.ok(only <= 4, `list and attach read ${only} logs`);
-  await service.cancel(run.id, { caller: CALLER });
+  await service.cancel(run.id, tokened(run.id, { caller: CALLER }));
   for (let i = 0; i < 100 && !(await service.getRun(run.id))?.terminal; i++) await new Promise((r) => setTimeout(r, 50));
 });
 

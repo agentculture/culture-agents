@@ -69,7 +69,14 @@ export interface ShownRun extends DerivedRun {
 export function settleOrphan(dir: string, runId: RunId, options: LivenessOptions = {}): RunEvent | null {
   const liveness = checkLiveness(dir, options);
   if (liveness.alive) return null;
-  const writer = EventLogWriter.open(dir, runId, options.clock);
+  // The record's caller reference rides on the `unknown` event too, as on every event of the run.
+  let callerRef: Run["caller_ref"];
+  try {
+    callerRef = readRecord(dir).caller_ref;
+  } catch {
+    callerRef = undefined; // an unreadable record does not stop the settling; the event goes without it
+  }
+  const writer = EventLogWriter.open(dir, runId, options.clock, callerRef);
   try {
     if (writer.state === null || isTerminal(writer.state)) return null;
     return writer.transition("unknown", `${ORPHANED_REASON} (${liveness.reason})`, true);

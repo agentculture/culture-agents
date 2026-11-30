@@ -48,8 +48,8 @@ function lookup(index: KeyIndex, scope: KeyScope, key: string, digest: string): 
   return entry;
 }
 
-/** A repeated submit: the first run as it is now, or null when the key is free. */
-export function replaySubmit(index: KeyIndex, key: string, digest: string, read: (runId: string) => Run | null): SubmitResponse | null {
+/** A repeated submit: the first run as it is now, or null when the key is free. The run service adds the run's new token. */
+export function replaySubmit(index: KeyIndex, key: string, digest: string, read: (runId: string) => Run | null): Omit<SubmitResponse, "run_token"> | null {
   const entry = lookup(index, "submit", key, digest);
   if (entry === null) return null;
   const run = read(entry.run_id);

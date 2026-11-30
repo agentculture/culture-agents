@@ -57,6 +57,7 @@ import { listUnreadableRuns } from "./unreadable.js";
 import { readRun, resultOf, scanRuns, UnreadableRunError, type ScanOptions } from "./scan.js";
 import { checkLimits, NO_LIMITS } from "./limits.js";
 import { newRunRecord, startWorker, submittableHarness } from "./submit.js";
+import { newRunToken, requireRunToken, storeRunToken, withoutToken } from "./token.js";
 
 export interface RunServiceOptions {
   /** The run store's state directory. */
@@ -181,7 +182,12 @@ export class StoreRunService implements RunService {
     const digest = key === undefined ? null : requestDigest("submit", options.digestOf ?? request);
     if (key !== undefined && digest !== null) {
       const replay = replaySubmit(this.keys, key, digest, (id) => this.read(id));
-      if (replay !== null) return replay;
+      if (replay !== null) {
+        // The first response may have been lost: the repeat gets a new token, and only it works from now on.
+        const token = newRunToken();
+        storeRunToken(runDir(this.options.stateDir, replay.run.id), token);
+        return { ...replay, run_token: token };
+      }
     }
     // Step 7: a limit the operator configured has room (none applies by default). The chain makes check and spawn one step.
     checkLimits(this.options.limits ?? NO_LIMITS, this.scan, request.repo);
@@ -200,7 +206,8 @@ export class StoreRunService implements RunService {
       this.keys.put(reserved);
     }
     fault("after-key");
-    const spawned = await startWorker({ stateDir: this.options.stateDir, record, entry, worker: this.options.worker ?? {}, fault, keys: this.keys, reserved });
+    const token = newRunToken();
+    const spawned = await startWorker({ stateDir: this.options.stateDir, record, entry, worker: this.options.worker ?? {}, fault, keys: this.keys, reserved, token });
     this.controls.set(run, spawned.control);
     fault("after-spawn");
     if (reserved !== null) this.keys.establish(reserved);
@@ -208,7 +215,7 @@ export class StoreRunService implements RunService {
     const first = readLog(spawned.runDir, run).events.slice(0, 1);
     const acknowledged = deriveRun({ record: { ...record, worker_pid: spawned.pid }, events: first, alive: true, controllable: true, now: created.toISOString() });
     if (acknowledged === null) throw new ControlError("internal", "The run was durable but its first event could not be read back.");
-    return { run: acknowledged.run, ...(warnings.length > 0 && { warnings }) };
+    return { run: acknowledged.run, run_token: token, ...(warnings.length > 0 && { warnings }) };
   }
 
   async listRuns(query: RunListQuery): Promise<Run[]> {
@@ -260,11 +267,24 @@ export class StoreRunService implements RunService {
   }
 
   steer(runId: string, request: SteerRequest, options: ControlOptions = {}): Promise<AcceptedResponse> {
+    this.authorize(runId, request.run_token);
     return this.keyed("steer", runId, request, options.keyNamespace);
   }
 
   cancel(runId: string, request: CancelRequest, options: ControlOptions = {}): Promise<AcceptedResponse> {
+    this.authorize(runId, request.run_token);
     return this.keyed("cancel", runId, request, options.keyNamespace);
+  }
+
+  /**
+   * The run's token (contract 4.0), checked before anything else the service does for a steer, cancel
+   * or answer: before its idempotency key is looked up, so a repeat without the token learns nothing.
+   * A wrong token, or a run with none stored, is `denied`.
+   */
+  private authorize(runId: string, token: string): void {
+    const run = this.read(runId);
+    if (run === null) throw notFound(`No run ${runId}.`, { run_id: runId });
+    requireRunToken(runDir(this.options.stateDir, run.id), run.id, token);
   }
 
   /**
@@ -277,7 +297,7 @@ export class StoreRunService implements RunService {
     const key = indexKey(request.idempotency_key, namespace);
     if (key === undefined) return { action: await this.act(kind, runId, request) };
     return this.keys.exclusive(kind, key, async () => {
-      const digest = requestDigest(kind, request, runId);
+      const digest = requestDigest(kind, withoutToken(request), runId); // the token authenticates; it is not the request
       const replay = replayAction(this.keys, kind, key, digest);
       if (replay !== null) return replay;
       let reserved: KeyEntry | null = null;
@@ -303,8 +323,9 @@ export class StoreRunService implements RunService {
 
   /** Steps 5 to 9 of an answer to one of the run's questions (answer.ts). */
   async answer(runId: string, request: AnswerRequest): Promise<AcceptedResponse> {
+    this.authorize(runId, request.run_token);
     const target = await this.target(runId);
-    return { action: await answerRun(target, request, runDir(this.options.stateDir, target.run.id)) };
+    return { action: await answerRun(target, withoutToken(request), runDir(this.options.stateDir, target.run.id)) };
   }
 
   /** The run as a control target, once its reattach attempt (after a core restart) has finished. */

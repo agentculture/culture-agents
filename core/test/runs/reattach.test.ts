@@ -11,6 +11,7 @@ import { readLog } from "../../src/store/event-log.js";
 import { runDir, runFile } from "../../src/store/files.js";
 import { reconnectWorker } from "../../src/worker/spawn.js";
 import { CALLER, HANG, TIMED, events, getRun, killDaemon, makeEnv, ok, processExists, startDaemon, submit, submitBody, waitFor, waitRun } from "./support.js";
+import { tokened } from "../daemon/run-tokens.js";
 
 const FAKE_DRIVER = fileURLToPath(new URL("../../src/worker/fake-driver.js", import.meta.url));
 const yes = { supported: true, reason: null, caveats: [] };
@@ -81,7 +82,7 @@ test("a control request before the reattach attempt finished waits, then retry-s
   });
   service.reconcile();
   assert.equal((await service.getRun(run.id))?.live_control, false, "not reattached yet");
-  const early = await service.steer(run.id, { caller: CALLER, message: "early" }).then(
+  const early = await service.steer(run.id, tokened(run.id, { caller: CALLER, message: "early" })).then(
     () => null,
     (e: { body: { code: string; retry_after_ms?: number; run_id?: string } }) => e.body,
   );
@@ -89,12 +90,12 @@ test("a control request before the reattach attempt finished waits, then retry-s
   assert.equal(early?.run_id, run.id);
   assert.ok((early?.retry_after_ms ?? 0) > 0);
 
-  const waiting = service.steer(run.id, { caller: CALLER, message: "late" }); // would time out at 150 ms...
+  const waiting = service.steer(run.id, tokened(run.id, { caller: CALLER, message: "late" })); // would time out at 150 ms...
   release();
   const accepted = await waiting; // ...but the attempt finishes first
   assert.equal(accepted.action.kind, "steer");
   assert.deepEqual(echoes(readLog(runDir(env.stateDir, run.id), run.id).events), ["steer: late"]);
-  await service.cancel(run.id, { caller: CALLER });
+  await service.cancel(run.id, tokened(run.id, { caller: CALLER }));
 });
 
 test("a worker whose control socket does not answer keeps its logged state, is refused unavailable and is never signalled; terminal runs are not rebuilt", async (t) => {
@@ -119,7 +120,7 @@ test("a worker whose control socket does not answer keeps its logged state, is r
     warn: () => undefined,
   });
   service.reconcile();
-  const refusal = await service.steer(mute.id, { caller: CALLER, message: "x" }).catch((e: { body: { code: string; retry_after_ms?: number } }) => e.body);
+  const refusal = await service.steer(mute.id, tokened(mute.id, { caller: CALLER, message: "x" })).catch((e: { body: { code: string; retry_after_ms?: number } }) => e.body);
   assert.equal((refusal as { code: string }).code, "unavailable", "a live worker is not terminal");
   assert.ok(((refusal as { retry_after_ms?: number }).retry_after_ms ?? 0) > 0);
   const shown = await service.getRun(mute.id);
@@ -128,7 +129,7 @@ test("a worker whose control socket does not answer keeps its logged state, is r
   assert.equal(shown?.live_control, false);
   assert.ok(processExists(mute.worker_pid as number), "no signal was sent");
   assert.ok(calls.length >= 1 && calls.every((id) => id === mute.id), "the terminal run was not reattached");
-  const late = await service.cancel(done.id, { caller: CALLER }).catch((e: { body: { code: string } }) => e.body);
+  const late = await service.cancel(done.id, tokened(done.id, { caller: CALLER })).catch((e: { body: { code: string } }) => e.body);
   assert.equal((late as { code: string }).code, "conflict");
   assert.ok(calls.every((id) => id === mute.id));
 });

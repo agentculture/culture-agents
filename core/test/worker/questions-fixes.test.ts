@@ -9,11 +9,11 @@ import { writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test, type TestContext } from "node:test";
 
-import type { AnswerRequest, ErrorBody, Question, RunEvent } from "../../src/contract/index.js";
+import type { ErrorBody, Question, RunEvent } from "../../src/contract/index.js";
 import { readLog } from "../../src/store/event-log.js";
 import { FILE_MODE, runFile } from "../../src/store/files.js";
 import { createRun, showRunAt } from "../../src/store/run-store.js";
-import { controlRequest, type ControlReply } from "../../src/worker/control.js";
+import { controlRequest, type ControlReply, type DeliveredAnswer } from "../../src/worker/control.js";
 import type { AskedQuestion } from "../../src/worker/driver.js";
 import type { FakeDriverOptions, FakeStep } from "../../src/worker/fake-driver.js";
 import { RunWorker } from "../../src/worker/run-loop.js";
@@ -30,7 +30,7 @@ interface Opened {
   worker: RunWorker;
   log: () => RunEvent[];
   question: () => Promise<Question>;
-  answer: (fields: Omit<AnswerRequest, "caller">) => Promise<ControlReply>;
+  answer: (fields: Omit<DeliveredAnswer, "caller">) => Promise<ControlReply>;
 }
 
 async function open(t: TestContext, clock: () => number, driver: FakeDriverOptions, extra: { deadline?: number; questionLimitMs?: number; answerTimeoutMs?: number } = {}): Promise<Opened> {
