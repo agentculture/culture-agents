@@ -12,9 +12,108 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## D2 built and merged (written 2026-11-27, night)
+## D3 (chat split): planned, first wave running (written 2026-11-30)
 
 Read this first; it supersedes the sections below it.
+
+**Where the records are.** Frame and plan slug `d3-chat-split`. Spec
+`docs/specs/2026-11-30-d3-chat-split.md`, plan
+`docs/plans/2026-11-30-d3-chat-split.md`, approved split
+`docs/plans/2026-11-30-d3-chat-split-split.md` (owner approved 2026-11-30).
+All of it is **uncommitted** on branch `runs/d3-chat-split` (from `origin/main`
+at 0.17.2, pull request 20 merged); the owner has not yet said to commit or open
+a pull request. `.eidetic/memory/default__public.jsonl` was modified before the
+session and is left alone.
+
+**Owner decisions of 2026-11-30 (all on the frame as `decision` claims).**
+New protocol, not IRC, agents first, event based, a mesh; culture-chat runs
+beside the IRC stack until D6 and no IRC client changes, with one exception
+(cultureagent retries its first connection; culture takes the pin). The server
+is **Python** (Go was chosen and then replaced the same day). Message history is
+not migrated; accounts and grants are. D3 has two parts: server, federation and
+the agents side; then UI and access rules. The run bridge lives in culture-chat.
+Control API goes to **4.0** (breaking, approved): caller reference on submit,
+run and events, and a per-run token without which answer, steer and cancel are
+refused. No fixed window on a conversation: visible compaction. The
+conversation view is embeddings-tumbler in Tumble mode, animation only.
+Acceptance on three real machines (name no host in tracked files). Standing
+preference: change to what is right over keeping what exists. **Subagents use
+sonnet, opus or haiku; fable only with explicit approval.**
+
+**Artifacts.** UI design and frame review:
+`https://claude.ai/artifact/QdSrKoe9JbxeFasHRhJngU` (pages Design and Frame
+review; source in the session scratchpad under `chatui/`, generator
+`gen-review.py`). The older status page
+`https://claude.ai/artifact/RoWVa9am389rfeHhFxEpD7` still shows pull request 20
+open and D3 as later; not updated.
+
+**Dispatch.** Tasks run as Agent-tool subagents, one git worktree per task per
+repository, under `../.worktrees.<repo>/`. Agents commit locally and never push,
+post, bump versions or run devague. Briefs quote the plan verbatim
+(`devague plan waves --json`).
+
+| Task | Model | Worktree and branch | State |
+| --- | --- | --- | --- |
+| t1 protocol document | opus | `../.worktrees.culture-chat/d3-protocol`, `d3/protocol-v1` | done, commit `410a44f` (authored under the owner's name by the agent), 499 tests pass; approved by the owner on 2026-11-30 with the `cryptography` dependency (commit `23ede4b`, frame claim `c69`). Not pushed |
+| t8 API 4.0, schemas and core | opus | `../.worktrees.culture-agents/d3-api-4`, `runs/d3-api-4` | done and gated (commits `0902b12`, `b8a6fcb`, `b1928e8`; core 909 tests, 901 pass, 0 fail). About 159 Python tests fail until t9 |
+| t9 the agents CLI on 4.0 | sonnet | the same worktree and branch as t8 | running. Decisions given to it: token stored per run in a 0600 file under the CLI's state location, never printed unless a submit flag asks; `docs/d3/upgrade-to-4.md` |
+| t11 agents start without chat | sonnet | `../.worktrees.cultureagent/d3-start-without-chat` (commit `9e46855`) and `../.worktrees.culture/d3-start-without-chat` (commit `3043e5b`), branch `d3/start-without-chat` | done and gated: its tests pass; the 6 cultureagent and 1 culture failures also fail on unmodified main. Not pushed. Real-host criterion NOT VERIFIED |
+
+| t3 durable store | sonnet | merged into `d3/part-one` as `aa2ebe1` after a second, properly checked gate (513 pass; all files within the cap) | done |
+| t4 server and client | opus | `../.worktrees.culture-chat/d3-server`, `d3/server` | running. Told: `cryptography` approved; one module per verb group |
+| t2 keep-or-sunset list | sonnet | `../.worktrees.culture-agents/d3-decision-4`, `runs/d3-decision-4` | done, commit `9759311`, checks pass; `docs/d3/agentirc-behaviours.md` has 158 rows and 14 items under "Needs an owner decision"; waits for the owner's confirmation, not merged |
+
+culture-chat integration branch: `d3/part-one` (local, at `aa2ebe1`: the approved
+protocol plus the store; worktree `../.worktrees.culture-chat/d3-protocol` has it checked out).
+Merge a task into it only after checking the test command's own exit status:
+on 2026-11-30 a gate piped through `tail` hid a failure and a bad merge had to
+be undone (lapses `l3`, `l4`, filed, waiting for the owner).
+
+cultureagent pull request 63 was reviewed (`/code-review`): request-changes,
+three should-fix findings (socket leak when a send fails after the socket opens;
+sends dropped with `ok=True` while not connected; the exit-78 test does not test
+its name). Review text in the scratchpad `review63/review.md`, not posted. The
+owner has not yet said to fix them or which fix for the dropped sends.
+
+Next waves: (t4 running); then t5, t6, t7, t10; t12; t13 (owner's
+machines); t14 and t15; part two t16 to t21.
+
+**Open with the owner.**
+
+- Commit the D3 records and open a pull request here (needs a version bump).
+- t11: cultureagent pull request 63 is open (0.18.0, branch pushed, commits
+  authored as Claude because no git identity is configured on this machine);
+  the owner merges it. The culture branch is not pushed: open its pull request
+  (issue 533) after cultureagent 0.18.0 is released, with the pin moved. culture's pin `cultureagent~=0.16.0`
+  (`pyproject.toml:33` and the extras at 112 to 126) moves only after
+  cultureagent is released; until then a real host with chat down still fails.
+- culture-chat `main` is red: the SonarCloud quality gate failed on `4226c38`
+  (pull request 2, merged by the owner). Public data shows 0 issues, 0 hotspots,
+  92.7% coverage; the failing condition needs `SONAR_TOKEN`, which this session
+  does not have.
+- Whether the host's operator gets a way to cancel a run whose token is lost
+  (the core stores only a hash). Recommended: cancel only, by the socket
+  owner, recorded in the run's events.
+- cultureagent pull request 63: one SonarCloud finding fixed and pushed
+  (`198dfa4`); checks were re-running.
+- Filed, waiting for the owner: lapse `l2` (t1's agent did not test its
+  canonical-form claim).
+- Whether t15's design record also asks: what the Gwen view does while
+  embodiment is still on IRC, and whether resident agents and Gwen get a
+  culture-chat client before D6.
+- Parked on the frame: v8 compaction semantics, v9 embedding model and producer
+  (the gateway refused a request without a key), v10 identity across hops, v11
+  presence in both networks, v13 how a person signs in, v16 standard library
+  only or a dependency.
+
+**Lapse filed and approved (`l1`).** In the challenge pass I stated what a
+daemon does from comments a search matched, without reading the function; an
+independent reader contradicted it and was right. Read the code path before
+stating behaviour.
+
+## D2 built and merged (written 2026-11-27, night)
+
+This section and those below are superseded by the D3 section above.
 
 **State now.** D2 is on main. Part one: pull request 15 (`b4d7723`, 0.16.0).
 Part two: pull request 18, squash merged by the owner as `6cd81ca` (0.17.0,
