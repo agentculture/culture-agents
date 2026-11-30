@@ -34,6 +34,19 @@ def test_the_token_rule_states_the_socket_owners_cancel_without_the_token(name: 
     assert "steer" in rule and "answer" in rule
 
 
+@pytest.mark.parametrize("name", PROMPTS)
+def test_the_prompt_file_names_the_runs_trace_context(name: str) -> None:
+    """Deviation d3: the 4.0 list names the trace context in the same words in all five."""
+    text = (ROOT / name).read_text(encoding="utf-8")
+    assert "(4.0) the caller reference, the run token and the run's trace context" in text
+    assert "Only API 4.0, the caller reference, the run token and the run's trace context" in text
+
+
+def test_the_upgrade_steps_name_the_runs_trace_context() -> None:
+    text = (ROOT / "docs/d3/upgrade-to-4.md").read_text(encoding="utf-8")
+    assert "`trace`" in text and "traceparent" in text
+
+
 def test_the_upgrade_steps_say_mixed_versions_are_refused() -> None:
     text = (ROOT / "docs/d3/upgrade-to-4.md").read_text(encoding="utf-8")
     assert "Versions cannot be mixed" in text
