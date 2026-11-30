@@ -22,7 +22,10 @@
     "cursor": 1,
     "live_control": true,
     "worker_pid": 41231,
-    "branch": null
+    "branch": null,
+    "trace": {
+      "traceparent": "00-13f428bef4102043dd0bf91c9bdbae35-3cc3009494a455a1-01"
+    }
   },
   "run_token": "example-run-token-for-fixtures-only-0000000"
 }

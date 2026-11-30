@@ -19,9 +19,10 @@ directories the core cannot read, as another (see
 [Changes in 3.2](#changes-in-32)). Version 3.3 adds the unreachable view of a
 run on a member that does not answer, and a remote run's logs, result and
 commits as a git bundle (see [Changes in 3.3](#changes-in-33)). Version 4.0 is
-a MAJOR bump that adds a caller reference on submit and a per-run token that
+a MAJOR bump that adds a caller reference on submit, a per-run token that
 `steer`, `cancel` and `answer` need, except a cancel the control socket's
-owner makes without it (see [Changes in 4.0](#changes-in-40)); a
+owner makes without it, and the run's W3C trace context on every run the core
+serves (see [Changes in 4.0](#changes-in-40)); a
 3.x client and a 4.0 core refuse each other. The shapes are fixed here.
 Some of the behaviour behind them is not built yet. Every such rule below is
 marked **(planned)** with the task of the D2 plan
@@ -498,6 +499,7 @@ together.
 | `run_token` in the body of `steer`, `cancel` and `answer` | `steer_request`, `cancel_request`, `answer_request` (and so `fleet.runs.steer` and `fleet.runs.cancel`) | required; a wrong token is `denied` |
 | `without_token: true` in place of `run_token`: a cancel without the token (deviation d1) | `cancel_request` only | optional; accepted only on the core's own control socket, `denied` from a fleet member; with `run_token` as well it is `invalid` |
 | `without_token: true` on the action record of such a cancel | `action_record` (and so `accepted_response`, `run.control`, `run.refused`) | present exactly when the cancel was made without the token, and only on a `cancel` |
+| `trace`: the run's W3C trace context, a closed object holding `traceparent` (deviation d3) | Run (and so `runs.show`, `runs.list`, `submit_response`), the remote run (and so the remote `submit_response` and the run view) | on every run a 4.0 core serves, local or remote; never on an event, never stored |
 | `runs.steer`, `runs.cancel` and `runs.answer` may answer `denied` | routes | |
 | the store schema is 2 | the run directory's `store.json` | a 3.x core reports a 4.0 run directory `newer_version` and reads nothing else of it |
 
@@ -509,6 +511,13 @@ after the rest of 4.0 was built and before 4.0 was released. It is part of 4.0,
 not a 4.1: no released core, CLI or fleet member speaks 4.0 yet (nothing on
 `main` does), so there is no 4.0 caller whose requests or responses this could
 change, and the version rule above applies between released versions.
+
+The run's trace context is owner-approved deviation d3 (2026-12-01): "control
+API 4.0 carries a run's trace context so the bridge no longer copies the core's
+internal rule." It is part of 4.0 for the same reason. A client that validated
+responses against the 4.0 schemas from before d3 refuses a run that carries
+`trace` (Run and the remote run are closed objects); it must take the current
+schemas.
 
 ### Run tokens (4.0)
 
@@ -609,6 +618,49 @@ change, and the version rule above applies between released versions.
   untrusted data, like task text. It is not part of the broker's messages,
   which stay lifecycle facts only. The bridge that wrote it is where any check
   on it happens (spec c47).
+
+### Trace context (4.0)
+
+- `trace` (`common.json#/$defs/trace_context`) is a closed object with one
+  field, `traceparent` (`common.json#/$defs/traceparent`), in W3C Trace Context
+  terms: `00-<trace-id>-<parent-id>-<trace-flags>`, lowercase hex, version
+  `00` only, neither id all zeros. There is no `tracestate`: the core has none
+  to give. A field added to this object later is a MINOR change.
+- **What it names.** The trace id is the trace id of every span the core's
+  trace exporter sends for the run. The parent id is the span id of the run's
+  root span (`agents.run`), so a client that marks its own records with the
+  run's trace makes them children of that span. The core takes both from the
+  one function its exporter uses to name the run's spans; the value in the
+  contract and the ids on the exported spans cannot differ (the core's tests
+  compare them). How the core derives them is not part of the contract and
+  may change; a client reads the value and never computes it.
+- **When it is present.** On every run a 4.0 core serves: `runs.show`,
+  `runs.list`, the submit response, and the remote run (`GET
+  /v1/fleet/runs/{run_id}`, the remote submit response, and the `run` of a
+  reachable run view). The core computes it each time it serves the run and
+  never stores it: it is not in the run's record, its summary or any event.
+  The schema marks it optional only because the same Run schema validates the
+  stored record, which never holds it. An unreachable run view has no run and
+  so no trace context.
+- **The sampled flag.** `trace-flags` is `01` (sampled) exactly when the core
+  that holds the run exports traces at the time of the read (a trace endpoint
+  is configured and its exporter started), and `00` otherwise. The two ids do
+  not depend on it. They are exposed with `00` too, because they are the run's
+  for its whole life: an exporter started later (a core restarted with tracing
+  on) sends every run still in the store, from its first event, with these same
+  ids, so a record marked with the run's trace while tracing was off is found
+  from the run's trace once it is exported. With `00`, no trace has been sent
+  by that core; a client must not expect to find one yet.
+- **Across hosts.** The executing member computes the trace context of its own
+  run with its own exporter's state, and the calling core passes it on
+  unchanged. A remote run's `traceparent` is sampled only when the executing
+  member exports traces, whatever the calling core does.
+- **Not on events.** Events are written once to an append-only log; the
+  sampled flag is a fact at the time of a read and a stored copy would go stale.
+  The trace context is a property of the run, read from the submit response or
+  any read of the run.
+- **No vendor types.** The field is W3C Trace Context only; no type of a trace
+  receiver or of an SDK is part of the contract.
 
 ## Routes
 

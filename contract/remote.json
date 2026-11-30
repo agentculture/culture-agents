@@ -33,6 +33,10 @@
     "caller_ref": {
       "description": "The caller reference the remote submit carried (4.0), exactly as sent. Absent when it carried none.",
       "$ref": "common.json#/$defs/caller_ref"
+    },
+    "trace": {
+      "description": "The run's W3C trace context (4.0, deviation d3), as the executing core computes it for its own run and passes on unchanged by the calling core: the trace and root span that member's exporter sends, sampled exactly when that member exports traces. A 4.0 member puts it on every remote run it serves.",
+      "$ref": "common.json#/$defs/trace_context"
     }
   },
   "$defs": {
