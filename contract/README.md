@@ -20,7 +20,8 @@ directories the core cannot read, as another (see
 run on a member that does not answer, and a remote run's logs, result and
 commits as a git bundle (see [Changes in 3.3](#changes-in-33)). Version 4.0 is
 a MAJOR bump that adds a caller reference on submit and a per-run token that
-`steer`, `cancel` and `answer` need (see [Changes in 4.0](#changes-in-40)); a
+`steer`, `cancel` and `answer` need, except a cancel the control socket's
+owner makes without it (see [Changes in 4.0](#changes-in-40)); a
 3.x client and a 4.0 core refuse each other. The shapes are fixed here.
 Some of the behaviour behind them is not built yet. Every such rule below is
 marked **(planned)** with the task of the D2 plan
@@ -312,8 +313,11 @@ Spec c42, c48, h31, h37; `docs/d2/part-two-design.md`, Decisions 4 and 5;
   them. A run recorded without `key` is matched by node. Any other run is
   `denied`. No setting widens this. From 4.0 a steer or cancel must also
   carry the run's token, and so must the executing core's local operator on
-  the control socket ([Run tokens](#run-tokens-40)); reading a run (show,
-  events, result, bundle) needs no token.
+  the control socket ([Run tokens](#run-tokens-40)), except a cancel that
+  operator makes without the token on the executing core's own socket. A member
+  never cancels without the token: a remote `cancel` with `without_token` is
+  `denied` on the executing core. Reading a run (show, events, result, bundle)
+  needs no token.
 - **Idempotency.** A remote submit's key is held in the submitting member's
   own namespace, so a member's key never matches a local submit's or another
   member's. A repeat with the same key and the same request returns the first
@@ -492,11 +496,19 @@ together.
 | `caller_ref`: the caller's own reference for a run | `submit_request`, the remote `submit_request`, Run, the remote run, every event | optional on the request; on the run and on every event exactly when the submit carried one |
 | `run_token`: the run's token, returned once | `submit_response`, the remote `submit_response` | required |
 | `run_token` in the body of `steer`, `cancel` and `answer` | `steer_request`, `cancel_request`, `answer_request` (and so `fleet.runs.steer` and `fleet.runs.cancel`) | required; a wrong token is `denied` |
+| `without_token: true` in place of `run_token`: a cancel without the token (deviation d1) | `cancel_request` only | optional; accepted only on the core's own control socket, `denied` from a fleet member; with `run_token` as well it is `invalid` |
+| `without_token: true` on the action record of such a cancel | `action_record` (and so `accepted_response`, `run.control`, `run.refused`) | present exactly when the cancel was made without the token, and only on a `cancel` |
 | `runs.steer`, `runs.cancel` and `runs.answer` may answer `denied` | routes | |
 | the store schema is 2 | the run directory's `store.json` | a 3.x core reports a 4.0 run directory `newer_version` and reads nothing else of it |
 
 `pause_request` and `resume_request` carry no token: both routes are refused
 `unsupported` whatever the body says.
+
+The cancel without the token is owner-approved deviation d1 (2026-11-30), made
+after the rest of 4.0 was built and before 4.0 was released. It is part of 4.0,
+not a 4.1: no released core, CLI or fleet member speaks 4.0 yet (nothing on
+`main` does), so there is no 4.0 caller whose requests or responses this could
+change, and the version rule above applies between released versions.
 
 ### Run tokens (4.0)
 
@@ -513,7 +525,8 @@ together.
   the hash is on disk, a restarted core checks the token of a run whose worker
   survived, as before the restart.
 - **Required.** `steer`, `cancel` and `answer` carry the token in their body.
-  A body without it is `invalid` (field `/run_token`). A token that is not the
+  A body without it is `invalid` (field `/run_token`), unless it is a cancel
+  that says `without_token: true` (below). A token that is not the
   run's, or a run with no stored hash (one recorded before 4.0), is `denied`.
   The core compares the SHA-256 of what was presented with the stored one in
   constant time. The check comes right after the body is validated and before
@@ -523,10 +536,35 @@ together.
 - **Who it stops.** Before 4.0 any process that could connect to the socket
   controlled any run. The token is what the submitter holds, so a second
   process of the same local user, or the executing core's own operator, is
-  refused unless it was given the token. No setting, field or persona grants
-  control without it. An operator who has lost a run's token can still stop
-  its worker with the operating system; the run then ends `unknown`. This
+  refused unless it was given the token. No setting or persona grants
+  control without it, and the one field that does is the cancel below. This
   closes D0 decision 3 for these three actions.
+- **The socket owner's cancel without the token (deviation d1).** "The
+  socket's owner may cancel, and only cancel, a run without its run token; the
+  cancel is recorded in the run's events as made without the token. Steer and
+  answer still require the token." A lost token would otherwise leave a run
+  that nobody can stop. The request says so explicitly: `cancel_request` with
+  `without_token: true` and no `run_token`. A body with neither is still
+  `invalid` at `/run_token`, so a caller that forgot the token is not let
+  through; a body with both is `invalid`, so a wrong token is never downgraded
+  to a cancel without one; a wrong token alone is still `denied`. The core
+  accepts it only for a request that arrived on its own control socket
+  (`runs.cancel`): whoever can open that socket (mode 0600 in a 0700
+  directory) is its owner by file permission. A cancel that arrives over the
+  fleet transport from another member (`POST /v1/fleet/runs/{id}/cancel` on
+  the executing core) with `without_token` is `denied`, whatever member sent
+  it. Everything after the token check is as for any cancel (capability,
+  state, live control, delivery, idempotency key). The action record carries
+  `without_token: true`, so `run.control` (and `run.refused`, when a later
+  check refuses it) shows in `runs.logs` that the cancel was made without the
+  token. `steer_request` and `answer_request` have no such field: a body with
+  it is `invalid`.
+- **A remote run whose token is lost.** The caller cannot cancel it: its core
+  forwards the body to the executing member, which refuses a cancel without
+  the token from a member. The operator of that member can cancel it on that
+  member's own control socket (`runs.cancel` with `without_token`). Nothing
+  else is built for this case. An operator can also still stop a worker with
+  the operating system; the run then ends `unknown`.
 - **A replayed submit gets a new token.** A repeat of a submit with the same
   idempotency key and the same request (the CLI retries this way when the first
   response may have been lost) returns the first run with `replayed: true` and
@@ -545,7 +583,10 @@ together.
   there: the run must have been submitted by that member with that key
   ([Remote runs](#remote-runs-32)), and the body must carry the run's token.
 - **Idempotency.** The token is not part of "the same request": the digest of
-  a steer or cancel is taken over the body without `run_token`.
+  a steer or cancel is taken over the body without `run_token` and without
+  `without_token`. A repeat of a cancel made without the token, with the same
+  key and request, replays the first action, and so does the same request
+  with the run's token; a changed request under the key is `conflict`.
 
 ### Caller reference (4.0)
 
@@ -671,9 +712,12 @@ Run-scoped control routes (`steer`, `cancel`, `pause`, `resume`, `answer`):
 1. The version header → `incompatible_version`.
 2. The path `run_id` format → `invalid`. The run exists → `not_found`.
 3. The body against the route's request schema → `invalid` (a `steer`,
-   `cancel` or `answer` without `run_token` fails here, field `/run_token`).
-   Then (4.0) for `steer`, `cancel` and `answer`: the body's `run_token` is
-   the run's token → else `denied`. Nothing is written to the run's log for
+   `cancel` or `answer` without `run_token` fails here, field `/run_token`,
+   unless it is a cancel with `without_token: true`; a cancel with both fails
+   here too). Then (4.0) for `steer`, `cancel` and `answer`: the body's
+   `run_token` is the run's token → else `denied`. A cancel with
+   `without_token` passes this step only on the core's own control socket →
+   else `denied` (deviation d1). Nothing is written to the run's log for
    this refusal, and an idempotency key is not looked up before it passes.
 4. A deferred action (`pause`, `resume`) → `unsupported`, naming that
    capability.
@@ -882,7 +926,7 @@ Deduplication is built (t6) for `runs.submit`, `runs.steer` and
   without `idempotency_key`, with object keys sorted (field order does not
   count), plus the route and, for steer and cancel, the `run_id` of the path.
   Every other field counts, `caller` and `caller_ref` included, except a
-  control request's `run_token` (4.0). A submit's `repo` is compared after
+  control request's `run_token` and a cancel's `without_token` (4.0). A submit's `repo` is compared after
   canonicalization.
 - Order on disk for a submit: the key and digest, then the run directory, then
   the worker. After a core restart, a key whose run reached event 1 is kept and
@@ -1127,8 +1171,9 @@ read the event logs of finished runs.
   Authority comes from the owner-only socket and the allow-list, and (4.0)
   for `steer`, `cancel` and `answer` from the run's token: only a caller that
   holds the token its submit returned controls the run
-  ([Run tokens](#run-tokens-40)). This closes issue #2's Decision 3 for those
-  three actions; reading a run needs no token.
+  ([Run tokens](#run-tokens-40)), except that the control socket's owner may
+  cancel, and only cancel, without it (deviation d1). This closes issue #2's
+  Decision 3 for those three actions; reading a run needs no token.
 - `submitter` is what the core itself established about who submitted a
   run. For a request on the control socket it is `local_user` with the `uid`
   of the user that owns the socket. For a request from another core it is
@@ -1155,7 +1200,7 @@ sentence. For environment errors, the message includes a remediation hint.
 | Code | HTTP | CLI exit | `retryable` | Extra fields | Meaning |
 | --- | --- | --- | --- | --- | --- |
 | `invalid` | 400 | 1 | false | `field` (optional) | The request breaks the schema or a rule in this README |
-| `denied` | 403 | 1 | false | none | No allow-list entry matches, a member asks for a run it did not submit, or (4.0) a control request does not carry the run's token |
+| `denied` | 403 | 1 | false | none | No allow-list entry matches, a member asks for a run it did not submit, or (4.0) a control request does not carry the run's token, or a cancel without the token did not come on the core's own control socket |
 | `not_found` | 404 | 1 | false | `run_id` (optional) | Unknown agent, harness, run or path |
 | `conflict` | 409 | 1 | varies (see above) | `run_id`; `idempotency_key` or `question_id` (optional) | The run's state does not allow the action, or an idempotency key was used with a different request |
 | `limit_reached` | 429 | 1 | true | `limit` (`name`, `value`, `active`, and `repo` for a repository limit) | A limit the operator configured has no room; nothing is queued |

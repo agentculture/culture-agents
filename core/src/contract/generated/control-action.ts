@@ -12,7 +12,7 @@ export type ControlAction = ActionRecord;
 /** Control actions against an existing run. pause and resume are deferred: always refused with `unsupported` in this API version. */
 export type ActionKind = "steer" | "cancel" | "pause" | "resume" | "answer";
 
-/** One control action against a run, as recorded in the run's event log and returned by an accepting route. */
+/** One control action against a run, as recorded in the run's event log and returned by an accepting route. `without_token` marks a cancel made without the run's token. */
 export type ActionRecord = {
   id: ActionId;
   run_id: RunId;
@@ -23,6 +23,8 @@ export type ActionRecord = {
   /** accepted: delivered to the run's worker. It does not promise any effect on the harness's behaviour. refused: not delivered; `error` says why. */
   outcome: "accepted" | "refused";
   error: ErrorBody | null;
+  /** Present, and true, only on a cancel that the socket's owner made without the run's token (4.0, deviation d1; README: run tokens). Omitted otherwise. */
+  without_token?: true;
 };
 
 /** Body of POST /v1/runs. Optional fields are omitted, never null. Setting `session_id` asks for `continue_session` and setting `parent_run_id` asks for `delegate`; both are refused with `unsupported` in this API version. An `agent_id` whose node is not the core's node asks for `placement`, which is refused with `unsupported` until part two builds it (planned). No field of this request sets the run's `submitter` or `base_commit`. `caller_ref` (4.0) is the caller's own reference for the run, stored and returned unchanged on the run and its events; the core never acts on it. */
@@ -66,12 +68,14 @@ export type SteerRequest = {
   run_token: RunToken;
 };
 
-/** Body of POST /v1/runs/{run_id}/cancel. `run_token` (4.0) is the token the run's submit returned; without the run's token the request is refused (README: run tokens). */
+/** Body of POST /v1/runs/{run_id}/cancel. `run_token` (4.0) is the token the run's submit returned; without the run's token the request is refused (README: run tokens). The one exception (deviation d1): `without_token: true` in place of `run_token` asks for a cancel without the token, which the core accepts only on its own control socket and records on the action. A body with neither is invalid at `/run_token`; a body with both is invalid. */
 export type CancelRequest = {
   caller: Principal;
   reason?: string;
   idempotency_key?: IdempotencyKey;
-  run_token: RunToken;
+  run_token?: RunToken;
+  /** True asks for a cancel without the run's token, made by the owner of the core's control socket (deviation d1). Never sent with `run_token`. A request over the fleet transport with it is `denied`. */
+  without_token?: true;
 };
 
 /** Body of POST /v1/runs/{run_id}/pause (deferred; always refused with `unsupported`, capability `pause`). */
