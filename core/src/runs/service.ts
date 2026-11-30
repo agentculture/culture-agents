@@ -54,7 +54,7 @@ import { replayAction, replaySubmit, type SubmitFault } from "./keys.js";
 import type { HarnessCatalog } from "./ports.js";
 import { Reattacher, type ReconnectFn } from "./reattach.js";
 import { listUnreadableRuns } from "./unreadable.js";
-import { readRun, resultOf, scanRuns, UnreadableRunError, type ScanOptions } from "./scan.js";
+import { readRun, resultOf, scanRuns, UnreadableRunError, withTrace, type ScanOptions } from "./scan.js";
 import { checkLimits, NO_LIMITS } from "./limits.js";
 import { newRunRecord, startWorker, submittableHarness } from "./submit.js";
 import { newRunToken, requireAuthority, storeRunToken, withoutToken, type Authority } from "./token.js";
@@ -89,6 +89,8 @@ export interface RunServiceOptions {
   env?: Readonly<Record<string, string | undefined>>;
   /** How the heat state file is read (tests inject the payload). Default: `fs.readFileSync`. */
   readHeatFile?: (path: string) => string;
+  /** Whether this core's trace exporter runs now (the sampled flag of each run's trace context). Default: it does not. */
+  exporting?: () => boolean;
 }
 
 /** The key as the index holds it: a member's keys live in that member's namespace (`/` is not allowed in a key). */
@@ -118,7 +120,7 @@ export class StoreRunService implements RunService {
         process.stderr.write(`${line}\n`);
       });
     this.reattacher = new Reattacher({ stateDir: options.stateDir, controls: this.controls, reconnect: options.reconnect ?? ((dir, id) => reconnectWorker(dir, id)), warn });
-    this.scan = { stateDir: options.stateDir, controllable: (id) => this.controls.has(id), warn, ...(options.readFile && { readFile: options.readFile }) };
+    this.scan = { stateDir: options.stateDir, controllable: (id) => this.controls.has(id), warn, ...(options.readFile && { readFile: options.readFile }), ...(options.exporting && { exporting: options.exporting }) };
   }
 
   /**
@@ -215,7 +217,7 @@ export class StoreRunService implements RunService {
     const first = readLog(spawned.runDir, run).events.slice(0, 1);
     const acknowledged = deriveRun({ record: { ...record, worker_pid: spawned.pid }, events: first, alive: true, controllable: true, now: created.toISOString() });
     if (acknowledged === null) throw new ControlError("internal", "The run was durable but its first event could not be read back.");
-    return { run: acknowledged.run, run_token: token, ...(warnings.length > 0 && { warnings }) };
+    return { run: withTrace(acknowledged.run, this.options.exporting?.() ?? false), run_token: token, ...(warnings.length > 0 && { warnings }) };
   }
 
   async listRuns(query: RunListQuery): Promise<Run[]> {

@@ -1,14 +1,23 @@
 /**
  * OTLP over HTTP (JSON) for spans, sent with Node's `fetch`. Trace and span ids are derived from the
- * run id and span key, so sending the same span again carries the same ids.
+ * run id and span key, so sending the same span again carries the same ids. This file is the only
+ * place they are derived: the control API's trace context of a run (`traceparentOf`, contract 4.0)
+ * is built from the same two functions the payload uses, so the two cannot differ.
  */
 import { createHash } from "node:crypto";
 
-import type { Attr, Span } from "./spans.js";
+import { ROOT_SPAN_KEY, type Attr, type Span } from "./spans.js";
 
 const hex = (text: string, bytes: number): string => createHash("sha256").update(text).digest("hex").slice(0, bytes * 2);
 export const traceIdOf = (runId: string): string => hex(`trace:${runId}`, 16);
 export const spanIdOf = (runId: string, key: string): string => hex(`span:${runId}:${key}`, 8);
+
+/**
+ * A run's W3C `traceparent` (version 00): the trace id every exported span of the run carries, and
+ * as parent id the run's root span (`agents.run`), as `payloadFor` names them. Flags `01` when
+ * `sampled` (the core exports traces now), else `00`; the ids do not depend on it.
+ */
+export const traceparentOf = (runId: string, sampled: boolean): string => `00-${traceIdOf(runId)}-${spanIdOf(runId, ROOT_SPAN_KEY)}-${sampled ? "01" : "00"}`;
 
 const nanos = (iso: string): string => (BigInt(Date.parse(iso)) * 1_000_000n).toString();
 

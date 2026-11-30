@@ -96,8 +96,9 @@ export function checkPeerVersion(req: IncomingMessage, own: string, required = t
 /** The run as another member sees it: no repository path. */
 export function remoteView(run: Run): RemoteRun {
   if (run.submitter === undefined || run.base_commit === undefined) throw new ControlError("internal", `Run ${run.id} has no recorded submitter or base commit.`);
-  const { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, caller_ref } = run;
-  return { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, ...(caller_ref !== undefined && { caller_ref }) };
+  const { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, caller_ref, trace } = run;
+  // `trace` is this member's own (its exporter's ids and state); the calling core passes it on unchanged.
+  return { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, ...(caller_ref !== undefined && { caller_ref }), ...(trace !== undefined && { trace }) };
 }
 
 /** A run this member submitted, or `not_found` / `denied`. */

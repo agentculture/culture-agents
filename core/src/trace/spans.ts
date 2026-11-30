@@ -16,6 +16,8 @@
 import { isTerminal, type Run, type RunEvent, type RunState } from "../contract/index.js";
 
 export type Attr = string | number | boolean;
+/** The key of a run's root span, `agents.run`; every other span of the run is its child. */
+export const ROOT_SPAN_KEY = "root";
 export interface Span {
   name: string;
   /** Stable key, unique within the run. */
@@ -56,7 +58,7 @@ function spanMaker(run: Run, model: string): Make {
   return (name, key, start, end, at, extra = {}) => ({
     name,
     key,
-    parent: key === "root" ? null : "root",
+    parent: key === ROOT_SPAN_KEY ? null : ROOT_SPAN_KEY,
     start,
     end,
     at,
@@ -124,7 +126,7 @@ function onTerminal(b: Builder, walk: Walk, run: Run, first: RunEvent, end: RunE
   b.spans.push(b.make("run.terminal", "terminal", end.time, end.time, end.cursor, { "culture.state": state }));
   const rootExtra: Record<string, Attr> = { "culture.state": state, "culture.agent_id": run.agent_id };
   if (b.content) rootExtra["culture.prompt"] = run.task;
-  b.spans.push(b.make("agents.run", "root", first.time, end.time, end.cursor, rootExtra));
+  b.spans.push(b.make("agents.run", ROOT_SPAN_KEY, first.time, end.time, end.cursor, rootExtra));
 }
 
 export function buildSpans(run: Run, events: readonly RunEvent[], model: string, content: boolean): Span[] {

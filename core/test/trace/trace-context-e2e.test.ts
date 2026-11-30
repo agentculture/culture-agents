@@ -11,6 +11,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import type { Run, RunList, SubmitResponse } from "../../src/contract/index.js";
+import { runDir } from "../../src/store/files.js";
 import { createTraceFollower } from "../../src/trace/index.js";
 import { getRun, makeEnv, ok, startDaemon, submitBody, waitFor, waitRun, type FakeHarness } from "../runs/support.js";
 import { parseTraceparent, spansIn, startReceiver, type WireSpan } from "./receiver.js";
@@ -43,6 +44,10 @@ test("with tracing on, a run's traceparent is sampled and names exactly the trac
   assert.deepEqual((await getRun(env, sent.run.id)).trace, { traceparent }, "runs show carries the same value");
   const listed = await ok<RunList>(env, "GET", "/v1/runs", 200, "run#run_list");
   assert.deepEqual(listed.runs.find((r) => r.id === sent.run.id)?.trace, { traceparent }, "runs list carries the same value");
+  const dir = runDir(env.stateDir, sent.run.id);
+  for (const name of readdirSync(dir).filter((n) => statSync(join(dir, n)).isFile())) {
+    assert.equal(readFileSync(join(dir, name), "utf8").includes(traceparent), false, `${name}: the trace context is computed per read, never stored`);
+  }
 });
 
 test("with tracing off, the traceparent is not sampled and its ids are the ones the exporter sends once it runs", async (t) => {
