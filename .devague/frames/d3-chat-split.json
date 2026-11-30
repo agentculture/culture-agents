@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-11-30T18:27:06Z",
-  "updated": "2026-11-30T21:27:41Z",
+  "updated": "2026-11-30T21:36:08Z",
   "claims": [
     {
       "id": "c1",
@@ -1532,7 +1532,7 @@
     },
     {
       "id": "s14",
-      "surface": "culture-chat repository (/home/ori/git/culture-chat, main 0.10.0, pull request 2 open)",
+      "surface": "culture-chat repository (the sibling checkout `../culture-chat`, main 0.10.0, pull request 2 open)",
       "finding": "A scaffold cloned from culture-agent-template: verbs whoami, learn, explain, overview, doctor. No chat behaviour is built or tested. Issue 1 lists protocol options A, B and C and says none is decided. Correction from the challenge pass: the boundary rules cited in c15 and c16 (culture-chat/CLAUDE.md:16-21, 32-45) are on the unmerged branch of pull request 2; on main that file is a 28-line seed. The citations hold once that pull request merges.",
       "seeds": [
         "c15",

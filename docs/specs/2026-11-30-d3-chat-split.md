@@ -155,7 +155,7 @@
   - seeds: `c13`
 - `s13` — `culture's embedded chat (origin/main: culture_core/cli/server.py, console.py, channel.py, observer.py, mesh_config.py; pyproject pins)`: culture embeds agentirc's IRCd in process, forwards console to irc-lens, and owns the channel verbs, the mesh configuration and the overview collectors. Pins: agentirc-cli>=9.14.0,<10, cultureagent~=0.16.0, irc-lens>=0.18.1,<1.0. docs/workspace-map.md:34-42 puts the archive of agentirc and irc-lens at D6.
   - seeds: `c14`
-- `s14` — `culture-chat repository (/home/ori/git/culture-chat, main 0.10.0, pull request 2 open)`: A scaffold cloned from culture-agent-template: verbs whoami, learn, explain, overview, doctor. No chat behaviour is built or tested. Issue 1 lists protocol options A, B and C and says none is decided. Correction from the challenge pass: the boundary rules cited in c15 and c16 (culture-chat/CLAUDE.md:16-21, 32-45) are on the unmerged branch of pull request 2; on main that file is a 28-line seed. The citations hold once that pull request merges.
+- `s14` — culture-chat repository (the sibling checkout `../culture-chat`, main 0.10.0, pull request 2 open): A scaffold cloned from culture-agent-template: verbs whoami, learn, explain, overview, doctor. No chat behaviour is built or tested. Issue 1 lists protocol options A, B and C and says none is decided. Correction from the challenge pass: the boundary rules cited in c15 and c16 (culture-chat/CLAUDE.md:16-21, 32-45) are on the unmerged branch of pull request 2; on main that file is a 28-line seed. The citations hold once that pull request merges.
   - seeds: `c15`, `c16`
 - `s15` — `steward doctor channel-membership (origin/main 0.28.1: steward/cli/_commands/doctor.py:283-340; issue 88)`: The check fails only a channel name that does not start with '#'. An agent with no channels passes. Checked by the main agent. Roster and graph code were not read.
   - seeds: `c17`
@@ -202,6 +202,7 @@
 - Owner, 2026-11-30: the part one acceptance runs on three real machines. 'Scalable' carries no fixed target: nothing in the protocol or server builds in a limit on nodes, agents or message rate, and capacity is measured and raised as needed.
 - Owner, 2026-11-30: the culture-chat server is written in Python, to simplify. This replaces c26 and the Go part of c19; there is no Go in D3. A node gets the server by installing the Python package.
 - Owner, 2026-11-30: ownership of a run is enforced two ways. The core gives the submitter a token for the run at submit, and answer, steer and cancel are refused without it. The bridge also passes a reply only from the chat identity recorded for the run (c47). This is part of the new major version of the control API (c65) and closes D0 decision 3 for these actions.
+- Owner, 2026-11-30: the culture-chat protocol document, version 1 (culture-chat docs/protocol/v1.md, commit 410a44f on branch d3/protocol-v1), is approved, with 'cryptography' as the server's one runtime dependency.
 
 ## Hard questions
 
