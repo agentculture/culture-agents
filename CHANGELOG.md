@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.3] - 2026-11-30
+
+### Added
+
+- The D3 (chat split) records: the confirmed spec `docs/specs/2026-11-30-d3-chat-split.md`, the plan and the approved split in `docs/plans/`, and the frame and plan state under `.devague/`.
+- `docs/d3/agentirc-behaviours.md`: 158 AgentIRC behaviours, each marked kept in culture-chat, changed, or left to the IRC stack until D6.
+
+### Changed
+
+- D0 decision 4 (AgentIRC behaviours kept or sunset) is decided: the owner confirmed the list on 2026-11-30.
+
 ## [0.17.2] - 2026-11-27
 
 ### Changed
