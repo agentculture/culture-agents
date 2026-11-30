@@ -275,9 +275,10 @@ def runs_cancel(
     ``--without-token`` (deviation d1) sends ``without_token: true`` and no token, stored or not:
     the core takes it only from the owner of its own control socket and records it on the action.
     """
-    authority = (
-        {"without_token": True} if without_token else {"run_token": _tokens.load(run_id, True)}
-    )
+    if without_token:
+        authority: dict[str, Any] = {"without_token": True}  # nosec B105 - a marker, not a secret
+    else:
+        authority = {"run_token": _tokens.load(run_id, True)}
     client = CoreClient()
     key, generated = _key(idempotency_key)
     body = _drop_none(
