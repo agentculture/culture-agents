@@ -79,3 +79,24 @@ class OneDeadline(argparse.Action):
         if getattr(namespace, self.dest, None) is not None:
             raise argparse.ArgumentError(self, "give --deadline or --deadline-in, not both")
         setattr(namespace, self.dest, values)
+
+
+class ExtraOption(argparse.Action):
+    """Options of ``runs submit`` that share one destination, ``extra`` (a dict).
+
+    ``runs_submit`` is capped at 13 parameters (SonarCloud S107), so the rarely used
+    options arrive in one mapping keyed by the flag's own name (``--print-token`` is
+    ``print_token``). A flag with ``nargs=0`` stores ``True``.
+    """
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: Any,
+        option_string: str | None = None,
+    ) -> None:
+        key = (option_string or self.dest).lstrip("-").replace("-", "_")
+        extra = dict(getattr(namespace, self.dest, None) or {})
+        extra[key] = True if values == [] else values
+        setattr(namespace, self.dest, extra)

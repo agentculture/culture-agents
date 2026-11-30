@@ -139,6 +139,7 @@ class Core:
             "CULTURE_AGENTS_STATE_DIR": str(self.state_dir),
             "CULTURE_SERVER_YAML": str(self.root / "server.yaml"),
             "XDG_CONFIG_HOME": str(self.config_home),
+            "XDG_STATE_HOME": str(self.root / "state"),  # where the CLI keeps run tokens (4.0)
         }
         if self.live:
             # Which run image the live stage uses is the operator's choice (default: the core's).

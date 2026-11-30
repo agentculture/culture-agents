@@ -2,11 +2,30 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
+from culture_agents.cli import _tokens
+from tests.fake_core import RUN_ID
 from tests.smoke_support import build_fixture
+
+#: The token the fixture run's submit response carries (``submit_response.queued``).
+TOKEN = json.loads(
+    Path(__file__)
+    .resolve()
+    .parent.parent.joinpath("contract/fixtures/valid/control-action/submit_response.queued.json")
+    .read_text(encoding="utf-8")
+)["run_token"]
+
+
+@pytest.fixture(autouse=True)
+def state_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The CLI keeps run tokens under the state home: never the real one in a test."""
+    home = tmp_path / "state-home"
+    monkeypatch.setenv("XDG_STATE_HOME", str(home))
+    return home
 
 
 @pytest.fixture
@@ -35,6 +54,7 @@ def core(monkeypatch: pytest.MonkeyPatch):
     # Unix socket paths are limited to ~108 bytes; keep this directory short.
     directory = Path(tempfile.mkdtemp(prefix="ca-"))
     fake = FakeCore(directory / "core.sock")
+    _tokens.save(RUN_ID, TOKEN)  # as if this user had submitted the fixture run (API 4.0)
     monkeypatch.setenv("CULTURE_AGENTS_SOCKET", str(fake.socket_path))
     try:
         yield fake

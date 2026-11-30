@@ -16,7 +16,7 @@ from tests.acceptance.d2.conftest import MakeCore
 
 def _http(core: Core, method: str, path: str, body: Any = None) -> tuple[int, dict[str, Any]]:
     payload = json.dumps(body if body is not None else {}).encode()
-    head = f"{method} {path} HTTP/1.1\r\nHost: core\r\nAgents-Api-Version: 3.0\r\n"
+    head = f"{method} {path} HTTP/1.1\r\nHost: core\r\nAgents-Api-Version: 4.0\r\n"
     head += f"Content-Type: application/json\r\nContent-Length: {len(payload)}\r\n"
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.settimeout(10)

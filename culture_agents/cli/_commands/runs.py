@@ -15,6 +15,10 @@ in unless ``--base`` or ``--no-base`` says otherwise. ``show``, ``attach``,
 that a run id's node names; ``result`` also brings the run's branch into the
 caller's checkout from a git bundle (``_fetch``).
 
+API 4.0: the core returns a run's token once, at submit. The CLI stores it for the submitting
+user (``_tokens``: a 0600 file in a 0700 directory) and ``steer``, ``cancel`` and ``answer``
+send it; it is a secret and is printed only when ``submit --print-token`` asks.
+
 Task text and steer messages are data sent verbatim, never interpreted.
 """
 
@@ -27,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import quote
 
-from culture_agents.cli import _fetch, _mode, _render, _text
+from culture_agents.cli import _caller_ref, _fetch, _mode, _render, _stream, _text, _tokens
 from culture_agents.cli._client import CoreClient
 from culture_agents.cli._commands._runs_flags import (  # noqa: F401 - the registry reads them here
     ANSWER_FLAGS,
@@ -68,12 +72,41 @@ def _drop_none(body: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in body.items() if v is not None}
 
 
-def _submit_remote(client: CoreClient, body: dict[str, Any], key: str, generated: bool) -> Rendered:
+def _kept(sent: dict[str, Any], print_token: bool) -> dict[str, Any]:
+    """Store the run's token for this user; return the response without it unless asked.
+
+    The token is a secret (API 4.0): it never reaches the output, in text or in ``--json``,
+    unless ``--print-token`` asks. A replayed submit carries a new token, which replaces the
+    stored one.
+    """
+    shown = {k: v for k, v in sent.items() if k != "run_token"}
+    try:
+        _tokens.save(sent["run"]["id"], sent["run_token"])
+    except CliError as exc:
+        if not print_token:
+            raise
+        sys.stderr.write(f"warning: {exc.message}\n")  # the caller holds the token itself
+    return {**shown, "run_token": sent["run_token"]} if print_token else shown
+
+
+def _with_token(done: Rendered, sent: dict[str, Any], print_token: bool) -> Rendered:
+    if not print_token:
+        return done
+    return Rendered(
+        dict(done, run_token=sent["run_token"]),
+        f"{done}\nrun token: {sent['run_token']} (a secret; keep it safe)",
+    )
+
+
+def _submit_remote(
+    client: CoreClient, body: dict[str, Any], key: str, generated: bool, print_token: bool
+) -> Rendered:
     """``POST /v1/fleet/runs``: this core sends the submit to the member the agent id names."""
     sent = client.post_keyed("/v1/fleet/runs", "remote_submit_response", _drop_none(body))
-    done = _render.submitted(sent)
+    shown = _kept(sent, print_token)
+    done = _render.submitted(shown)
     text = f"{done}\nbase commit: {_text.visible(sent['run']['base_commit'])}"
-    return _keyed(Rendered(dict(done), text), key, generated)
+    return _keyed(_with_token(Rendered(dict(done), text), sent, print_token), key, generated)
 
 
 def runs_submit(
@@ -85,25 +118,32 @@ def runs_submit(
     deadline: str | int | None = None,
     base: str | None = None,
     no_base: bool = False,
-    session_id: str | None = None,
-    parent_run_id: str | None = None,
     caller: str | None = None,
     caller_kind: str | None = None,
     idempotency_key: str | None = None,
+    extra: dict[str, Any] | None = None,
 ) -> Rendered:
     """Submit a task to an agent; returns the queued run.
+
+    ``extra`` holds ``--caller-ref``, ``--print-token``, ``--session-id`` and ``--parent-run-id``
+    (one parameter: SonarCloud S107 caps the function at 13).
 
     ``deadline`` is a str from --deadline (an absolute time) or an int from --deadline-in
     (seconds); both flags set this one parameter, and giving both is refused at parse time.
     """
+    extra = extra or {}
+    session_id, parent_run_id = extra.get("session_id"), extra.get("parent_run_id")
+    print_token = extra.get("print_token") is True
     check_submit(repo, alias, {"--base": base, "--no-base": no_base})
     deadline_in = deadline if isinstance(deadline, int) else None
     deadline = deadline if isinstance(deadline, str) else None
     if deadline_in is not None and deadline_in < 1:
         raise usage("--deadline-in must be a number of seconds of 1 or more")
+    reference = _caller_ref.build(extra.get("caller_ref"))
     client = CoreClient()
     key, generated = _key(idempotency_key)
     common = {
+        "caller_ref": reference,
         "agent_id": agent,
         "harness": harness,
         "task": task,
@@ -121,7 +161,7 @@ def runs_submit(
             "deadline_ms": deadline_in * 1000 if deadline_in is not None else None,
             "base_commit": remote_base(base, no_base),
         }
-        return _submit_remote(client, {**common, **remote}, key, generated)
+        return _submit_remote(client, {**common, **remote}, key, generated, print_token)
     if deadline_in is not None:  # this core's host is this host: one clock
         at = datetime.now(timezone.utc) + timedelta(seconds=deadline_in)
         deadline = at.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -132,7 +172,8 @@ def runs_submit(
         "parent_run_id": parent_run_id,
     }
     sent = client.post_keyed("/v1/runs", "submit_response", _drop_none({**common, **local}))
-    return _keyed(_render.submitted(sent), key, generated)
+    shown = _kept(sent, print_token)
+    return _keyed(_with_token(_render.submitted(shown), sent, print_token), key, generated)
 
 
 def runs_list(
@@ -142,6 +183,8 @@ def runs_list(
     query = {"state": state, "agent_id": agent, "limit": limit}
     client = CoreClient()
     runs = client.get("/v1/runs", "run_list", query)
+    for run in runs["runs"]:
+        _tokens.forget_if_terminal(run)
     return _render.run_list(runs, client.get("/v1/runs/unreadable", "unreadable_list"))
 
 
@@ -154,8 +197,12 @@ def runs_show(run_id: str) -> Rendered:
     """Show one run (on another member: its view without the path, or unreachable)."""
     client = CoreClient()
     if client.is_remote(run_id):
-        return _render.run_view(client.get(client.run_view_route(run_id), "run_view"))
-    return _render.run_detail(client.get(*client.run_route(run_id)))
+        view = client.get(client.run_view_route(run_id), "run_view")
+        _tokens.forget_if_terminal(view)  # an unreachable view has no `terminal`: kept
+        return _render.run_view(view)
+    run = client.get(*client.run_route(run_id))
+    _tokens.forget_if_terminal(run)
+    return _render.run_detail(run)
 
 
 def runs_logs(run_id: str, after: int | None = None, limit: int | None = None) -> Rendered:
@@ -177,6 +224,7 @@ def runs_result(run_id: str, into: str | None = None, no_fetch: bool = False) ->
             remediation="see 'agents explain runs result'",
         )
     result = client.get(route + "/result", "run_result")
+    _tokens.forget(run_id)  # a result is only served for a finished run
     done = _render.run_result(result)
     if shape == "run" or no_fetch or result["branch"] is None:
         return done
@@ -198,12 +246,14 @@ def runs_steer(
     idempotency_key: str | None = None,
 ) -> Rendered:
     """Send a mid-run instruction to a running run."""
+    token = _tokens.load(run_id)  # before anything is sent: no token, no call
     client = CoreClient()
     key, generated = _key(idempotency_key)
     body = {
         "caller": _principal(client, caller, caller_kind),
         "message": message,
         "idempotency_key": key,
+        "run_token": token,
     }
     route = client.run_route(run_id)[0] + "/steer"
     return _keyed(
@@ -219,6 +269,7 @@ def runs_cancel(
     idempotency_key: str | None = None,
 ) -> Rendered:
     """Cancel a run; it moves to cancelling, then a terminal state."""
+    token = _tokens.load(run_id)
     client = CoreClient()
     key, generated = _key(idempotency_key)
     body = _drop_none(
@@ -226,6 +277,7 @@ def runs_cancel(
             "caller": _principal(client, caller, caller_kind),
             "reason": reason,
             "idempotency_key": key,
+            "run_token": token,
         }
     )
     route = client.run_route(run_id)[0] + "/cancel"
@@ -251,6 +303,7 @@ def runs_answer(
             message="give --answer, --choice or --decision",
             remediation="see 'agents explain runs answer'; pending questions are in 'runs show'",
         )
+    token = _tokens.load(run_id)
     client = CoreClient()
     body = _drop_none(
         {
@@ -260,6 +313,7 @@ def runs_answer(
             "choice_ids": [c for c in choice.split(",") if c] if choice else None,
             "decision": decision,
             "idempotency_key": idempotency_key,
+            "run_token": token,
         }
     )
     try:
@@ -295,3 +349,5 @@ def runs_attach(run_id: str, after: int | None = None) -> None:
         line = _text.json_line(event) if json_mode else _render.event_line(event)
         sys.stdout.write(line + "\n")
         sys.stdout.flush()
+        if _stream._is_terminal(event):
+            _tokens.forget(run_id)

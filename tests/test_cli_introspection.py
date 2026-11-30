@@ -7,6 +7,7 @@ import json
 import pytest
 
 from culture_agents.cli import main
+from tests.cli_support import run
 
 # --- overview -------------------------------------------------------------
 
@@ -103,3 +104,12 @@ def test_doctor_recognizes_declared_backend(capsys: pytest.CaptureFixture[str]) 
     assert "unknown backend" not in messages
     assert rc == 0
     assert payload["healthy"] is True
+
+
+def test_doctor_reports_the_api_version_the_cli_speaks(capsys) -> None:
+    from culture_agents.cli import _client
+
+    payload = run(capsys, "doctor", "--json").json()
+    check = next(c for c in payload["checks"] if c["id"] == "api_version")
+    assert check["passed"] is True
+    assert f"control API {_client.CLIENT_API_VERSION}" in check["message"]
