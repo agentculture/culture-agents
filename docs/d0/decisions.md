@@ -19,7 +19,7 @@ them.
 | 1 | SDK adapter versus AgentCulture feature | **open** (D1 slice decided) | `c56`, `c57`, `c58` |
 | 2 | TypeScript and Python seam | **decided** 2026-11-24 | `c31`, `c36`, `c37`, `c55` |
 | 3 | Run and session ownership, authorization | **open** (D1 default decided) | `c45` |
-| 4 | AgentIRC behaviors kept or sunset | **open** | none |
+| 4 | AgentIRC behaviors kept or sunset | **decided** (2026-11-30) | `docs/d3/agentirc-behaviours.md` |
 | 5 | Embodiment history versus executable sessions | **open** | none |
 | 6 | Resource signals | **decided** 2026-11-24 | `c29` |
 | D1 | OpenCode path for D1 | **settled** (corrected in D2) | `c61`, `c63`; `core/src/harness/opencode/client.ts`; `docs/d0/d1-acceptance.md` |
@@ -94,20 +94,36 @@ and [embodiment#130](https://github.com/agentculture/embodiment/issues/130).
 
 ## Decision 4: AgentIRC behaviors kept or sunset
 
-**Status: open.**
+**Status: decided (2026-11-30); the owner confirmed the list as it stands.** The list is
+written: [`../d3/agentirc-behaviours.md`](../d3/agentirc-behaviours.md). It has
+one row for each AgentIRC behaviour found in the D3 survey (identity and
+sign-in, rooms and modes, threads, presence, history and replay, federation and
+trust, the event and bot API including webhooks, telemetry and audit, and the
+wire behaviours of the eight clients). Each row is marked kept in culture-chat,
+changed, or left to the IRC stack until D6, with the reason and the place in
+the code. The owner also sent room, member and presence queries to part two's
+design record; the list's other undecided items stay on the IRC stack until D6. The
+culture-chat and agentirc owners' agreement, which the earlier closing
+condition named, is replaced by that confirmation (the D3 spec's honesty
+condition on this requirement).
 
-What exists: the feature inventory of agentirc in [`inventory.md`](inventory.md)
-and the mesh-continuity gates in the receiving issues, chiefly
+What the list rests on: the feature inventory of agentirc in
+[`inventory.md`](inventory.md), the approved culture-chat protocol (version 1),
+and the owner's decisions of 2026-11-30 that culture-chat speaks a new protocol
+and not IRC, that the IRC stack keeps running beside it until D6 with no IRC
+client changed in D3 (cultureagent's first-connection retry excepted), and that
+message history is not migrated while accounts and grants are. The mesh-continuity
+gates stay in the receiving issues, chiefly
 [culture-chat#3](https://github.com/agentculture/culture-chat/issues/3) and
 [agentirc#70](https://github.com/agentculture/agentirc/issues/70).
 
-Nothing says which behaviors are kept or sunset. This is D3 work, outside the
-D1 target (`c32`).
-
-To close it: a per-behavior keep or sunset list (identity namespace, per-peer
-anti-spoofing, replay, federation, presence) with each raw IRC client's wire
-behavior from the [matrix](compatibility-matrix.md), agreed by the culture-chat
-and agentirc owners.
+Not closed by the list: the behaviours it marks "not decided for culture-chat"
+(its closing section, "Needs an owner decision", names them: bots, event
+subscriptions, webhooks and direct messages among them). They stay on the IRC
+stack until D6 unless the owner decides otherwise. Two points in the list are
+not verified: whether messages sent during a link partition are lost in
+agentirc (inferred from the code, not run), and whether a revoked irc-lens
+grant stops an SSE stream that is already open.
 
 ## Decision 5: Embodiment history versus executable sessions
 
@@ -179,7 +195,8 @@ paths were measured; the probe covers both only partly.
 
 Both paths are single measurements on one host.
 
-To close it, the owner chooses one of:
+The owner's options at the time were (history; the choice made was none of
+these three, see the status above):
 
 1. Option A, accepting that D1 runs OpenCode 1.19.5, not v2.
 2. Option B, accepting no steer for OpenCode in D1 and writing the child
