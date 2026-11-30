@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { apiVersion, isCompatible, validate, type CallerRef, type RemoteSubmitResponse, type Run, type RunEvent, type SchemaName, type SubmitResponse } from "../../src/contract/index.js";
+import { apiVersion, isCompatible, validate, type AcceptedResponse, type ActionRecord, type CallerRef, type CancelRequest, type RemoteSubmitResponse, type Run, type RunEvent, type SchemaName, type SubmitResponse } from "../../src/contract/index.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CONTRACT = join(here, "..", "..", "..", "..", "contract");
@@ -87,4 +87,37 @@ test("the token has no place in a run, an event, an action record, a remote run 
   assert.equal("run_token" in actionRecord.properties, false, "an action record, written to the log, has no token");
   assert.equal(text("event.json").includes("run_token"), false);
   assert.equal(text("run.json").includes("run_token"), false);
+});
+
+test("a cancel may leave out the token only by saying so (without_token: true, owner-approved deviation d1); steer and answer never", () => {
+  const sent = valid<CancelRequest>("control-action#cancel_request", "control-action/cancel_request.without-token");
+  assert.equal(sent.without_token, true);
+  assert.equal(sent.run_token, undefined);
+  const typed: CancelRequest = { caller: { kind: "operator", id: "thor-operator" }, without_token: true };
+  assert.ok(validate("control-action#cancel_request", typed).ok, "the generated type carries the marker");
+  const base = read<Record<string, unknown>>("fixtures/valid/control-action/cancel_request.minimal.json");
+  const bare = { ...base };
+  Reflect.deleteProperty(bare, "run_token");
+  const forgot = validate("control-action#cancel_request", bare);
+  assert.equal(forgot.ok, false, "a cancel that simply forgot the token is not let through");
+  if (!forgot.ok) assert.deepEqual([forgot.issues[0]?.keyword, forgot.issues[0]?.path], ["required", "/run_token"]);
+  assert.equal(validate("control-action#cancel_request", { ...base, without_token: true }).ok, false, "a token and the marker together: never a downgrade");
+  assert.equal(validate("control-action#cancel_request", { ...bare, without_token: false }).ok, false, "the marker is only ever true");
+  for (const fixture of ["steer_request.minimal", "answer_request.minimal"]) {
+    const body = read<Record<string, unknown>>(`fixtures/valid/control-action/${fixture}.json`);
+    const tokenless = { ...body, without_token: true };
+    Reflect.deleteProperty(tokenless, "run_token");
+    assert.equal(validate(`control-action#${fixture.split(".")[0]}` as SchemaName, tokenless).ok, false, `${fixture}: no tokenless form`);
+    assert.equal(validate(`control-action#${fixture.split(".")[0]}` as SchemaName, { ...body, without_token: true }).ok, false, `${fixture}: no marker at all`);
+  }
+});
+
+test("the action record of a cancel made without the token says so; no other action may", () => {
+  const accepted = valid<AcceptedResponse>("control-action#accepted_response", "control-action/accepted_response.cancel-without-token");
+  const action: ActionRecord = accepted.action;
+  assert.equal(action.without_token, true);
+  assert.equal(valid<RunEvent>("event", "event/root.control-cancel-without-token").kind, "run.control");
+  assert.equal(valid<AcceptedResponse>("control-action#accepted_response", "control-action/accepted_response.cancel").action.without_token, undefined, "a cancel with the token carries no marker");
+  assert.equal(validate("control-action", { ...action, kind: "steer" }).ok, false, "only a cancel");
+  assert.equal(validate("control-action", { ...action, without_token: false }).ok, false, "only ever true");
 });

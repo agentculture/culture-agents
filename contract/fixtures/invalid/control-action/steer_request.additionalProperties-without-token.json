@@ -1,0 +1,9 @@
+{
+  "caller": {
+    "kind": "operator",
+    "id": "thor-operator"
+  },
+  "message": "x",
+  "without_token": true,
+  "run_token": "example-run-token-for-fixtures-only-0000000"
+}

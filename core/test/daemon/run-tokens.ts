@@ -2,8 +2,9 @@
  * Run tokens for the tests that predate contract 4.0 (t8 of the D3 plan). A submit's response carries
  * the run's token once; the test request helpers (`call` in harness.ts, `send` in runs/support.ts)
  * remember it and add it to a later steer, cancel or answer of that run whose body names no
- * `run_token`. A test that means to send no token, or a wrong one, says so in the body (or sends
- * `rawBody`); the token tests themselves (runs/run-token.test.ts) send from another process.
+ * `run_token` and no `without_token` (the socket owner's cancel without the token). A test that means
+ * to send no token, or a wrong one, says so in the body (or sends `rawBody`); the token tests
+ * themselves (runs/run-token.test.ts) send from another process.
  */
 const tokens = new Map<string, string>();
 
@@ -23,7 +24,7 @@ export function tokenOf(runId: string): string | undefined {
 /** `body` with the run's remembered token, when `path` is a control route and the body names none. */
 export function withToken(method: string, path: string, body: unknown): unknown {
   const m = method === "POST" ? CONTROL.exec(path) : null;
-  if (m === null || typeof body !== "object" || body === null || Array.isArray(body) || "run_token" in body) return body;
+  if (m === null || typeof body !== "object" || body === null || Array.isArray(body) || "run_token" in body || "without_token" in body) return body;
   const held = tokens.get(decodeURIComponent(m[1] ?? ""));
   return held === undefined ? body : { ...body, run_token: held };
 }

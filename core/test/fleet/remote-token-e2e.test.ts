@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ErrorBody, RemoteRun, RemoteSubmitResponse, Run } from "../../src/contract/index.js";
+import type { AcceptedResponse, ErrorBody, RemoteRun, RemoteSubmitResponse, Run } from "../../src/contract/index.js";
 import { call } from "../daemon/harness.js";
 import { events, HANG, ok, waitRun } from "../runs/support.js";
 import { CALLER_NODE, submitBody } from "./remote-support.js";
@@ -51,4 +51,30 @@ test("two real cores: the token travels to the caller and back in the request bo
   const shown = await call(caller.socket, "GET", `/v1/fleet/runs/${run.id}`);
   assert.equal((shown.json as RemoteRun).state, "cancelled");
   assert.equal(JSON.stringify(await events(thor, run.id)).includes(token), false, "the token is in none of thor's events");
+});
+
+// Deviation d1: the socket's owner may cancel without the run token. A member is never a socket owner:
+// a tokenless cancel that crosses the fleet transport is refused on the executing member, so a caller
+// that lost a remote run's token cannot cancel it; thor's own operator can, on thor's control socket.
+test("two real cores: a cancel without the token from another member is denied on thor; thor's operator may make one on thor's socket", async (t) => {
+  const { thor, caller } = await twoCores(t);
+  const reply = await call(caller.socket, "POST", "/v1/fleet/runs", { body: { ...submitBody({ harness: HANG.id, deadline_ms: 600_000 }), caller: CALLER } });
+  assert.equal(reply.status, 201, reply.text);
+  const { run } = reply.json as RemoteSubmitResponse;
+  await waitRun(thor, run.id, (r) => r.state === "running", "the run to start on thor");
+
+  const tokenless = { caller: CALLER, reason: "token lost", without_token: true };
+  const remote = await call(caller.socket, "POST", `/v1/fleet/runs/${run.id}/cancel`, { body: tokenless });
+  assert.equal(errorOf(remote.json).code, "denied", remote.text);
+  assert.match(errorOf(remote.json).message, /^thor: /, "thor decided it, after the request crossed the transport");
+  assert.match(errorOf(remote.json).message, /own control socket/, "the refusal says where a tokenless cancel is accepted");
+  assert.ok(!(await events(thor, run.id)).some((e) => e.kind === "run.control" || e.kind === "run.refused"), "nothing reached the run");
+  assert.equal((await ok<Run>(thor, "GET", `/v1/runs/${run.id}`, 200, "run")).state, "running");
+
+  const local = await call(thor.socket, "POST", `/v1/runs/${run.id}/cancel`, { body: { ...tokenless, caller: { kind: "operator", id: "thor-operator" } } });
+  assert.equal(local.status, 202, local.text);
+  assert.equal((local.json as AcceptedResponse).action.without_token, true);
+  assert.equal((await waitRun(thor, run.id, (r) => r.terminal, "the run to end on thor")).state, "cancelled");
+  const control = (await events(thor, run.id)).find((e) => e.kind === "run.control");
+  assert.equal((control?.data as { action: AcceptedResponse["action"] }).action.without_token, true, "thor's events record it as made without the token");
 });
