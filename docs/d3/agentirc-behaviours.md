@@ -1,12 +1,14 @@
 # AgentIRC behaviours: kept, changed, or left to the IRC stack (D0 decision 4)
 
-Status: pending the owner's confirmation.
+Status: confirmed by the owner on 2026-11-30, as it stands. Room, member and
+presence queries go to part two's design record; the other items under "Needs
+an owner decision" stay on the IRC stack until D6.
 
 This is the written list that closes [D0 decision 4](../d0/decisions.md): one
 row for each AgentIRC behaviour found in the D3 survey (scope findings `s2` to
 `s7` of the [D3 spec](../specs/2026-11-30-d3-chat-split.md)), each marked with
-exactly one of three dispositions. Until the owner confirms it, decision 4 is
-decided-pending-confirmation, not decided.
+exactly one of three dispositions. The owner's confirmation makes decision 4
+decided.
 
 ## How to read it
 
@@ -305,6 +307,10 @@ the reason "not decided for culture-chat", so it is not silently dropped. The
 owner can confirm that it stays on the IRC stack until D6, or decide a
 culture-chat behaviour (which would be a change to the protocol document and
 the plan).
+
+Decided on 2026-11-30: item 4 (room, member and presence queries) is settled in
+part two's design record, because the UI needs it; every other item stays on
+the IRC stack until D6.
 
 1. **Bots, the bot capability, event subscriptions, event publishing and event
    visibility** (B4, E12, G5 to G9). culture's guest sandbox agent uses them
