@@ -1,0 +1,1714 @@
+{
+  "slug": "d3-chat-split",
+  "title": "D3 chat split",
+  "schema_version": 6,
+  "status": "exported",
+  "created": "2026-11-30T18:27:06Z",
+  "updated": "2026-11-30T21:27:41Z",
+  "claims": [
+    {
+      "id": "c1",
+      "kind": "announcement",
+      "text": "culture-chat is AgentCulture's communication product: rooms, threads, presence, stored messages and replay work across three independently operated peers, agents attach to it only if they choose to, and stopping it leaves every active culture-agents run and its direct control intact.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h21",
+          "text": "Each part of the announcement is shown by a named test or success signal in this frame; 'only if they choose to' is shown by an agent that never connects to chat completing a run.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c2",
+      "kind": "requirement",
+      "text": "A three-peer A-B-C test passes against culture-chat: under full trust a message from A reaches C through B; with A restricted at B, B accepts it and C never receives it; after the B-C link drops and returns, C receives the agreed range once, with the same message identity (culture-chat issue 3, acceptance condition 1).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h22",
+          "text": "The three peers are separate machines with their own keys and stores, and the test is run against culture-chat, not against agentirc.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [
+        {
+          "id": "q2",
+          "text": "The A-B-C test is a line. In a triangle (A also linked to C) a message A sends reaches C by two paths, and 'A restricted at B' no longer contains anything. Is containment a property of a link or of a room? The protocol document must say, and the test needs a triangle case.",
+          "resolved": false,
+          "blocking": false,
+          "resolution": ""
+        }
+      ],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c3",
+      "kind": "requirement",
+      "text": "culture-chat carries a message's identity and its origin server between servers and drops a message it has already seen, because agentirc cannot deliver across two hops: a relayed event is never forwarded (agentirc/ircd.py:368-369), the line between servers carries only target, nick and text (server_link.py:1163), and the sequence number on SEVENT is read and discarded (server_link.py:990).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h23",
+          "text": "A peer that receives the same event from two neighbours stores and delivers it once.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c4",
+      "kind": "requirement",
+      "text": "culture-chat defines who may assert an identity that arrives through an intermediate peer. agentirc rejects any remote nick that does not start with the linking peer's own name (server_link.py:503-506), so even with forwarding, C would refuse A's users arriving from B. The rule that origin is stamped from the link and never from the payload must survive the change.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h24",
+          "text": "A node cannot make another node's identity say something: an event claiming origin A that A did not sign or send is refused by B and by C.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c5",
+      "kind": "requirement",
+      "text": "Replay after a dropped link is read from durable storage and covers what was sent while the link was down. In agentirc the replay log is an in-memory ring of 10000 events (ircd.py:59), replay sends message events only (server_link.py:1091-1105), and on a link drop the peer is recorded as having seen everything up to the current sequence (ircd.py:998-999).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h25",
+          "text": "The replay range is defined in the protocol document (from which event, to which), and a restart of either node during the partition does not lose it.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c6",
+      "kind": "requirement",
+      "text": "D0 decision 4 is closed by a written list that marks each AgentIRC behaviour kept or sunset, covering identity namespace, anti-spoofing, replay, federation, presence, the event and bot API, and the wire behaviours each of the eight clients uses (docs/d0/decisions.md:95-110 names this as the closing condition).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h26",
+          "text": "The list names each behaviour found in the survey (s2 to s7) with 'kept in culture-chat', 'changed' or 'left to the IRC stack until D6', and the owner has confirmed it.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c7",
+      "kind": "assumption",
+      "text": "The wire protocol is the first decision, and the client inventory shapes it: eight clients speak to the chat server and seven of them use hand-written raw sockets, not agentirc-cli (cultureagent irc_transport.py 684 lines, codexd, embodiment mesh_client.py 1287 lines, colleague connection.py, irc-lens transport.py, and culture's observer, collector and sandbox agent). Keeping them unchanged means keeping CAP, SASL PLAIN, MODE +A, THREAD, PRESENCE, HISTORY and four message tags.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c8",
+      "kind": "requirement",
+      "text": "The four access rules of irc-lens each have a passing test in culture-chat before irc-lens stops being the entry point: guests reach only a sandbox backend with a command allow-list; channel access is denied unless granted per email, and a revoked grant stops delivery on an open session; a personal agent uses its human's grants and receives direct messages and mentions only from that human; one registry feeds every surface and an agreement check fails when they differ (irc-lens issue 103).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h27",
+          "text": "Each rule's test fails when the rule is removed, checked by removing it once.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c9",
+      "kind": "requirement",
+      "text": "A test starts a run, stops a chat server that is connected to something on the same host, and shows the run reaches its terminal state and accepts steer and cancel meanwhile. Today's tests prove only that the core and worker hold no chat connection (tests/acceptance/d1/test_mock.py:151, test_live.py:75-98); none stops a chat server during a run.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h28",
+          "text": "The test fails if the run's worker is made to depend on the chat connection, checked once by a deliberate fault.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c10",
+      "kind": "boundary",
+      "text": "The culture-agents core never opens a chat connection and never reads the chat mesh's configuration or link password. Anything that joins chat on a run's behalf is a client of the control API, outside the core (core/src/fleet/config.ts:10; the D2 spec's acceptance line that no code in core/ opens an IRC port).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h29",
+          "text": "A search of core/src for a chat address, a chat client or the chat mesh's configuration finds none, enforced by a test as core/test/fleet/config.test.ts does today.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c11",
+      "kind": "assumption",
+      "text": "For an agent to attach to chat optionally, something must connect a run to a conversation: post a run's question or result into a thread and carry a verified reply back to 'agents runs answer'. The control API has what it needs to read (run events by cursor, run.question, the SSE stream) but a submit request has no field for a caller's reference such as a thread id (request schemas are closed; contract/event.json, contract/README.md:695-850).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c12",
+      "kind": "boundary",
+      "text": "A chat message is untrusted data and never a control command. A reply in a thread reaches a run only through a bridge that has verified who sent it, and the core authorises the action. Today the core records the caller as supplied and any client on the socket may control any run (contract/README.md, 'Any connected client may control any run'); D0 decision 3, ownership, is still open.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h30",
+          "text": "A message whose text is an instruction to answer, steer or cancel a run, sent by someone who is not the run's owner, changes nothing in the run.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c13",
+      "kind": "assumption",
+      "text": "'Agents optionally attach' is not true of the resident agents today: culture refuses to start an agent when the chat server's port is closed (culture_core/cli/agents.py:636-655, called at 768) and orders each agent unit after the server unit (agents.py:2059-2066). culture issue 533 assigns removing this to gate D2; it is open and not done.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c14",
+      "kind": "non_goal",
+      "text": "D3 does not rewire culture's CLI groups or replace its pins on agentirc-cli, cultureagent and irc-lens, and does not archive agentirc or irc-lens. Those are gate D6 (culture issue 533; issue 2's delivery plan). The legacy IRC-facing endpoints stay alive until then.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c15",
+      "kind": "boundary",
+      "text": "culture-chat does not own, start or supervise an agent run, and culture-agents does not own rooms, threads or presence (the boundary table of issue 2; culture-chat/CLAUDE.md:32-45).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h31",
+          "text": "culture-chat has no code that starts, stops or supervises a run, and culture-agents has no room, thread or presence type in its contract.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c16",
+      "kind": "assumption",
+      "text": "culture-chat starts from nothing: it is a scaffold with identity verbs only, no server, storage or UI, no runtime dependency, version 0.10.0 on main, and no decision on wire protocol, language or storage (culture-chat/CLAUDE.md:16-21, README.md:33-38, pyproject.toml:16). Its only open pull request adds agent files and the 400-line cap.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c17",
+      "kind": "assumption",
+      "text": "Part of steward issue 88 already holds: steward doctor returns no finding for an agent that declares no channels (steward/cli/_commands/doctor.py:312-340 on origin/main). Only its roster and graph parts may remain, and they were not read.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c18",
+      "kind": "decision",
+      "text": "culture-chat speaks a new protocol, not IRC. It is designed for agents first, and is scalable, lightweight, event based and a mesh across machines. IRC compatibility is not required. Until D6 it runs separately from the IRC stack, and both run in parallel.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c19",
+      "kind": "decision",
+      "text": "The culture-chat server is a new implementation, not agentirc's code moved in. Go may be used for the server; Python is the management CLI and the frontend CLI.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c20",
+      "kind": "decision",
+      "text": "D3 includes the bridge between runs and conversations, removing the chat-server requirement from 'culture agents start', and the migration of agentirc's stored data. The existing raw IRC clients, embodiment's included, do not change in D3.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c21",
+      "kind": "decision",
+      "text": "D3 is delivered in two parts: the server, federation and the agents side first; the UI and access rules second. The frame and plan stay in culture-agents.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c22",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: agentirc's stored message history is not migrated to culture-chat; it may be lost, to simplify the work. This replaces the data-migration part of c20 and the earlier answer to q7. The old history stays where it is, readable through the IRC stack, until that stack is retired at D6.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c23",
+      "kind": "assumption",
+      "text": "Part two: Gwen's view shows the conversation with embeddings-tumbler in Tumble mode, one point per message, fed by update() with op 'append' as messages arrive (embeddings-tumbler/docs/data-contract.md:310-365 names streaming a conversation as a use). It needs a producer on the host that embeds each message with one model; the viewer itself sends nothing anywhere. No such producer exists in culture-chat or embodiment yet.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c24",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: the conversation view built on embeddings-tumbler (Tumble mode, animation only) is approved for the UI. It is for typed chat as well as voice, and it changes as the conversation's context grows.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c25",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: the existing accounts (agentirc accounts.json) and the irc-lens grants, consents and agent credentials are carried into culture-chat; there are not many. Only message history is left behind (c22).",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c26",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: the culture-chat server is written in Go. This fixes the language that c19 left open. Python remains the management CLI and the frontend CLI.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c27",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: a conversation is not cut to a fixed window. It can be compacted instead, and compaction is visible in the chat: people see the load of a long context build up, see the relief when it is compacted, and can see what it was compressed to.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c28",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: the design page for the UI is a mock and may show growth and compaction with mock data.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c29",
+      "kind": "audience",
+      "text": "First, agents on the mesh: resident agents and anything acting for a run, which connect without a person or a browser. Then people in a browser or on a phone, Gwen (embodiment) by voice, and the operator who runs a node.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h1",
+          "text": "An agent client can sign in, join a room, post, receive a mention and publish presence using the Python client alone, with no browser and no person present.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c30",
+      "kind": "before_state",
+      "text": "Chat is the IRC stack: agentirc inside culture, with irc-lens as the UI. A message crosses one link only, so A does not reach C through B (c3). Resident agents cannot start when the chat server is down (c13). culture-chat is a scaffold (c16). No test stops chat during a run (c9).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h2",
+          "text": "Each statement is backed by a scope finding on this frame (s2, s8, s12, s14) read from origin code on 2026-11-30.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c31",
+      "kind": "after_state",
+      "text": "Each node runs a culture-chat server, written in Python, beside the IRC stack. Rooms, threads, presence and stored messages work across three peers. A run can post its question into a thread and receive its owner's answer. Agents start with chat down, and stopping chat changes no run's state. In part two, people use it through the approved UI.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h3",
+          "text": "Part one is demonstrated on three real nodes, not three processes on one host, and the IRC stack on those nodes is still running afterwards.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": [
+        {
+          "text": "Each node runs a culture-chat server, written in Go, beside the IRC stack. Rooms, threads, presence and stored messages work across three peers. A run can post its question into a thread and receive its owner's answer. Agents start with chat down, and stopping chat changes no run's state. In part two, people use it through the approved UI.",
+          "kind": "after_state",
+          "reason": "owner chose Python for the server on 2026-11-30"
+        }
+      ]
+    },
+    {
+      "id": "c32",
+      "kind": "why_it_matters",
+      "text": "It makes 'agents exist without chat' true for the resident agents as well as for runs, and it gives the mesh a chat that survives a third peer and a dropped link, which the IRC stack cannot do.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h4",
+          "text": "The two limits named are real today: c13 (agents need chat to start) and c3 to c5 (no transit, no stable identity, replay from memory only).",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c33",
+      "kind": "requirement",
+      "text": "The culture-chat protocol is written down and versioned in the culture-chat repository before the server is built. Every message and state change is an event with a type, an id made of its origin node and a sequence number, and a small envelope. An agent is a first-class client. Nodes form a mesh across machines; a room's events reach every peer that is allowed to see it.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h5",
+          "text": "The protocol document states, for each event type, its fields, who may send it and how a peer that receives it twice recognises it; schemas and fixtures are tested from both the Go server and the Python client.",
+          "status": "rejected",
+          "instruction": ""
+        },
+        {
+          "id": "h53",
+          "text": "The protocol document states, for each event type, its fields, who may send it and how a peer that receives it twice recognises it; schemas and fixtures are tested from both the server and the Python client.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c34",
+      "kind": "requirement",
+      "text": "The server is one Python program per node, in the culture-chat package, which is also its management CLI and a client of it, and passes the agent-first rubric it passes today ('teken cli doctor . --strict'). Any runtime dependency the server needs beyond the standard library is named and approved by the owner before it is added; the package has none today.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h6",
+          "text": "The Go server builds and its tests run in culture-chat's CI on x86_64 and aarch64, since the fleet has both.",
+          "status": "rejected",
+          "instruction": ""
+        },
+        {
+          "id": "h50",
+          "text": "The server's tests run in culture-chat's CI, and the acceptance of c44 runs it on both x86_64 and aarch64 machines.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": [
+        {
+          "text": "The server is one Go program per node. The Python package culture-chat is its management CLI and a client of it, and passes the agent-first rubric it passes today ('teken cli doctor . --strict').",
+          "kind": "requirement",
+          "reason": "owner chose Python for the server on 2026-11-30"
+        }
+      ]
+    },
+    {
+      "id": "c35",
+      "kind": "requirement",
+      "text": "Rooms, threads, messages and the last known presence are stored on disk by each node and are read back after the server restarts; a client can read a room's history and a thread's replies from any peer that holds the room.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h7",
+          "text": "A test stops the server process with kill -9 after a message is acknowledged, restarts it, and reads the message back with the same id.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c36",
+      "kind": "requirement",
+      "text": "A run bridge, running outside the culture-agents core as a client of its control API, posts a run's question and its terminal state into the conversation the run was started from, and passes a reply to 'runs answer' only when the reply comes from the run's owner. A reply is passed at most once.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h8",
+          "text": "A reply from any identity other than the run's owner is shown in the thread as not passed on, and the run's event log shows no answer from it.",
+          "status": "confirmed",
+          "instruction": ""
+        },
+        {
+          "id": "h9",
+          "text": "With the bridge stopped, the question still waits in culture-agents and 'agents runs answer' answers it.",
+          "status": "confirmed",
+          "instruction": ""
+        },
+        {
+          "id": "h37",
+          "text": "After the bridge is stopped and started again while a question is open, the thread holds the question once.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c37",
+      "kind": "requirement",
+      "text": "The control API gains, as a new major version (c65), schemas first: a caller reference on submit (for example a room and thread), returned on the run and in its events; and a per-run token returned to the submitter, without which the core refuses answer, steer and cancel. This closes D0 decision 3 for these actions.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h10",
+          "text": "The owner is established by the core from the connection (socket owner or fleet member key), never from a field the caller fills in.",
+          "status": "rejected",
+          "instruction": ""
+        },
+        {
+          "id": "h11",
+          "text": "Existing callers that send no caller reference keep working unchanged.",
+          "status": "rejected",
+          "instruction": ""
+        },
+        {
+          "id": "h49",
+          "text": "The new major version reaches every core, CLI and fleet member together; a 3.x caller that meets the new core is refused with the version error, never served a wrong answer, and the upgrade steps are written in docs before the change merges.",
+          "status": "confirmed",
+          "instruction": ""
+        },
+        {
+          "id": "h52",
+          "text": "A second process running as the same local user, without the run's token, is refused when it tries to answer, steer or cancel that run; the token is never written to the run's events, logs or broker messages.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [
+        {
+          "id": "q1",
+          "text": "c37 and h10 say the core refuses a caller who is not the run's owner, established from the connection. On one host every caller is the same user. Is the corrected reading in c47 what you want, or should the core authenticate chat identities itself (for example a token the bridge presents per person)?",
+          "resolved": true,
+          "blocking": true,
+          "resolution": "Owner, 2026-11-30: the bridge check plus a per-run token issued by the core at submit."
+        },
+        {
+          "id": "q3",
+          "text": "risk: A new control API version reaches fleet members one at a time. What a member on 3.3 does with a submit that carries a caller reference, and what a newer member does for an older caller, is not stated; docs/d2/upgrade.md covers stores, not this.",
+          "resolved": true,
+          "blocking": false,
+          "resolution": "Owner approved a breaking major version on 2026-11-30; mixed versions are not supported, and the upgrade is coordinated (see the condition added on c37)."
+        },
+        {
+          "id": "q5",
+          "text": "h11 says existing callers keep working, but c37's field on the run and its events is a MAJOR version, which breaks them. Choose: (a) the bridge keeps the mapping itself and the API does not change (c57); (b) a request-only field, MINOR, stored but not returned; (c) accept a MAJOR version and a coordinated fleet upgrade.",
+          "resolved": true,
+          "blocking": true,
+          "resolution": "Owner, 2026-11-30: option (c). A new major version of the control API and the breaking change are approved; the system is not really live, and changing to something right is preferred over keeping the past."
+        }
+      ],
+      "links": [],
+      "instruction": "",
+      "revisions": [
+        {
+          "text": "The control API gains a caller reference on submit (for example a room and thread), returned on the run and in its events, and the core refuses an answer, steer or cancel from a caller who is not the run's owner. This closes D0 decision 3 for these actions and is a new API version, schemas first.",
+          "kind": "requirement",
+          "reason": "owner chose a major version and a per-run token on 2026-11-30"
+        }
+      ]
+    },
+    {
+      "id": "c38",
+      "kind": "requirement",
+      "text": "'culture agents start' starts an agent when the chat server's port is closed, and an installed agent unit no longer requires or waits for the server unit. The change is filed on culture (issue 533) and made as part of this project.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h12",
+          "text": "On a host with the chat server stopped, an agent started this way accepts and completes a run.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [
+        {
+          "id": "q4",
+          "text": "Making c38 true needs a change in cultureagent (retry the first connection instead of failing) and a new cultureagent pin in culture. That contradicts c18, c20 and c42 ('no existing IRC client is changed') and the non-goal c14 that leaves culture's pins alone. Allow this one narrow change in D3, or move c38 to D6?",
+          "resolved": true,
+          "blocking": true,
+          "resolution": "Owner, 2026-11-30: allow this one narrow change in D3. cultureagent retries its first connection instead of failing, and culture takes the new pin."
+        }
+      ],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c39",
+      "kind": "requirement",
+      "text": "The existing accounts (agentirc accounts.json) and the irc-lens grants, consents and agent credentials are imported into culture-chat by a command that can be run again without duplicating anything. Message history is not imported (c22).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h13",
+          "text": "After the import the number of accounts, grants, consents and agent credentials in culture-chat equals the number in the sources, and one imported account signs in with its existing secret.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c40",
+      "kind": "requirement",
+      "text": "Part two: the UI follows the design the owner approved on 2026-11-30 (claude.ai artifact QdSrKoe9JbxeFasHRhJngU): rooms with a run shown in the conversation and answerable there, a phone layout, and a Gwen view. The conversation is drawn by embeddings-tumbler in Tumble mode with only the animation shown, for typed chat as well as voice, and it grows as messages arrive (c23, c24).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h14",
+          "text": "Message text is embedded on the node by one named model; neither text nor vectors leave the node for the drawing, and the page says which model and how many messages it shows somewhere the person can find.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c41",
+      "kind": "requirement",
+      "text": "Part two: a long conversation is not cut to a fixed window. It can be compacted, and the chat shows it: the load of a growing context is visible, compaction visibly relieves it, and a person can open what a compacted stretch was compressed to (c27).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h15",
+          "text": "After a compaction, a person can still tell that a compaction happened, when, and what replaced the original stretch.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c42",
+      "kind": "boundary",
+      "text": "In D3 culture-chat and the IRC stack are two separate networks. Nothing copies messages between them, and no existing IRC client is changed (c18, c20).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h16",
+          "text": "No code in culture-chat opens an IRC connection, and the pins and embedded server in culture are untouched by D3.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c43",
+      "kind": "boundary",
+      "text": "The culture-chat server makes no model call. Embedding and compaction are done by a separate process on the node and reach the server as ordinary events.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h17",
+          "text": "The Go server's dependencies include no model or embedding client.",
+          "status": "rejected",
+          "instruction": ""
+        },
+        {
+          "id": "h51",
+          "text": "The server's dependencies include no model or embedding client.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": [
+        {
+          "text": "The culture-chat server makes no model call. Embedding and compaction are done by a separate process on the node and reach the server as ordinary events.",
+          "kind": "boundary",
+          "reason": "no longer a Go server"
+        }
+      ]
+    },
+    {
+      "id": "c44",
+      "kind": "success_signal",
+      "text": "Part one: on 3 real nodes A, B, C linked A-B and B-C, 100 messages sent from A all reach C exactly once (0 missing, 0 duplicates) with the same id on all 3 nodes; with A restricted at B, 0 of A's messages reach C; after the B-C link is cut while 50 more are sent and then restored, C holds all 50 exactly once.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h18",
+          "text": "The counts are read from each node's stored history after the test, not from what a client happened to display.",
+          "status": "confirmed",
+          "instruction": ""
+        },
+        {
+          "id": "h48",
+          "text": "The run includes a triangle layout, where one event reaches a node from two neighbours, and a kill -9 of one node during the partition, as c3's and c5's conditions require.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c45",
+      "kind": "success_signal",
+      "text": "Part one: with a run active and its question posted to a thread, the culture-chat server is stopped; the run still reaches a terminal state, steer and cancel are accepted meanwhile, and 0 runs change state because chat stopped. Repeated 5 times.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h19",
+          "text": "The chat server is a running process that the bridge is connected to when it is stopped, on the same host as the core.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c46",
+      "kind": "success_signal",
+      "text": "Part two: each of the 4 access rules of c8 has at least 1 passing test in culture-chat, the import of accounts and grants (c39) reports equal counts, and the owner has approved the built UI against the design.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h20",
+          "text": "The owner's approval is of the running UI on a real node, recorded with the date.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": [
+        {
+          "text": "Part two: each of the 4 access rules of c8 has at least 1 passing test in culture-chat, the import of c7's accounts and grants reports equal counts, and the owner has approved the built UI against the design.",
+          "kind": "success_signal",
+          "reason": "wrong claim id cited"
+        }
+      ]
+    },
+    {
+      "id": "c47",
+      "kind": "requirement",
+      "text": "The core cannot tell a chat participant from the bridge: it identifies a local caller only by the owner of the socket file (core/src/daemon/submitter.ts:14-15), and the bridge runs as that same user. So for a reply that arrives through chat, the bridge is where the owner check happens: the chat identity that may answer is recorded in the caller reference at submit, and the bridge passes a reply only from that identity. The core's own refusal (c37) covers the callers it can authenticate: another local user and another fleet member.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h32",
+          "text": "The spec and the bridge's documentation say in plain words that the bridge is trusted with every run on its host, and a test shows a reply from a second chat identity is not passed on.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c48",
+      "kind": "requirement",
+      "text": "An event id cannot be reused by its origin node. Origin node plus sequence number (c33) is not enough on its own: a node whose store is lost or restored from an older copy would start again from a lower number, and every peer would drop its new messages as already seen. The id carries a value that changes whenever a node starts from a store that is not the continuation of its last one.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h33",
+          "text": "A test restores a node's store from an earlier copy, sends a message, and shows the other two peers store and deliver it.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c49",
+      "kind": "requirement",
+      "text": "The protocol defines the order in which a room's messages are shown when they come from different nodes, and every peer shows the same order once it holds the same events. Per-node sequence numbers give no order between nodes by themselves.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h34",
+          "text": "After the partition test of c44, the three nodes list the room's messages in the same order.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c50",
+      "kind": "requirement",
+      "text": "While the IRC stack and culture-chat run side by side, an account suspended or revoked in the IRC stack's account file is suspended or revoked in culture-chat by the next run of the import, and the spec names which of the two is the place to change an account until D6. An imported copy that is never refreshed would keep a revoked agent signed in.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h35",
+          "text": "A test revokes an account in the source file, re-runs the import, and shows that account can no longer sign in to culture-chat.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c51",
+      "kind": "assumption",
+      "text": "The imported secrets stay safe under the hash they are stored with. agentirc stores sha256 of the secret with no salt (agentirc/accounts.py:12, 205-206) and irc-lens stores sha256 of an agent token (src/irc_lens/access_store.py:188). That is sound only if every secret is long and randomly generated; whether any was typed by a person was not checked.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [
+        {
+          "id": "q6",
+          "text": "To let an existing secret keep working, culture-chat must either keep unsalted sha256 or store a stronger hash the first time each secret is presented. Which? The spec does not say.",
+          "resolved": false,
+          "blocking": false,
+          "resolution": ""
+        }
+      ],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c52",
+      "kind": "boundary",
+      "text": "The bridge posts a run's question or result only into the conversation named when the run was submitted. A run submitted without one posts nowhere. What the bridge posts is marked as coming from a run and never counts as a mention or an instruction to another agent, because run output is untrusted text and a room may be shared with other peers.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h36",
+          "text": "A run whose output contains another agent's name and an instruction is posted to a room that agent is in, and that agent starts no turn.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c53",
+      "kind": "requirement",
+      "text": "A resident agent started while the chat server is down stays running and joins chat when the server appears. Today it does not: the daemon's first connection attempt raises when the server cannot be reached (cultureagent irc_transport.py:180-221) and that ends the start (base_daemon.py:237-241), so removing culture's port check is not enough. Making this true needs a change in cultureagent and a new pin in culture. h12's wording ('accepts and completes a run') is also wrong: a resident agent takes its work through chat.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h38",
+          "text": "On a host with the chat server stopped, 'culture agents start' exits 0, the agent process is still running after 5 minutes, and it is in its room within 2 minutes of the server starting.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": [
+        {
+          "text": "A resident agent started while the chat server is down stays running and joins chat when the server appears. This replaces the wording of h12: a resident agent takes its work through chat today, so 'accepts and completes a run' with chat down describes culture-agents runs, not resident agents.",
+          "kind": "requirement",
+          "reason": "the first version stated the daemon survives; the code shows it does not"
+        }
+      ]
+    },
+    {
+      "id": "c54",
+      "kind": "requirement",
+      "text": "Every culture-chat event can carry a W3C trace context, passed on unchanged across nodes, and the bridge puts the run's trace context on what it posts. agentirc does this today on every line between servers; the spec did not mention tracing at all.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h39",
+          "text": "A message posted by the bridge can be found from the run's trace, and the trace context that leaves node A is the one that arrives at node C.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c55",
+      "kind": "requirement",
+      "text": "Part two: the process that embeds messages and the one that compacts a conversation use the model gateway only when its admission signal allows, and never more than one request at a time each, because the same gateway serves Gwen's voice.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h40",
+          "text": "With the gateway reporting hold, no embedding or compaction request is sent, and messages are still delivered.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c56",
+      "kind": "boundary",
+      "text": "culture-chat's presence says whether a participant is connected and what it reports about itself. It does not assert that a run is active or finished; anything shown about a run comes from culture-agents through the bridge, and is absent when the bridge is down.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h41",
+          "text": "With the bridge stopped, the UI shows no run state for any participant, and culture-chat's own stored presence holds no field about runs.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c57",
+      "kind": "requirement",
+      "text": "The bridge keeps its own durable record of which run belongs to which conversation, and part one changes no response or event shape of the control API. Adding the caller reference to the run and its events, as c37 says, is a MAJOR version by the contract's own rule (contract/README.md:108-115: objects are closed, so even an optional response field is MAJOR), and a core on a new MAJOR refuses every 3.x CLI and every 3.x fleet member.",
+      "origin": "llm",
+      "status": "rejected",
+      "honesty_conditions": [
+        {
+          "id": "h42",
+          "text": "The contract version after part one is still 3.x, and a 3.3 CLI and a 3.3 fleet member work against the core that the bridge uses.",
+          "status": "rejected",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c58",
+      "kind": "boundary",
+      "text": "In part one the bridge serves runs on its own host only, and a run's question is shown end to end with the stub harness only. The control API has no fleet route for answering a run on another member (contract/api.json lists fleet submit, show, view, attach, steer, cancel, logs, result and bundle, and no fleet answer), and the Claude Code and OpenCode drivers report 'answer' as unsupported (CLAUDE.md, D2 gap; deviation d3).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h43",
+          "text": "The acceptance record for c45 names the harness used, and a run on another member or with a real harness is recorded as NOT VERIFIED, not as passed.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c59",
+      "kind": "requirement",
+      "text": "The identities culture-chat knows are defined before the import is written: an agent is its mesh id (node, then agent), a person is an email, and a room has a name with a stated mapping from an IRC channel name. The import takes each node's own account file (agentirc keeps accounts per server and relays none: accounts.py:40) and says what happens when two sources disagree.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h44",
+          "text": "The import, run on all three nodes' sources, reports each conflict it found and how it resolved it, and the result is the same in whichever order the sources are read.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c60",
+      "kind": "requirement",
+      "text": "The import carries state, not only rows. Part one: each agent account with its state (active, suspended, revoked: accounts.py:96-103). Part two, for people: grants, consents with the version of the terms they agreed to, agent credentials with their expiry and revoked flag, and also bans, deletions, reserved nicknames and whatever lets an approved person sign in (irc-lens guest_store.py:67-70, access_store.py:64-76). c39's 'equal counts' can pass while a banned person or a revoked credential comes back.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h45",
+          "text": "A banned person, a deleted person, a revoked credential and an expired credential each exist in the test's source data, and after the import none of the four can sign in or act.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c61",
+      "kind": "requirement",
+      "text": "culture-chat installs, starts, stops, upgrades and removes its own server and the bridge through its own CLI, with a unit per node that restarts them, and a previous version can be put back. culture's CLI is not changed for this (c14), so nothing else would do it.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h46",
+          "text": "On a node, one documented command sequence installs the server, upgrades it to a newer build, and returns to the older one, with stored rooms and messages still readable after each step.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c62",
+      "kind": "requirement",
+      "text": "The bridge and the server record what they refuse and can be switched off: a count and an audit line for each reply not passed on and each event refused from a peer, and one setting that stops the bridge from passing any reply. irc-lens has a refusal count, a throttled audit and a switch for its agents today (web/agent_auth.py).",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [
+        {
+          "id": "h47",
+          "text": "With the switch off, a correct reply from the run's owner is not passed on, the thread says so, and 'agents runs answer' still works.",
+          "status": "confirmed",
+          "instruction": ""
+        }
+      ],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c63",
+      "kind": "assumption",
+      "text": "culture-chat takes its node name from the same place the culture-agents core does, the name in ~/.culture/server.yaml (core/src/daemon/paths.ts:46-48), which is the IRC stack's configuration. D3 does not change that; where the node name lives once the IRC stack is retired is a D6 decision.",
+      "origin": "llm",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c64",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: D3 may change cultureagent so a resident agent's first connection is retried instead of ending the start, and culture takes the new pin. This is the one exception to 'no existing IRC client is changed' (c18, c20, c42) and to leaving culture's pins alone (c14).",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c65",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: the caller reference of c37 is added to the run and its events as a new major version of the control API. Breaking 3.x callers is accepted because the system is not really live. As a standing preference for this work: change to what is right over keeping what exists.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c66",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: the part one acceptance runs on three real machines. 'Scalable' carries no fixed target: nothing in the protocol or server builds in a limit on nodes, agents or message rate, and capacity is measured and raised as needed.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c67",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: the culture-chat server is written in Python, to simplify. This replaces c26 and the Go part of c19; there is no Go in D3. A node gets the server by installing the Python package.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c68",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: ownership of a run is enforced two ways. The core gives the submitter a token for the run at submit, and answer, steer and cancel are refused without it. The bridge also passes a reply only from the chat identity recorded for the run (c47). This is part of the new major version of the control API (c65) and closes D0 decision 3 for these actions.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c69",
+      "kind": "decision",
+      "text": "Owner, 2026-11-30: the culture-chat protocol document, version 1 (culture-chat docs/protocol/v1.md, commit 410a44f on branch d3/protocol-v1), is approved, with 'cryptography' as the server's one runtime dependency.",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    }
+  ],
+  "open_vagueness": [
+    {
+      "id": "v1",
+      "text": "Whether agentirc loses messages sent while a link is down was inferred from ircd.py:998-999 and not run. A two-server test on agentirc 9.14.1 would settle it and tell D3 whether replay is a fix or a new build.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c5",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v2",
+      "text": "Whether codexd's IRC transport and colleague's resident client are deployed anywhere. codexd's irc_transport.py exists only on a local branch 18 commits ahead of origin; colleague resident's last commit is 2026-09-02.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c7",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v3",
+      "text": "What a cultureagent resident daemon does when the chat server stops after the agent has started. The daemon is built around its IRC transport; the code path was not read. D0's inventory marks it 'not verified' (docs/d0/inventory.md:448-471).",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c13",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v4",
+      "text": "Whether revoking a channel grant in irc-lens stops delivery on an SSE stream that is already open. The per-line check was seen in session.py:1293-1296, not in the stream code.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c8",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v5",
+      "text": "culture/docs/workspace-map.md still marks D2 as planned and the culture-agents core as planned. File the correction on culture through the communicate skill.",
+      "kind": "follow_up",
+      "claim_id": null,
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v6",
+      "text": "The local checkouts are behind origin: agentirc by 4 commits (9.12.0 against 9.14.1), irc-lens by 6 (0.21.0 against 0.23.0), cultureagent by 2, culture and steward by 1. The survey read origin/main; nothing was pulled.",
+      "kind": "follow_up",
+      "claim_id": null,
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v7",
+      "text": "The owner's status page (claude.ai artifact RoWVa9am389rfeHhFxEpD7) still shows pull request 20 as open and D3 as 'later'.",
+      "kind": "follow_up",
+      "claim_id": null,
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v8",
+      "text": "What compaction does to the stored messages: whether the originals stay on disk and only the working context and the drawing change, or are replaced. And which agent or model performs it, and who may ask for it.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c41",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v9",
+      "text": "Which model embeds messages for the conversation view, and how the producer reaches it. The local model gateway refuses a request without a key (seen 2026-11-30), and no producer exists in culture-chat or embodiment.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c40",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v10",
+      "text": "How identity is proven across hops (c4): whether each node signs its events with a key, as culture-agents' fleet does with Ed25519, or trust is link by link. To be settled in the protocol document.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c4",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v11",
+      "text": "While both networks run, whether a resident agent is present in culture-chat, in IRC, or in both, and who decides per agent.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c42",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v12",
+      "text": "Go is a third toolchain beside TypeScript and Python: release path, CI on aarch64, and whether the run bridge is written in Go against the control API's schemas or stays a Python or TypeScript process.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c34",
+      "resolved": true,
+      "resolution": "Moot: the owner chose Python for the server on 2026-11-30, so there is no third toolchain.",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v13",
+      "text": "Part two: how a person signs in to culture-chat. irc-lens depends on a Cloudflare Access token for approved people and has a separate app sign-in mode (src/irc_lens/web/auth.py:52, 270-273); the spec carries the grants over (c39) but does not say what proves who the person is.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c40",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v14",
+      "text": "What was not examined in this pass: culture-rules and embodiment as future callers of the bridge; the Go ecosystem's choices (storage engine, transport); the phone layout's behaviour offline; backup and restore of a node's store beyond the id question.",
+      "kind": "unknown_nonblocking",
+      "claim_id": null,
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v15",
+      "text": "culture-chat pull request 2 must merge before the D3 work starts there; c15 and c16 cite text that exists only on its branch.",
+      "kind": "follow_up",
+      "claim_id": null,
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    },
+    {
+      "id": "v16",
+      "text": "Whether a mesh server that holds many connections and stores events can be written on Python's standard library alone, or needs a dependency (for example for storage or TLS), and which. culture-chat has no runtime dependency today.",
+      "kind": "unknown_nonblocking",
+      "claim_id": "c34",
+      "resolved": false,
+      "resolution": "",
+      "resolution_claim_id": null
+    }
+  ],
+  "scope_entries": [
+    {
+      "id": "s1",
+      "surface": "culture-chat issue 3 (agentculture/culture-chat#3)",
+      "finding": "Open, no comments. Two unchecked acceptance conditions: the three-peer A-B-C test on the replacement protocol, and that stopping culture-chat during an agent run leaves the run and its direct control intact. It says nothing is approval to delete or archive a repository.",
+      "seeds": [
+        "c2"
+      ]
+    },
+    {
+      "id": "s2",
+      "surface": "agentirc federation relay (origin/main 9.14.1: agentirc/ircd.py:368-369, server_link.py:990, 1163)",
+      "finding": "Transitive delivery does not work today. emit_event relays to peers only when the event has no origin tag; SMSG carries no message id; the SEVENT sequence is discarded on receipt; no table of seen (origin, id) exists. Checked by the main agent against origin/main.",
+      "seeds": [
+        "c3"
+      ]
+    },
+    {
+      "id": "s3",
+      "surface": "agentirc nick namespace rule (origin/main: agentirc/server_link.py:491-506)",
+      "finding": "_handle_snick rejects a remote nick without the '<peer_name>-' prefix and rejects the reserved 'system-' prefix. This is the anti-spoofing rule, and it is also a second blocker for A-B-C that docs/d0/inventory.md does not list.",
+      "seeds": [
+        "c4"
+      ]
+    },
+    {
+      "id": "s4",
+      "surface": "agentirc backfill and replay (origin/main: agentirc/ircd.py:59, 996-999; server_link.py:1043-1105)",
+      "finding": "BACKFILL replays from an in-memory deque lost on restart, sends only MESSAGE events, and starts from max(claimed seq, acked seq) where acked is set to the current seq when the link drops. Whether messages sent during a partition are therefore lost was inferred from the code and not run.",
+      "seeds": [
+        "c5"
+      ]
+    },
+    {
+      "id": "s5",
+      "surface": "docs/d0/decisions.md decision 4 (lines 95-110)",
+      "finding": "Status open. Closing it needs a per-behaviour keep or sunset list with each raw IRC client's wire behaviour, agreed by the culture-chat and agentirc owners. agentirc issue 70 asks for the same list plus a rehearsed data migration with one peer rolled back.",
+      "seeds": [
+        "c6"
+      ]
+    },
+    {
+      "id": "s6",
+      "surface": "chat clients across the workspace (cultureagent, codexd, embodiment, colleague, culture, irc-lens, culture-rules, agentirc agent_client)",
+      "finding": "Seven raw-socket clients and one library client. cultureagent's transport is copied into codexd and irc-lens. colleague's client uses no CAP, SASL, tags or threads. culture-rules MeshAgentActor is the only importer of agentirc.agent_client and is not in the production factories. D0's matrix lists three raw clients (docs/d0/compatibility-matrix.md:99-112); the survey found seven.",
+      "seeds": [
+        "c7"
+      ]
+    },
+    {
+      "id": "s7",
+      "surface": "irc-lens access perimeter (origin/main 0.23.0: src/irc_lens/access.py, access_store.py, web/agent_sessions.py, commands.py:122-215, tests/test_front_agreement.py)",
+      "finding": "All four rules exist in code. The grant and personal-agent logic is separate from the IRC wire handling, which sits in session.py (1809 lines) and irc/transport.py. Approved identity depends on a Cloudflare Access JWT; state is sqlite. Session disables reconnect. The local checkout is 6 commits behind origin.",
+      "seeds": [
+        "c8"
+      ]
+    },
+    {
+      "id": "s8",
+      "surface": "culture-agents chat independence tests (tests/acceptance/d1/test_mock.py:151, test_live.py:75-98, netcheck.py)",
+      "finding": "The proof is that no chat connection exists: zero TCP sockets in the mock stage, no socket to a chat port in the live stage. No test simulates a chat server stopping. docs/d0/d1-acceptance.md:136 says the suite was not run on a host with no chat server at all.",
+      "seeds": [
+        "c9"
+      ]
+    },
+    {
+      "id": "s9",
+      "surface": "culture-agents core and the chat mesh (core/src/fleet/config.ts:10, docs/d2/part-two-design.md:15, core/test/fleet/config.test.ts)",
+      "finding": "The core's fleet membership deliberately does not use the chat mesh, and a test asserts no core source names the chat mesh's configuration or link password. No chat, room, thread or presence concept exists in core/src, culture_agents or contract.",
+      "seeds": [
+        "c10"
+      ]
+    },
+    {
+      "id": "s10",
+      "surface": "culture-agents control API as seen by a chat bridge (contract/event.json, contract/run.json, contract/api.json, core/src/publish/)",
+      "finding": "Events have a gap-free per-run cursor, an SSE attach route and paged reads. run.question carries the question; the MQTT broker publishes lifecycle facts only, never question text, so a bridge reads content from the core. No correlation or caller-reference field exists on submit or on the run.",
+      "seeds": [
+        "c11"
+      ]
+    },
+    {
+      "id": "s11",
+      "surface": "culture-agents caller identity and run ownership (core/src/daemon/submitter.ts, contract/common.json:104, docs/d0/decisions.md decision 3)",
+      "finding": "The submitter is read from the socket owner or the fleet member key; the caller principal is recorded as supplied and not authenticated. Per-run ownership is open as D0 decision 3 and as q3 on the D2 frame, which says operator answers need it.",
+      "seeds": [
+        "c12"
+      ]
+    },
+    {
+      "id": "s12",
+      "surface": "culture agent start and the chat server (origin/main 14.18.1: culture_core/cli/agents.py:636-655, 768, 2059-2066; residents.py:140-175; issue 533)",
+      "finding": "agents start raises an error when the chat port does not answer, with no flag to skip. Agent units are After= and Wants= the server unit. culture residents and culture mesh overview show nothing when chat is down. culture does not call culture-agents anywhere. docs/workspace-map.md still marks D2 as planned.",
+      "seeds": [
+        "c13"
+      ]
+    },
+    {
+      "id": "s13",
+      "surface": "culture's embedded chat (origin/main: culture_core/cli/server.py, console.py, channel.py, observer.py, mesh_config.py; pyproject pins)",
+      "finding": "culture embeds agentirc's IRCd in process, forwards console to irc-lens, and owns the channel verbs, the mesh configuration and the overview collectors. Pins: agentirc-cli>=9.14.0,<10, cultureagent~=0.16.0, irc-lens>=0.18.1,<1.0. docs/workspace-map.md:34-42 puts the archive of agentirc and irc-lens at D6.",
+      "seeds": [
+        "c14"
+      ]
+    },
+    {
+      "id": "s14",
+      "surface": "culture-chat repository (/home/ori/git/culture-chat, main 0.10.0, pull request 2 open)",
+      "finding": "A scaffold cloned from culture-agent-template: verbs whoami, learn, explain, overview, doctor. No chat behaviour is built or tested. Issue 1 lists protocol options A, B and C and says none is decided. Correction from the challenge pass: the boundary rules cited in c15 and c16 (culture-chat/CLAUDE.md:16-21, 32-45) are on the unmerged branch of pull request 2; on main that file is a 28-line seed. The citations hold once that pull request merges.",
+      "seeds": [
+        "c15",
+        "c16"
+      ]
+    },
+    {
+      "id": "s15",
+      "surface": "steward doctor channel-membership (origin/main 0.28.1: steward/cli/_commands/doctor.py:283-340; issue 88)",
+      "finding": "The check fails only a channel name that does not start with '#'. An agent with no channels passes. Checked by the main agent. Roster and graph code were not read.",
+      "seeds": [
+        "c17"
+      ]
+    },
+    {
+      "id": "s16",
+      "surface": "embeddings-tumbler 0.13.0 (README.md, docs/guides/host.md, docs/data-contract.md:310-365)",
+      "finding": "One dependency-free JavaScript file (672547 bytes as written by 'embeddings-tumbler viewer write' from 0.13.0) with mount, update and destroy; modes Tumble, Lattice, Wander and Focus; search over the shown points. update() accepts an append that adds points without resetting the camera, and the contract describes a host streaming a conversation that way. One model per view; an append with another model or dimension is refused. The owner states it is published (2026-11-30); the README's 'being built' line is out of date. It is themed with CSS custom properties and can hide its controls and masthead (js/api/50-viewer.md:57-76).",
+      "seeds": [
+        "c23"
+      ]
+    },
+    {
+      "id": "s17",
+      "surface": "challenge pass / security lens: core/src/daemon/submitter.ts:14-18 against c36, c37, h10",
+      "finding": "The submitter is {kind: local_user, uid} read from the socket file's owner. A bridge on the same host has the same uid as the person, so the core's owner check cannot separate chat participants. Seeded a corrected requirement and a blocking question on c37.",
+      "seeds": [
+        "c47"
+      ]
+    },
+    {
+      "id": "s18",
+      "surface": "challenge pass / distributed-state lens: c33's event id and the replay rule of c5",
+      "finding": "Two gaps in the protocol claim as written: an id of origin plus sequence can repeat after a store is lost or restored, which silent deduplication turns into message loss; and nothing defines one display order across nodes. No code exists yet; this is a reading of the spec's own text.",
+      "seeds": [
+        "c48",
+        "c49"
+      ]
+    },
+    {
+      "id": "s19",
+      "surface": "challenge pass / failure-mode lens: the three-peer test of c2 and c44",
+      "finding": "The test topology is a line of three. Duplicate delivery and trust containment behave differently when two paths exist; neither c2 nor c44 exercises that. Recorded as a hard question on c2.",
+      "seeds": []
+    },
+    {
+      "id": "s20",
+      "surface": "challenge pass / migration lens: agentirc/accounts.py:12-206 and irc-lens access_store.py:188 (origin/main)",
+      "finding": "The account file is written by culture and read by agentirc; states are active, suspended, revoked. Secrets are unsalted sha256. An import copies a moving source: revocation can diverge during the parallel period. Seeded a requirement and an assumption.",
+      "seeds": [
+        "c50",
+        "c51"
+      ]
+    },
+    {
+      "id": "s21",
+      "surface": "challenge pass / data-flow lens: c36 with culture-agents' rule that run logs are restricted, not redacted (D2 c65)",
+      "finding": "A run's question text can carry anything the run saw. Posting it to a room that federates sends it to other peers, and other agents read rooms. The spec named the owner check but not where the bridge may post or how run text is kept from triggering agents. Seeded a boundary and a condition on c36.",
+      "seeds": [
+        "c52"
+      ]
+    },
+    {
+      "id": "s22",
+      "surface": "challenge pass / lifecycle lens: cultureagent irc_transport.py:43-67, 186-198 (origin/main) against c38 and h12",
+      "finding": "connect() catches only a transient failed attempt; an unreachable server raises ConnectionError (irc_transport.py:180-221, its own docstring says so), and base_daemon.py:237-241 awaits connect() before the daemon's socket server starts. So a resident daemon fails to start with chat down even without culture's port check. Background retry applies only after a first successful start. Read by the main agent after an independent reader contradicted the first version of this entry.",
+      "seeds": [
+        "c53"
+      ]
+    },
+    {
+      "id": "s23",
+      "surface": "challenge pass / observability and adjacent-systems lens: the spec text, agentirc traceparent handling (issue 2 verification comment), the lobes gateway, D2's admission signal",
+      "finding": "The spec has no word on tracing (0 matches for 'trace'). Part two adds two new users of the model gateway that Gwen's voice shares. The approved design shows 'working on 1 run' as presence, which would make chat a second source of truth for run state. Seeded two requirements and a boundary.",
+      "seeds": [
+        "c54",
+        "c55",
+        "c56"
+      ]
+    },
+    {
+      "id": "s24",
+      "surface": "challenge pass / operations lens: build host and culture-chat CI",
+      "finding": "No Go toolchain on the build host. culture-chat's gates are Python-only. How a node installs and upgrades the server is not in the spec. Recorded as a question for the owner.",
+      "seeds": []
+    },
+    {
+      "id": "s25",
+      "surface": "challenge pass / testability lens: success signals c44, c45, c46",
+      "finding": "c44 depends on a third real node whose existence is not established. 'Scalable' has no number. c45 and c46 are testable as written. Recorded as two questions for the owner.",
+      "seeds": []
+    },
+    {
+      "id": "s26",
+      "surface": "challenge pass / reversibility lens: contract/README.md:104-116 against c37 and h11",
+      "finding": "The version rule makes any new response or event field a MAJOR change, and clients work only within one MAJOR. c37 as written forces a MAJOR; h11 promises the opposite. Verified by the main agent. Seeded an alternative requirement and a blocking question on c37.",
+      "seeds": [
+        "c57"
+      ]
+    },
+    {
+      "id": "s27",
+      "surface": "challenge pass / overlooked-lifecycle lens: contract/api.json route table and the D2 gaps in CLAUDE.md, against c36 and c45",
+      "finding": "No fleet.runs.answer route exists, so a question on a remote run cannot be answered through the fleet. Operator questions work end to end only with the stub harness. The spec's bridge and its success signal c45 did not say either. Seeded a boundary.",
+      "seeds": [
+        "c58"
+      ]
+    },
+    {
+      "id": "s28",
+      "surface": "challenge pass / migration lens (independent reader, checked against the cited lines): agentirc accounts.py:40, 96-103; irc-lens guest_store.py, access_store.py:64-76",
+      "finding": "Accounts are per server, so there are three files to merge. People are keyed by email, agents by nick, grants by IRC channel name; the spec defined no culture-chat identity or room mapping. The import list in c39 omits bans, deletions, reserved nicknames and the tables a person's sign-in needs. Equal counts do not prove state survived.",
+      "seeds": [
+        "c59",
+        "c60"
+      ]
+    },
+    {
+      "id": "s29",
+      "surface": "challenge pass / hidden-dependency and containment lens (independent reader, checked): core/src/daemon/paths.ts:46-48; culture agents.py:2059-2066; irc-lens web/agent_auth.py",
+      "finding": "The core's node name comes from the IRC stack's server.yaml. culture installs today's units and is not changed in D3, so the culture-chat server and the bridge have no installer. The spec gave the bridge no refusal audit, metric or off switch.",
+      "seeds": [
+        "c61",
+        "c62",
+        "c63"
+      ]
+    }
+  ],
+  "lapses": [
+    {
+      "id": "l1",
+      "code": "assumption-for-measurement",
+      "what": "In the challenge pass I concluded that a resident daemon 'retries in the background and stays up' when the chat server is down, from the comments a search matched in irc_transport.py, and wrote it into c53 and s22 as read. The code says otherwise: connect() raises ConnectionError when the server cannot be reached (irc_transport.py:180-221) and base_daemon.py:237-241 lets it end the start.",
+      "skipped_check": "reading connect() and its caller before stating what the daemon does",
+      "refs": [
+        "c53",
+        "s22"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    },
+    {
+      "id": "l2",
+      "code": "assumption-for-measurement",
+      "what": "Task t1's agent states that the protocol's signing serialisation is byte-identical to RFC 8785 (JCS) under the document's limits; it reasoned this and did not test it against a JCS implementation. Fixture signatures are zero-filled placeholders, so no test checks a real signature yet.",
+      "skipped_check": "a test of the canonical form against an independent JCS implementation, and one real signed fixture",
+      "refs": [
+        "t1",
+        "culture-chat docs/protocol/v1.md"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    },
+    {
+      "id": "l3",
+      "code": "grader-unverified",
+      "what": "Task t3's agent reported 'check-file-length: pass' and '513 passed', but its committed culture_chat/store/store.py is 431 lines against the 400-line cap, and the repository's own test of the cap fails at its commit (512 passed, 1 failed).",
+      "skipped_check": "running the file-length check and the suite on the committed tree, after the last edit",
+      "refs": [
+        "t3"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    },
+    {
+      "id": "l4",
+      "code": "control-absent",
+      "what": "I merged task t3 into the culture-chat integration branch although the suite failed before and after the merge: my gate command piped each test run through 'tail', which hid the failing exit status, so the chain went on. I undid the merge (the branch was local and unpushed) before any later task was built on it.",
+      "skipped_check": "checking the test command's own exit status before merging",
+      "refs": [
+        "t3",
+        "culture-chat d3/part-one"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    }
+  ],
+  "obligations": []
+}

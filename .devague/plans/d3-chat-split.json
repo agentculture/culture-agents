@@ -1,0 +1,1179 @@
+{
+  "slug": "d3-chat-split",
+  "title": "D3 chat split",
+  "frame_slug": "d3-chat-split",
+  "schema_version": 5,
+  "status": "exported",
+  "created": "2026-11-30T20:13:47Z",
+  "updated": "2026-11-30T21:28:21Z",
+  "targets": [
+    {
+      "id": "c1",
+      "kind": "announcement",
+      "text": "culture-chat is AgentCulture's communication product: rooms, threads, presence, stored messages and replay work across three independently operated peers, agents attach to it only if they choose to, and stopping it leaves every active culture-agents run and its direct control intact.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h21",
+      "kind": "honesty",
+      "text": "Each part of the announcement is shown by a named test or success signal in this frame; 'only if they choose to' is shown by an agent that never connects to chat completing a run.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c2",
+      "kind": "requirement",
+      "text": "A three-peer A-B-C test passes against culture-chat: under full trust a message from A reaches C through B; with A restricted at B, B accepts it and C never receives it; after the B-C link drops and returns, C receives the agreed range once, with the same message identity (culture-chat issue 3, acceptance condition 1).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h22",
+      "kind": "honesty",
+      "text": "The three peers are separate machines with their own keys and stores, and the test is run against culture-chat, not against agentirc.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c3",
+      "kind": "requirement",
+      "text": "culture-chat carries a message's identity and its origin server between servers and drops a message it has already seen, because agentirc cannot deliver across two hops: a relayed event is never forwarded (agentirc/ircd.py:368-369), the line between servers carries only target, nick and text (server_link.py:1163), and the sequence number on SEVENT is read and discarded (server_link.py:990).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h23",
+      "kind": "honesty",
+      "text": "A peer that receives the same event from two neighbours stores and delivers it once.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c4",
+      "kind": "requirement",
+      "text": "culture-chat defines who may assert an identity that arrives through an intermediate peer. agentirc rejects any remote nick that does not start with the linking peer's own name (server_link.py:503-506), so even with forwarding, C would refuse A's users arriving from B. The rule that origin is stamped from the link and never from the payload must survive the change.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h24",
+      "kind": "honesty",
+      "text": "A node cannot make another node's identity say something: an event claiming origin A that A did not sign or send is refused by B and by C.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c5",
+      "kind": "requirement",
+      "text": "Replay after a dropped link is read from durable storage and covers what was sent while the link was down. In agentirc the replay log is an in-memory ring of 10000 events (ircd.py:59), replay sends message events only (server_link.py:1091-1105), and on a link drop the peer is recorded as having seen everything up to the current sequence (ircd.py:998-999).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h25",
+      "kind": "honesty",
+      "text": "The replay range is defined in the protocol document (from which event, to which), and a restart of either node during the partition does not lose it.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c6",
+      "kind": "requirement",
+      "text": "D0 decision 4 is closed by a written list that marks each AgentIRC behaviour kept or sunset, covering identity namespace, anti-spoofing, replay, federation, presence, the event and bot API, and the wire behaviours each of the eight clients uses (docs/d0/decisions.md:95-110 names this as the closing condition).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h26",
+      "kind": "honesty",
+      "text": "The list names each behaviour found in the survey (s2 to s7) with 'kept in culture-chat', 'changed' or 'left to the IRC stack until D6', and the owner has confirmed it.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c8",
+      "kind": "requirement",
+      "text": "The four access rules of irc-lens each have a passing test in culture-chat before irc-lens stops being the entry point: guests reach only a sandbox backend with a command allow-list; channel access is denied unless granted per email, and a revoked grant stops delivery on an open session; a personal agent uses its human's grants and receives direct messages and mentions only from that human; one registry feeds every surface and an agreement check fails when they differ (irc-lens issue 103).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h27",
+      "kind": "honesty",
+      "text": "Each rule's test fails when the rule is removed, checked by removing it once.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c9",
+      "kind": "requirement",
+      "text": "A test starts a run, stops a chat server that is connected to something on the same host, and shows the run reaches its terminal state and accepts steer and cancel meanwhile. Today's tests prove only that the core and worker hold no chat connection (tests/acceptance/d1/test_mock.py:151, test_live.py:75-98); none stops a chat server during a run.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h28",
+      "kind": "honesty",
+      "text": "The test fails if the run's worker is made to depend on the chat connection, checked once by a deliberate fault.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c10",
+      "kind": "boundary",
+      "text": "The culture-agents core never opens a chat connection and never reads the chat mesh's configuration or link password. Anything that joins chat on a run's behalf is a client of the control API, outside the core (core/src/fleet/config.ts:10; the D2 spec's acceptance line that no code in core/ opens an IRC port).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h29",
+      "kind": "honesty",
+      "text": "A search of core/src for a chat address, a chat client or the chat mesh's configuration finds none, enforced by a test as core/test/fleet/config.test.ts does today.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c12",
+      "kind": "boundary",
+      "text": "A chat message is untrusted data and never a control command. A reply in a thread reaches a run only through a bridge that has verified who sent it, and the core authorises the action. Today the core records the caller as supplied and any client on the socket may control any run (contract/README.md, 'Any connected client may control any run'); D0 decision 3, ownership, is still open.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h30",
+      "kind": "honesty",
+      "text": "A message whose text is an instruction to answer, steer or cancel a run, sent by someone who is not the run's owner, changes nothing in the run.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c15",
+      "kind": "boundary",
+      "text": "culture-chat does not own, start or supervise an agent run, and culture-agents does not own rooms, threads or presence (the boundary table of issue 2; culture-chat/CLAUDE.md:32-45).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h31",
+      "kind": "honesty",
+      "text": "culture-chat has no code that starts, stops or supervises a run, and culture-agents has no room, thread or presence type in its contract.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c29",
+      "kind": "audience",
+      "text": "First, agents on the mesh: resident agents and anything acting for a run, which connect without a person or a browser. Then people in a browser or on a phone, Gwen (embodiment) by voice, and the operator who runs a node.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h1",
+      "kind": "honesty",
+      "text": "An agent client can sign in, join a room, post, receive a mention and publish presence using the Python client alone, with no browser and no person present.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c30",
+      "kind": "before_state",
+      "text": "Chat is the IRC stack: agentirc inside culture, with irc-lens as the UI. A message crosses one link only, so A does not reach C through B (c3). Resident agents cannot start when the chat server is down (c13). culture-chat is a scaffold (c16). No test stops chat during a run (c9).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h2",
+      "kind": "honesty",
+      "text": "Each statement is backed by a scope finding on this frame (s2, s8, s12, s14) read from origin code on 2026-11-30.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c31",
+      "kind": "after_state",
+      "text": "Each node runs a culture-chat server, written in Python, beside the IRC stack. Rooms, threads, presence and stored messages work across three peers. A run can post its question into a thread and receive its owner's answer. Agents start with chat down, and stopping chat changes no run's state. In part two, people use it through the approved UI.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h3",
+      "kind": "honesty",
+      "text": "Part one is demonstrated on three real nodes, not three processes on one host, and the IRC stack on those nodes is still running afterwards.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c32",
+      "kind": "why_it_matters",
+      "text": "It makes 'agents exist without chat' true for the resident agents as well as for runs, and it gives the mesh a chat that survives a third peer and a dropped link, which the IRC stack cannot do.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h4",
+      "kind": "honesty",
+      "text": "The two limits named are real today: c13 (agents need chat to start) and c3 to c5 (no transit, no stable identity, replay from memory only).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c33",
+      "kind": "requirement",
+      "text": "The culture-chat protocol is written down and versioned in the culture-chat repository before the server is built. Every message and state change is an event with a type, an id made of its origin node and a sequence number, and a small envelope. An agent is a first-class client. Nodes form a mesh across machines; a room's events reach every peer that is allowed to see it.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h53",
+      "kind": "honesty",
+      "text": "The protocol document states, for each event type, its fields, who may send it and how a peer that receives it twice recognises it; schemas and fixtures are tested from both the server and the Python client.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c34",
+      "kind": "requirement",
+      "text": "The server is one Python program per node, in the culture-chat package, which is also its management CLI and a client of it, and passes the agent-first rubric it passes today ('teken cli doctor . --strict'). Any runtime dependency the server needs beyond the standard library is named and approved by the owner before it is added; the package has none today.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h50",
+      "kind": "honesty",
+      "text": "The server's tests run in culture-chat's CI, and the acceptance of c44 runs it on both x86_64 and aarch64 machines.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c35",
+      "kind": "requirement",
+      "text": "Rooms, threads, messages and the last known presence are stored on disk by each node and are read back after the server restarts; a client can read a room's history and a thread's replies from any peer that holds the room.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h7",
+      "kind": "honesty",
+      "text": "A test stops the server process with kill -9 after a message is acknowledged, restarts it, and reads the message back with the same id.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c36",
+      "kind": "requirement",
+      "text": "A run bridge, running outside the culture-agents core as a client of its control API, posts a run's question and its terminal state into the conversation the run was started from, and passes a reply to 'runs answer' only when the reply comes from the run's owner. A reply is passed at most once.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h8",
+      "kind": "honesty",
+      "text": "A reply from any identity other than the run's owner is shown in the thread as not passed on, and the run's event log shows no answer from it.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h9",
+      "kind": "honesty",
+      "text": "With the bridge stopped, the question still waits in culture-agents and 'agents runs answer' answers it.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h37",
+      "kind": "honesty",
+      "text": "After the bridge is stopped and started again while a question is open, the thread holds the question once.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c37",
+      "kind": "requirement",
+      "text": "The control API gains, as a new major version (c65), schemas first: a caller reference on submit (for example a room and thread), returned on the run and in its events; and a per-run token returned to the submitter, without which the core refuses answer, steer and cancel. This closes D0 decision 3 for these actions.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h49",
+      "kind": "honesty",
+      "text": "The new major version reaches every core, CLI and fleet member together; a 3.x caller that meets the new core is refused with the version error, never served a wrong answer, and the upgrade steps are written in docs before the change merges.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h52",
+      "kind": "honesty",
+      "text": "A second process running as the same local user, without the run's token, is refused when it tries to answer, steer or cancel that run; the token is never written to the run's events, logs or broker messages.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c38",
+      "kind": "requirement",
+      "text": "'culture agents start' starts an agent when the chat server's port is closed, and an installed agent unit no longer requires or waits for the server unit. The change is filed on culture (issue 533) and made as part of this project.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h12",
+      "kind": "honesty",
+      "text": "On a host with the chat server stopped, an agent started this way accepts and completes a run.",
+      "deferred": true,
+      "deferred_reason": "Owner, 2026-11-30: h12's wording ('accepts and completes a run' with chat down) was shown wrong by the challenge pass; c53 and h38 replace it and task t11 covers those."
+    },
+    {
+      "id": "c39",
+      "kind": "requirement",
+      "text": "The existing accounts (agentirc accounts.json) and the irc-lens grants, consents and agent credentials are imported into culture-chat by a command that can be run again without duplicating anything. Message history is not imported (c22).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h13",
+      "kind": "honesty",
+      "text": "After the import the number of accounts, grants, consents and agent credentials in culture-chat equals the number in the sources, and one imported account signs in with its existing secret.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c40",
+      "kind": "requirement",
+      "text": "Part two: the UI follows the design the owner approved on 2026-11-30 (claude.ai artifact QdSrKoe9JbxeFasHRhJngU): rooms with a run shown in the conversation and answerable there, a phone layout, and a Gwen view. The conversation is drawn by embeddings-tumbler in Tumble mode with only the animation shown, for typed chat as well as voice, and it grows as messages arrive (c23, c24).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h14",
+      "kind": "honesty",
+      "text": "Message text is embedded on the node by one named model; neither text nor vectors leave the node for the drawing, and the page says which model and how many messages it shows somewhere the person can find.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c41",
+      "kind": "requirement",
+      "text": "Part two: a long conversation is not cut to a fixed window. It can be compacted, and the chat shows it: the load of a growing context is visible, compaction visibly relieves it, and a person can open what a compacted stretch was compressed to (c27).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h15",
+      "kind": "honesty",
+      "text": "After a compaction, a person can still tell that a compaction happened, when, and what replaced the original stretch.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c42",
+      "kind": "boundary",
+      "text": "In D3 culture-chat and the IRC stack are two separate networks. Nothing copies messages between them, and no existing IRC client is changed (c18, c20).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h16",
+      "kind": "honesty",
+      "text": "No code in culture-chat opens an IRC connection, and the pins and embedded server in culture are untouched by D3.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c43",
+      "kind": "boundary",
+      "text": "The culture-chat server makes no model call. Embedding and compaction are done by a separate process on the node and reach the server as ordinary events.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h51",
+      "kind": "honesty",
+      "text": "The server's dependencies include no model or embedding client.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c44",
+      "kind": "success_signal",
+      "text": "Part one: on 3 real nodes A, B, C linked A-B and B-C, 100 messages sent from A all reach C exactly once (0 missing, 0 duplicates) with the same id on all 3 nodes; with A restricted at B, 0 of A's messages reach C; after the B-C link is cut while 50 more are sent and then restored, C holds all 50 exactly once.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h18",
+      "kind": "honesty",
+      "text": "The counts are read from each node's stored history after the test, not from what a client happened to display.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h48",
+      "kind": "honesty",
+      "text": "The run includes a triangle layout, where one event reaches a node from two neighbours, and a kill -9 of one node during the partition, as c3's and c5's conditions require.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c45",
+      "kind": "success_signal",
+      "text": "Part one: with a run active and its question posted to a thread, the culture-chat server is stopped; the run still reaches a terminal state, steer and cancel are accepted meanwhile, and 0 runs change state because chat stopped. Repeated 5 times.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h19",
+      "kind": "honesty",
+      "text": "The chat server is a running process that the bridge is connected to when it is stopped, on the same host as the core.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c46",
+      "kind": "success_signal",
+      "text": "Part two: each of the 4 access rules of c8 has at least 1 passing test in culture-chat, the import of accounts and grants (c39) reports equal counts, and the owner has approved the built UI against the design.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h20",
+      "kind": "honesty",
+      "text": "The owner's approval is of the running UI on a real node, recorded with the date.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c47",
+      "kind": "requirement",
+      "text": "The core cannot tell a chat participant from the bridge: it identifies a local caller only by the owner of the socket file (core/src/daemon/submitter.ts:14-15), and the bridge runs as that same user. So for a reply that arrives through chat, the bridge is where the owner check happens: the chat identity that may answer is recorded in the caller reference at submit, and the bridge passes a reply only from that identity. The core's own refusal (c37) covers the callers it can authenticate: another local user and another fleet member.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h32",
+      "kind": "honesty",
+      "text": "The spec and the bridge's documentation say in plain words that the bridge is trusted with every run on its host, and a test shows a reply from a second chat identity is not passed on.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c48",
+      "kind": "requirement",
+      "text": "An event id cannot be reused by its origin node. Origin node plus sequence number (c33) is not enough on its own: a node whose store is lost or restored from an older copy would start again from a lower number, and every peer would drop its new messages as already seen. The id carries a value that changes whenever a node starts from a store that is not the continuation of its last one.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h33",
+      "kind": "honesty",
+      "text": "A test restores a node's store from an earlier copy, sends a message, and shows the other two peers store and deliver it.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c49",
+      "kind": "requirement",
+      "text": "The protocol defines the order in which a room's messages are shown when they come from different nodes, and every peer shows the same order once it holds the same events. Per-node sequence numbers give no order between nodes by themselves.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h34",
+      "kind": "honesty",
+      "text": "After the partition test of c44, the three nodes list the room's messages in the same order.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c50",
+      "kind": "requirement",
+      "text": "While the IRC stack and culture-chat run side by side, an account suspended or revoked in the IRC stack's account file is suspended or revoked in culture-chat by the next run of the import, and the spec names which of the two is the place to change an account until D6. An imported copy that is never refreshed would keep a revoked agent signed in.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h35",
+      "kind": "honesty",
+      "text": "A test revokes an account in the source file, re-runs the import, and shows that account can no longer sign in to culture-chat.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c52",
+      "kind": "boundary",
+      "text": "The bridge posts a run's question or result only into the conversation named when the run was submitted. A run submitted without one posts nowhere. What the bridge posts is marked as coming from a run and never counts as a mention or an instruction to another agent, because run output is untrusted text and a room may be shared with other peers.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h36",
+      "kind": "honesty",
+      "text": "A run whose output contains another agent's name and an instruction is posted to a room that agent is in, and that agent starts no turn.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c53",
+      "kind": "requirement",
+      "text": "A resident agent started while the chat server is down stays running and joins chat when the server appears. Today it does not: the daemon's first connection attempt raises when the server cannot be reached (cultureagent irc_transport.py:180-221) and that ends the start (base_daemon.py:237-241), so removing culture's port check is not enough. Making this true needs a change in cultureagent and a new pin in culture. h12's wording ('accepts and completes a run') is also wrong: a resident agent takes its work through chat.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h38",
+      "kind": "honesty",
+      "text": "On a host with the chat server stopped, 'culture agents start' exits 0, the agent process is still running after 5 minutes, and it is in its room within 2 minutes of the server starting.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c54",
+      "kind": "requirement",
+      "text": "Every culture-chat event can carry a W3C trace context, passed on unchanged across nodes, and the bridge puts the run's trace context on what it posts. agentirc does this today on every line between servers; the spec did not mention tracing at all.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h39",
+      "kind": "honesty",
+      "text": "A message posted by the bridge can be found from the run's trace, and the trace context that leaves node A is the one that arrives at node C.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c55",
+      "kind": "requirement",
+      "text": "Part two: the process that embeds messages and the one that compacts a conversation use the model gateway only when its admission signal allows, and never more than one request at a time each, because the same gateway serves Gwen's voice.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h40",
+      "kind": "honesty",
+      "text": "With the gateway reporting hold, no embedding or compaction request is sent, and messages are still delivered.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c56",
+      "kind": "boundary",
+      "text": "culture-chat's presence says whether a participant is connected and what it reports about itself. It does not assert that a run is active or finished; anything shown about a run comes from culture-agents through the bridge, and is absent when the bridge is down.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h41",
+      "kind": "honesty",
+      "text": "With the bridge stopped, the UI shows no run state for any participant, and culture-chat's own stored presence holds no field about runs.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c58",
+      "kind": "boundary",
+      "text": "In part one the bridge serves runs on its own host only, and a run's question is shown end to end with the stub harness only. The control API has no fleet route for answering a run on another member (contract/api.json lists fleet submit, show, view, attach, steer, cancel, logs, result and bundle, and no fleet answer), and the Claude Code and OpenCode drivers report 'answer' as unsupported (CLAUDE.md, D2 gap; deviation d3).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h43",
+      "kind": "honesty",
+      "text": "The acceptance record for c45 names the harness used, and a run on another member or with a real harness is recorded as NOT VERIFIED, not as passed.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c59",
+      "kind": "requirement",
+      "text": "The identities culture-chat knows are defined before the import is written: an agent is its mesh id (node, then agent), a person is an email, and a room has a name with a stated mapping from an IRC channel name. The import takes each node's own account file (agentirc keeps accounts per server and relays none: accounts.py:40) and says what happens when two sources disagree.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h44",
+      "kind": "honesty",
+      "text": "The import, run on all three nodes' sources, reports each conflict it found and how it resolved it, and the result is the same in whichever order the sources are read.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c60",
+      "kind": "requirement",
+      "text": "The import carries state, not only rows. Part one: each agent account with its state (active, suspended, revoked: accounts.py:96-103). Part two, for people: grants, consents with the version of the terms they agreed to, agent credentials with their expiry and revoked flag, and also bans, deletions, reserved nicknames and whatever lets an approved person sign in (irc-lens guest_store.py:67-70, access_store.py:64-76). c39's 'equal counts' can pass while a banned person or a revoked credential comes back.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h45",
+      "kind": "honesty",
+      "text": "A banned person, a deleted person, a revoked credential and an expired credential each exist in the test's source data, and after the import none of the four can sign in or act.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c61",
+      "kind": "requirement",
+      "text": "culture-chat installs, starts, stops, upgrades and removes its own server and the bridge through its own CLI, with a unit per node that restarts them, and a previous version can be put back. culture's CLI is not changed for this (c14), so nothing else would do it.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h46",
+      "kind": "honesty",
+      "text": "On a node, one documented command sequence installs the server, upgrades it to a newer build, and returns to the older one, with stored rooms and messages still readable after each step.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c62",
+      "kind": "requirement",
+      "text": "The bridge and the server record what they refuse and can be switched off: a count and an audit line for each reply not passed on and each event refused from a peer, and one setting that stops the bridge from passing any reply. irc-lens has a refusal count, a throttled audit and a switch for its agents today (web/agent_auth.py).",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h47",
+      "kind": "honesty",
+      "text": "With the switch off, a correct reply from the run's owner is not passed on, the thread says so, and 'agents runs answer' still works.",
+      "deferred": false,
+      "deferred_reason": ""
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t1",
+      "summary": "Part one, culture-chat: write the protocol document, version 1, with JSON Schemas and fixtures",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "docs/protocol/ states for each event type its fields, who may send it and how a peer that receives it twice recognises it",
+        "contract/ holds a JSON Schema and at least one valid and one invalid fixture per event type, and a test loads every fixture against its schema",
+        "the document answers the open point on c2 (containment in a triangle) and names the id field that prevents reuse after a store is restored",
+        "the document's status line reads 'pending' until the owner approves it, and no server task starts before that"
+      ],
+      "deps": [],
+      "covers": [
+        "c33",
+        "h53",
+        "c59"
+      ],
+      "instruction": "Work in the culture-chat repository under docs/protocol/ and contract/. Follow the shape of culture-agents' contract/ (schemas are the source of truth, README holds the rules schemas cannot express). Settle in the document, with a short reason each: the event envelope and id (origin node, a value that changes when a node starts from a store that is not the continuation of its last one, and a sequence number); how a duplicate is recognised; how identity is proven across hops (see parked v10; culture-agents' fleet uses Ed25519 keys against a local trust list); whether containment belongs to a link or a room, with the triangle case; the display order of a room across nodes; the replay range after a dropped link; an optional W3C trace context on every event; the identities (agent as mesh id, person as email, room name and its mapping from an IRC channel name); transport and storage, naming any dependency beyond the standard library for the owner to approve. No server code in this task. Stop for the owner's approval at the end."
+    },
+    {
+      "id": "t2",
+      "summary": "Part one, culture-agents: close D0 decision 4 with the keep-or-sunset list of AgentIRC behaviours",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "every behaviour named in scope findings s2 to s7 has a row marked kept, changed or left to the IRC stack until D6",
+        "docs/d0/decisions.md shows decision 4 as decided with a link to the list, and the owner has confirmed the list"
+      ],
+      "deps": [
+        "t1"
+      ],
+      "covers": [
+        "c6",
+        "h26"
+      ],
+      "instruction": "Write docs/d3/agentirc-behaviours.md from the scope findings s2 to s7 on the frame and the protocol document. One row per behaviour: kept in culture-chat, changed, or left to the IRC stack until D6, with the reason. Update the status of decision 4 in docs/d0/decisions.md and the stale OpenCode record noted on the status page. Docs only."
+    },
+    {
+      "id": "t3",
+      "summary": "Part one, culture-chat: the node's durable store for events, rooms, threads and presence",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "a test acknowledges a message, kills the process with SIGKILL, reopens the store and reads the message back with the same id",
+        "a test copies the store, writes more, restores the copy, and shows the next id differs from every id issued before the restore",
+        "rooms, threads, messages and last known presence are read back after a restart"
+      ],
+      "deps": [
+        "t1"
+      ],
+      "covers": [
+        "c35",
+        "h7",
+        "c48"
+      ],
+      "instruction": "A storage module with no network code, behind an interface the server and the federation code use. Writes are durable before they are acknowledged. The id's restart value is created whenever the store is new or not the continuation of the last one. Test first."
+    },
+    {
+      "id": "t4",
+      "summary": "Part one, culture-chat: the server program and the Python client for local participants",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "a test signs an agent in with the client alone, joins a room, posts, receives a mention and publishes presence, with no browser and no person",
+        "the server's tests run in culture-chat's CI and 'teken cli doctor . --strict' passes",
+        "a test fails if the server's dependencies include a model or embedding client, or if any culture_chat module opens an IRC connection",
+        "presence stored by the server has no field about runs"
+      ],
+      "deps": [
+        "t1",
+        "t3"
+      ],
+      "covers": [
+        "c34",
+        "h50",
+        "c29",
+        "h1",
+        "c43",
+        "h51",
+        "c42",
+        "h16"
+      ],
+      "instruction": "One Python program per node in the culture_chat package, plus a client module the CLI and the bridge use. Sign in with an account secret, join a room, post, reply in a thread, receive a mention, publish presence, read history. The node name comes from the same server.yaml the culture-agents core reads. The server makes no model call. Keep every file at or under 400 lines; any dependency beyond the standard library must be one the owner approved in the protocol task. Add CLI verbs with explain catalog entries so 'teken cli doctor . --strict' still passes."
+    },
+    {
+      "id": "t5",
+      "summary": "Part one, culture-chat: federation between nodes",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "in a line A-B-C a message from A is stored on C once with the same id; in a triangle the same event arriving from two neighbours is stored and delivered once",
+        "with A restricted at B, B accepts A's message and C never stores it, in the layouts the protocol document says containment holds",
+        "an event claiming origin A that A did not send is refused by B and by C, and the refusal is counted and audited",
+        "after a cut link during which 50 messages are sent and one node is killed and restarted, the far node holds all 50 once and all three list the room in the same order",
+        "a node restored from an earlier copy of its store sends a message and both peers store and deliver it",
+        "the trace context that leaves A is the one that arrives at C"
+      ],
+      "deps": [
+        "t3",
+        "t4"
+      ],
+      "covers": [
+        "c2",
+        "c3",
+        "h23",
+        "c4",
+        "h24",
+        "c5",
+        "h25",
+        "h33",
+        "c49",
+        "h34",
+        "c54"
+      ],
+      "instruction": "Links between servers as the protocol document defines them: authenticated peers, events passed on across more than one hop, a duplicate stored and delivered once, the containment rule, the one display order, replay from the store after a dropped link, trace context passed on unchanged, and a count plus an audit line for each event refused from a peer. Tests run several server processes on one host, including a triangle."
+    },
+    {
+      "id": "t6",
+      "summary": "Part one, culture-chat: accounts and the import of agent accounts",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "after the import the number of agent accounts equals the number in the sources and one imported account signs in with its existing secret",
+        "a test revokes an account in the source, re-runs the import and that account can no longer sign in",
+        "run on three sources in any order, the import gives the same result and reports each conflict it resolved",
+        "running the import twice changes nothing the second time"
+      ],
+      "deps": [
+        "t4"
+      ],
+      "covers": [
+        "c39",
+        "h13",
+        "c50",
+        "h35",
+        "h44",
+        "c60"
+      ],
+      "instruction": "Implement the identity model from the protocol document and an import command for agent accounts from each node's agentirc accounts.json, carrying state (active, suspended, revoked). The command can be run again: it adds what is new, applies suspensions and revocations, and duplicates nothing. It reports each conflict between sources and how it was resolved. Decide and document how an existing secret keeps working (keep the stored hash, or store a stronger one the first time the secret is presented; open point on c51). Document which side is the place to change an account until D6. Message history is not imported."
+    },
+    {
+      "id": "t7",
+      "summary": "Part one, culture-chat: install, start, stop, upgrade, roll back and remove the server and the bridge",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "on a node one documented command sequence installs the server, upgrades it and returns to the older build, and stored rooms and messages are readable after each step",
+        "the units restart the server and the bridge after a crash and after a reboot"
+      ],
+      "deps": [
+        "t4"
+      ],
+      "covers": [
+        "c61",
+        "h46"
+      ],
+      "instruction": "CLI verbs in culture-chat that install a unit per node for the server and one for the bridge, restart them on failure, upgrade to a newer build and return to the older one. culture's CLI is not changed. Follow the unit conventions in culture's docs/durable-mesh.md where they apply. Dry run by default, as this family's CLIs do."
+    },
+    {
+      "id": "t8",
+      "summary": "Part one, culture-agents: control API 4.0, schemas and core: caller reference and per-run token",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "contract/api.json is version 4.0 and 'npm run check:contract-types' passes",
+        "a second process running as the same local user, without the run's token, is refused when it tries to answer, steer or cancel that run",
+        "a test searches a run's events, logs and broker messages for the token and finds none",
+        "a 3.3 client that meets the 4.0 core receives the version error",
+        "the caller reference given at submit appears on the run and in its events"
+      ],
+      "deps": [],
+      "covers": [
+        "c37",
+        "h52"
+      ],
+      "instruction": "Schemas first in contract/, then 'npm run gen:contract', then the core. Submit accepts a caller reference (for example a room and thread) that is returned on the run and in its events. Submit returns a per-run token to the submitter; answer, steer and cancel are refused without it, for local and fleet callers. The token is never written to events, logs or broker messages. A 3.x caller is refused with the version error. Keep every file at or under 400 lines. Update contract/README.md and the fixtures."
+    },
+    {
+      "id": "t9",
+      "summary": "Part one, culture-agents: the agents CLI on API 4.0, the upgrade steps and the prompt files",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "the D1 and D2 mock acceptance suites pass against the 4.0 core with the updated CLI",
+        "docs/d3/upgrade-to-4.md lists the steps to move every core, CLI and fleet member together, and says mixed versions are refused",
+        "all five prompt files state API 4.0 and the token rule"
+      ],
+      "deps": [
+        "t8"
+      ],
+      "covers": [
+        "h49"
+      ],
+      "instruction": "Update culture_agents/ to the 4.0 contract: submit takes the caller reference and stores the run's token for the submitting user so later verbs use it; explain catalog entries updated. Write docs/d3/upgrade-to-4.md with the coordinated upgrade steps for every core, CLI and fleet member, before the change merges. Update CLAUDE.md and the other four prompt files."
+    },
+    {
+      "id": "t10",
+      "summary": "Part one, culture-chat: the run bridge",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "a reply from any identity other than the run's owner is shown in the thread as not passed on, and the run's event log shows no answer from it",
+        "with the bridge stopped, the question still waits in culture-agents and 'agents runs answer' answers it",
+        "after the bridge is stopped and started again while a question is open, the thread holds the question once",
+        "a run whose output names another agent and gives it an instruction is posted to a room that agent is in, and that agent starts no turn",
+        "a run submitted without a conversation posts nowhere, and a run on another member is not served",
+        "with the off switch set, a correct reply from the owner is not passed on, the thread says so, and 'agents runs answer' still works",
+        "a message posted by the bridge can be found from the run's trace",
+        "with the bridge stopped, no participant's presence shows run state"
+      ],
+      "deps": [
+        "t4",
+        "t8"
+      ],
+      "covers": [
+        "c36",
+        "h8",
+        "h9",
+        "h37",
+        "c47",
+        "h32",
+        "c52",
+        "h36",
+        "c58",
+        "c62",
+        "h47",
+        "c12",
+        "h30",
+        "h39",
+        "c56",
+        "h41"
+      ],
+      "instruction": "A separate process in culture-chat, a client of the culture-agents control API over its Unix socket (validate against the published contract schemas) and of the chat server. It submits a run for a chat identity with the conversation as caller reference, keeps the run's token, posts the run's question and terminal state into that conversation once per run event, and passes a reply to 'runs answer' only when it comes from the identity recorded for the run. Posts are marked as run-originated and never count as a mention. It serves runs on its own host only. Each reply not passed on is counted and audited, and one setting stops it from passing any reply. It puts the run's trace context on what it posts. Run state shown in chat comes only from here."
+    },
+    {
+      "id": "t11",
+      "summary": "Part one, cultureagent and culture: a resident agent starts with the chat server down",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "on a host with the chat server stopped, 'culture agents start' exits 0, the agent process is still running after 5 minutes, and it is in its room within 2 minutes of the server starting",
+        "a permanent sign-in refusal still ends the daemon with exit status 78",
+        "the installed agent unit has no After= or Wants= on the server unit"
+      ],
+      "deps": [],
+      "covers": [
+        "c38",
+        "c53",
+        "h38"
+      ],
+      "instruction": "File the tracking issues with the communicate skill first (cultureagent, and culture issue 533). In cultureagent, the first connection attempt is retried with the existing backoff instead of ending the start (irc_transport.py connect, base_daemon.py start). In culture, remove the port check from 'culture agents start' and stop the agent unit from requiring or waiting for the server unit; take the new cultureagent pin. This is the one allowed change to an IRC client in D3 (c64). Each change is a pull request in its own repository with its own version bump."
+    },
+    {
+      "id": "t12",
+      "summary": "Part one, culture-agents: tests that chat cannot affect a run",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "with a run active and a chat server connected to the bridge on the same host, stopping the chat server leaves the run to reach its terminal state, and steer and cancel are accepted meanwhile",
+        "the test fails when the run's worker is made to depend on the chat connection, shown once by a deliberate fault and recorded",
+        "a test finds no chat address, chat client or chat mesh configuration in core/src, and no room, thread or presence type in contract/"
+      ],
+      "deps": [
+        "t10"
+      ],
+      "covers": [
+        "c9",
+        "h28",
+        "c10",
+        "h29",
+        "c15",
+        "h31"
+      ],
+      "instruction": "Extend tests/acceptance/ with a d3 directory. A mock-stage test starts a run with the stub harness, connects a chat server and the bridge on the same host, stops the chat server, and checks the run. Add the deliberate-fault check once and record it. Keep the existing rule that no core source names a chat address or the chat mesh's configuration, and add a check that the contract has no room, thread or presence type."
+    },
+    {
+      "id": "t13",
+      "summary": "Part one acceptance on three real machines, and its record",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "on 3 real machines linked A-B and B-C, 100 messages from A are each stored on C exactly once with the same id on all 3; with A restricted at B, 0 reach C; after a cut link with 50 more sent, C holds all 50 exactly once",
+        "the run includes a triangle layout and a SIGKILL of one node during the partition",
+        "with a run's question posted to a thread, the chat server is stopped 5 times; each time the run reaches a terminal state, steer and cancel are accepted, and 0 runs change state because chat stopped",
+        "the machines include x86_64 and aarch64, and the IRC stack on them is still running afterwards",
+        "the record names the harness used, and a run on another member or with a real harness is recorded as NOT VERIFIED",
+        "an agent that never connects to chat completes a run on one of the machines"
+      ],
+      "deps": [
+        "t5",
+        "t6",
+        "t7",
+        "t10",
+        "t11",
+        "t12"
+      ],
+      "covers": [
+        "c44",
+        "h18",
+        "h48",
+        "c45",
+        "h19",
+        "h22",
+        "c31",
+        "h3",
+        "h43",
+        "c1"
+      ],
+      "instruction": "Run on the owner's three machines with the owner present for the steps that need their hosts. Counts are read from each node's stored history, not from a client's display. Record the harness used for the question check; anything not run is NOT VERIFIED. Write docs/d3/part-one-acceptance.md. Name no host in tracked files other than the example node."
+    },
+    {
+      "id": "t14",
+      "summary": "Part one, culture-agents: what a caller may rely on after part one",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "docs/d3/part-one.md states each limit named in c30 and c32 with the scope finding that shows it, and every gap of part one",
+        "the five prompt files describe D3 part one as built, with the same wording for the gaps"
+      ],
+      "deps": [
+        "t13"
+      ],
+      "covers": [
+        "c30",
+        "h2",
+        "c32",
+        "h4"
+      ],
+      "instruction": "Write docs/d3/part-one.md in the style of docs/d2/part-one.md: what is built, what is not, and each gap. State the before and after with the scope findings as evidence. Update CLAUDE.md and the other four prompt files, and file the correction to culture's docs/workspace-map.md with the communicate skill. Docs only."
+    },
+    {
+      "id": "t15",
+      "summary": "Part two: the design record, for the owner's approval",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "each of the parked items v8, v9, v11 and v13 has a question with a recommended answer in the record",
+        "no part two code task starts before the record's status is 'approved' by the owner",
+        "the record has a question with a recommended answer for room, member, thread and presence queries"
+      ],
+      "deps": [
+        "t13"
+      ],
+      "covers": [],
+      "instruction": "Write docs/d3/part-two-design.md with one-line questions and a recommended answer each, as D2's part two design record did. It must settle: how a person signs in (parked v13); what compaction does to stored messages and who performs it (v8); which model embeds messages and how the producer reaches the gateway (v9); the UI's stack and where it is served from; whether a resident agent is present in culture-chat, in IRC or both (v11); and how a client lists rooms, members and threads and reads presence, which protocol version 1 has no frame for (deviation d2, item 4 of docs/d3/agentirc-behaviours.md). Status 'pending' until the owner approves. No code."
+    },
+    {
+      "id": "t16",
+      "summary": "Part two, culture-chat: the four access rules",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "each of the 4 rules has at least 1 passing test in culture-chat",
+        "each rule's test fails when the rule is removed, shown once per rule and recorded"
+      ],
+      "deps": [
+        "t15"
+      ],
+      "covers": [
+        "c8",
+        "h27"
+      ],
+      "instruction": "Guests reach only a sandbox backend with a command allow-list; channel access is denied unless granted per email and a revoked grant stops delivery on an open session; a personal agent uses its human's grants and receives direct messages and mentions only from that human; one registry feeds every surface and an agreement check fails when they differ. Read irc-lens's access.py, access_store.py and web/agent_sessions.py for the behaviour to match; do not copy its IRC handling."
+    },
+    {
+      "id": "t17",
+      "summary": "Part two, culture-chat: import of people's access data",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "after the import the numbers of grants, consents and agent credentials equal the numbers in the sources",
+        "a banned person, a deleted person, a revoked credential and an expired credential exist in the test's source data, and after the import none of the four can sign in or act"
+      ],
+      "deps": [
+        "t15",
+        "t6"
+      ],
+      "covers": [
+        "c39",
+        "h13",
+        "c60",
+        "h45"
+      ],
+      "instruction": "Extend the import to irc-lens's data: grants, consents with the version of the terms agreed to, agent credentials with expiry and revoked flag, bans, deletions, reserved nicknames and what an approved person needs to sign in. Re-runnable, as the agent import is."
+    },
+    {
+      "id": "t18",
+      "summary": "Part two, culture-chat: the UI for rooms, runs and phones",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "the run card shows the question and passes the owner's choice to the run once",
+        "with the bridge stopped, the UI shows no run state for any participant",
+        "the layout works at 390 px width with no horizontal scroll"
+      ],
+      "deps": [
+        "t15",
+        "t16",
+        "t10"
+      ],
+      "covers": [
+        "c40"
+      ],
+      "instruction": "Build to the design the owner approved on 2026-11-30 (claude.ai artifact QdSrKoe9JbxeFasHRhJngU, pages Design): rooms and who is here, a run shown as a card in the conversation and answerable there by its owner, the mesh peers, and the phone layout. Run state comes only from the bridge."
+    },
+    {
+      "id": "t19",
+      "summary": "Part two: the conversation view on embeddings-tumbler, and the process that embeds messages",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "neither message text nor vectors leave the node for the drawing, and the page says which model and how many messages it shows",
+        "a new message appears as a new point without the view restarting",
+        "with the gateway reporting hold, no embedding request is sent and messages are still delivered"
+      ],
+      "deps": [
+        "t15",
+        "t18"
+      ],
+      "covers": [
+        "h14",
+        "c55",
+        "h40"
+      ],
+      "instruction": "A separate process on the node embeds each message with one named model and sends vectors to the page; the server makes no model call. The view mounts embeddings-tumbler in Tumble mode with only the animation shown, starts with a full set and appends as messages arrive, for typed chat and voice. The producer sends at most one request at a time and none while the gateway's admission signal says hold."
+    },
+    {
+      "id": "t20",
+      "summary": "Part two: compaction that the chat shows",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "after a compaction a person can tell that it happened, when, and can open what replaced the original stretch",
+        "the load shown falls after a compaction",
+        "with the gateway reporting hold, no compaction request is sent"
+      ],
+      "deps": [
+        "t15",
+        "t18"
+      ],
+      "covers": [
+        "c41",
+        "h15"
+      ],
+      "instruction": "Implement compaction as the design record settles it. No fixed window. The chat shows the load of a growing context, a marker where a compaction happened with the time, and a way to open what the stretch was compressed to. The process that compacts respects the gateway's admission signal."
+    },
+    {
+      "id": "t21",
+      "summary": "Part two acceptance and the owner's approval of the built UI",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "each of the 4 access rules has at least 1 passing test and the import reports equal counts, on a real node",
+        "the owner's approval of the running UI on a real node is recorded with the date"
+      ],
+      "deps": [
+        "t16",
+        "t17",
+        "t18",
+        "t19",
+        "t20"
+      ],
+      "covers": [
+        "c46",
+        "h20",
+        "h21"
+      ],
+      "instruction": "Run the access rule tests and the import counts on a real node, then walk the owner through the running UI against the design. Record the approval with its date in docs/d3/part-two-acceptance.md."
+    }
+  ],
+  "risks": [
+    {
+      "id": "r1",
+      "text": "Whether the server can be written on Python's standard library alone or needs a dependency for storage, transport or keys. The protocol task names any dependency and the owner approves it before server work starts.",
+      "kind": "unknown_nonblocking",
+      "task_id": "t1",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r2",
+      "text": "The bridge is planned inside the culture-chat repository because it needs both clients, and the culture-agents core must hold no chat code. The owner has not been asked where it lives.",
+      "kind": "unknown_nonblocking",
+      "task_id": "t10",
+      "resolved": true,
+      "resolution": "Owner, 2026-11-30: approved; the bridge lives in the culture-chat repository."
+    },
+    {
+      "id": "r3",
+      "text": "Most tasks change sibling repositories (culture-chat, cultureagent, culture). This repository's rule is that cross-repo work goes through tracked issues; D2 decided sibling changes are filed as issues and implemented as part of the project. The same is assumed here.",
+      "kind": "unknown_nonblocking",
+      "task_id": null,
+      "resolved": true,
+      "resolution": "Owner, 2026-11-30: approved; sibling changes are filed as tracking issues and implemented as part of this project, as in D2."
+    },
+    {
+      "id": "r4",
+      "text": "A run's question is shown end to end with the stub harness only; the Claude Code and OpenCode drivers cannot ask. Part one's acceptance therefore proves the bridge, not a real harness asking through chat.",
+      "kind": "unknown_nonblocking",
+      "task_id": "t13",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r5",
+      "text": "API 4.0 breaks the two dogfood cores used to dispatch this very work; they must be upgraded together with the CLI wrappers, or dispatch stops mid-plan.",
+      "kind": "unknown_nonblocking",
+      "task_id": "t8",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r6",
+      "text": "culture-chat pull request 2 (agent files and the 400-line cap) must merge before work starts there.",
+      "kind": "follow_up",
+      "task_id": "t1",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r7",
+      "text": "Tasks t16 to t20 are coarse on purpose: part two's design record (t15) may split or change them, which would be recorded as a deviation.",
+      "kind": "unknown_nonblocking",
+      "task_id": "t15",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r8",
+      "text": "Wave 3 has four tasks in culture-chat (t5, t6, t7, t10). Three of them add CLI verbs, so they can collide on the verb registry and the explain catalog. t4 must leave one registration file per verb group so each later task adds its own file; if it cannot, t6, t7 and t10 are built one after another.",
+      "kind": "unknown_nonblocking",
+      "task_id": null,
+      "resolved": false,
+      "resolution": ""
+    }
+  ],
+  "obligations": []
+}
