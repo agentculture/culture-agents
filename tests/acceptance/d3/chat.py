@@ -89,6 +89,8 @@ class Chat:
     def start(self) -> None:
         for agent in (ALICE, BRIDGE):
             self.secrets[agent] = self.run(None, "accounts", "add", agent)["secret"]
+        # The node refuses run output from any account not marked as a bridge identity.
+        self.run(None, "accounts", "bridge", BRIDGE, "--on")
         self.node = subprocess.Popen(  # nosec B603
             [self.exe, "server", "run", "--node", "thor", "--json"],
             env=self.env(),
