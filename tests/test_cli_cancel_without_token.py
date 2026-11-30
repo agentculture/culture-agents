@@ -48,7 +48,8 @@ def test_the_flag_never_sends_a_stored_token_with_it(owner, capsys) -> None:
     assert _tokens.load(RUN_ID) == TOKEN  # this user submitted the run
     assert run(capsys, "runs", "cancel", RUN_ID, "--without-token").rc == 0
     body = _sent(owner)
-    assert "run_token" not in body and body["without_token"] is True
+    assert "run_token" not in body
+    assert body["without_token"] is True
     assert TOKEN not in str(owner.requests)
 
 
@@ -100,7 +101,8 @@ def test_a_remote_run_refused_names_the_members_own_socket(core, capsys) -> None
     r = run(capsys, "runs", "cancel", RUN_ID, "--without-token")
     assert r.rc == 1
     assert _sent(core, f"/v1/fleet/runs/{RUN_ID}/cancel")["without_token"] is True
-    assert "operator of thor" in r.err and "own" in r.err
+    assert "operator of thor" in r.err
+    assert "own" in r.err
 
 
 def test_logs_show_a_cancel_made_without_the_token() -> None:

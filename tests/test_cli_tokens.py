@@ -183,7 +183,8 @@ def test_an_unstorable_token_fails_the_submit_unless_the_caller_holds_it(
         held = run(capsys, *SUBMIT, "--print-token", "--json")
         assert held.rc == 0
         assert held.json()["run_token"] == TOKEN
-        assert "warning:" in held.err and TOKEN not in held.err
+        assert "warning:" in held.err
+        assert TOKEN not in held.err
     finally:
         state_home.parent.chmod(0o700)
 

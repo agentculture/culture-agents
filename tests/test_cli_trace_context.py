@@ -87,5 +87,6 @@ def test_a_remote_run_shows_the_executing_members_trace_context(core, capsys) ->
     ],
 )
 def test_the_contract_refuses_a_traceparent_that_is_not_w3c_version_00(value: str) -> None:
+    run = _run_with(value)
     with pytest.raises(AssertionError):
-        assert_valid("run.json", _run_with(value))
+        assert_valid("run.json", run)

@@ -70,7 +70,8 @@ def test_stopping_the_chat_server_leaves_the_runs_to_finish_and_control_accepted
     assert workers <= set(core.worker_pids()), "both workers are still alive"
     for run_id in (held, asking):
         shown = core.show(run_id)
-        assert shown["state"] == "running" and not shown["terminal"]
+        assert shown["state"] == "running"
+        assert not shown["terminal"]
 
     steer = core.ok("runs", "steer", held, "still there without chat?")
     assert steer["action"]["outcome"] == "accepted"
