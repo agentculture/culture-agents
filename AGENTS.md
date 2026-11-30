@@ -131,7 +131,7 @@ uv run python scripts/harness-smoke.py --stage config --require config
 The core and the CLI share the socket path: `$CULTURE_AGENTS_SOCKET`, else
 `$XDG_RUNTIME_DIR/culture-agents/core.sock`, else
 `${XDG_STATE_HOME:-$HOME/.local/state}/culture-agents/core.sock` (never under `/tmp`).
-The control API is version 4.0 (`contract/api.json`): it holds the D2 part one shapes plus the fleet member list, remote runs, the unreadable runs list and a remote run's logs, result and bundle, and (4.0) the caller reference and the run token, and
+The control API is version 4.0 (`contract/api.json`): it holds the D2 part one shapes plus the fleet member list, remote runs, the unreadable runs list and a remote run's logs, result and bundle, and (4.0) the caller reference, the run token and the run's trace context, and
 `contract/README.md` marks the behaviour that is not built yet as (planned).
 
 API 4.0 is a MAJOR bump with no compatibility layer: a 3.x CLI, core or fleet member and a 4.0
@@ -151,8 +151,11 @@ stores it for the submitting user (a 0600 file in a 0700 directory under
 verbs, removes it when it learns the run is terminal, and never prints, logs or puts it in an
 error message; only `agents runs submit --print-token` prints it. Never write a real token into
 a test, a fixture, a log, a doc or a commit. `--caller-ref` sets the optional caller reference,
-which is untrusted data the core stores and never acts on. Only API 4.0, the caller reference
-and the run token exist; nothing of the chat split (D3) is built.
+which is untrusted data the core stores and never acts on. Every run the core serves, local or
+remote, carries `trace.traceparent`, its W3C trace context: the trace and root span the run's core
+exports, sampled (`01`) only when that core exports traces; read it, never derive it (deviation d3).
+Only API 4.0, the caller reference, the run token and the run's trace context exist; nothing of
+the chat split (D3) is built.
 
 ## How the code is laid out
 

@@ -1,8 +1,8 @@
 # Upgrading to control API 4.0
 
 Control API 4.0 is a MAJOR bump with no compatibility layer. It adds a per-run token that
-`steer`, `cancel` and `answer` must carry, and an optional caller reference on a submit (see
-`contract/README.md`, "Changes in 4.0"). This is the procedure for moving a core, the `agents`
+`steer`, `cancel` and `answer` must carry, an optional caller reference on a submit, and the
+run's trace context on every run the core serves (see `contract/README.md`, "Changes in 4.0"). This is the procedure for moving a core, the `agents`
 CLI and every fleet member from 3.x to 4.0. Rolling back after a 4.0 core has written run records
 is not planned and not tested.
 
@@ -59,6 +59,13 @@ is not planned and not tested.
 7. **Scripts that parse `--json`.** The submit output is unchanged unless `--print-token` is
    given, which adds `run_token`. A caller reference is passed with `--caller-ref <scheme>
    <name>=<value> ...`; without it nothing changes.
+   Every run now carries `trace`, an object holding `traceparent`, the run's W3C trace context
+   (`00-<trace id>-<root span id>-<flags>`, flags `01` when the run's core exports traces, else
+   `00`), in `runs show --json`, `runs list --json` and the submit output, local and remote; text
+   mode shows a `trace id:` line. A script that marks its own records with a run's trace reads
+   this value and never derives it from the run id. A tool that validates the core's answers
+   against a copy of the 4.0 schemas taken before this field existed refuses them (the run is a
+   closed object): update its copy.
 8. **A lost token: cancel without it, on the run's own core.** The owner of a core's control
    socket (whoever can open it, by file permission) may cancel, and only cancel, a run of that
    core without its token: `agents runs cancel <run_id> --without-token` (owner-approved

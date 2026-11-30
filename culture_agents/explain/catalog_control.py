@@ -182,6 +182,13 @@ _SHOW = f"""\
 Shows one run: state, owner, timestamps, newest event cursor, whether live
 control is available (false after a core restart), and the task.
 
+The run carries `trace.traceparent` (API 4.0), its W3C trace context: the trace
+id every span the run's core exports for it carries, and the run's root span.
+Text mode shows `trace id: <id> (exported)`, or `(not exported)` when that core
+does not export traces (flags `00`; the ids are the ones it uses once it does).
+On a run on another member the value is that member's. Read it from here;
+never derive it from the run id.
+
 ## Usage
 
     agents runs show thor-culture-agents.run.01JDQ5V7M2K8X9Y0Z1A2B3C4D5 --json
