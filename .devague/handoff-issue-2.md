@@ -23,13 +23,15 @@ This is working state, not a design document. The authoritative records are:
   too. All three list each other at API 4.0.
 - Checked and written into `docs/d3/part-one-acceptance.md` ("Runs on B and
   C"): runs on B and C, remote runs A to B, A to C, C to B, B to A, token
-  refusals across hosts, result fetch. Not committed yet: branch
-  `runs/d3-acceptance-fleet` holds the edit; it needs a version bump and the
-  owner's go for a pull request.
+  refusals across hosts, result fetch. In pull request 25 (0.18.3) with `t14`
+  (`docs/d3/part-one.md`, the five prompt files).
 - **Found:** a question asked by a run on another member cannot be answered by
   anyone (no remote answer route; the executing operator has no token; the
-  remote view has no `pending_questions`). Open for the owner; a candidate for
-  the part two design record (`t15`) or a fix of its own.
+  remote view has no `pending_questions`). The owner decided: fix now, as a
+  pull request of its own (deviation `d7`; its text says "builds", meaning the
+  separate change on branch `runs/remote-answer`, control API 4.1, not built
+  in pull request 25). culture-chat's bridge accepts only API 4.0 exactly, so
+  it needs the 4.1 schemas before any installed core moves to 4.1.
 - No run bridge on B or C (not asked). Real harness on aarch64 still NOT
   VERIFIED; both remote kernels now list `landlock` among their security
   modules, which the D2 record said B lacked (not tested further).
