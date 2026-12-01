@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
-from tests.cli_support import run
+from culture_agents.cli import _tokens
+from tests.cli_support import assert_valid, run
 from tests.fake_core import RUN_ID, fixture
 
 CALLER_NODE = "xxxxxxxx"
@@ -38,3 +41,35 @@ def test_a_reachable_run_shows_the_members_answer_as_before(remote, capsys) -> N
     assert shown.rc == 0, shown.err
     assert "state: queued" in shown.out
     assert run(capsys, "runs", "show", RUN_ID, "--json").json() == fixture("remote", "root.queued")
+
+
+OTHER = "T" * 43
+
+
+def _token_stored() -> bool:
+    return os.path.exists(os.path.join(_tokens.token_dir(), RUN_ID))
+
+
+def test_a_finished_remote_run_shown_reachable_removes_its_token(remote, capsys) -> None:
+    view = fixture("reachability", "root.reachable")
+    view["run"] = fixture("remote", "root.cancelled-no-deadline")
+    assert_valid("reachability.json", view)
+    remote.respond("GET /v1/fleet/runs/{id}/view", 200, view)
+    _tokens.save(RUN_ID, OTHER)
+    assert run(capsys, "runs", "show", RUN_ID).rc == 0
+    assert not _token_stored()
+
+
+def test_a_live_remote_run_shown_reachable_keeps_its_token(remote, capsys) -> None:
+    _tokens.save(RUN_ID, OTHER)
+    assert run(capsys, "runs", "show", RUN_ID).rc == 0
+    assert _token_stored()
+
+
+def test_an_unreachable_remote_run_keeps_its_token(remote, capsys) -> None:
+    remote.respond(
+        "GET /v1/fleet/runs/{id}/view", 200, fixture("reachability", "root.unreachable-no-answer")
+    )
+    _tokens.save(RUN_ID, OTHER)
+    assert run(capsys, "runs", "show", RUN_ID).rc == 0
+    assert _token_stored()

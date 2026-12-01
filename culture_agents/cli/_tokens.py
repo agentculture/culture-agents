@@ -36,7 +36,7 @@ def _path(run_id: str) -> str | None:
 
 
 def save(run_id: str, token: str) -> None:
-    """Store the token of a run, replacing an earlier one (a replayed submit rotates it)."""
+    """Store the token of a run (a new run's submit response; a replayed one carries none)."""
     path = _path(run_id)
     if path is None or not _TOKEN.fullmatch(token):
         raise _unstorable()

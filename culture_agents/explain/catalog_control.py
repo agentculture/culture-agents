@@ -110,15 +110,18 @@ the CLI never prints it, in text or in `--json`, and never writes it to a
 log or an error message. A caller that has to hold the token itself (another
 process, another machine) passes `--print-token`, which adds it to the output
 (`run token:` in text, `run_token` in `--json`); treat that output as secret.
-A repeat of a submit with the same key returns a new token, which replaces the
-stored one. The CLI removes a run's token once it learns the run is terminal
-(from `runs show`, `list`, `result` or the end of `attach`); a failed removal
-never fails a command.
+A repeat of a submit with the same key and request (a replay) returns the run
+but never a token: the token stored from the first submit stays, and
+`--print-token` says on stderr that no token came. If the first response was
+lost, no token is stored; the owner of the core's socket can still stop the
+run with `agents runs cancel <run_id> --without-token`. The CLI removes a
+run's token once it learns the run is terminal (from `runs show`, `list`,
+`result` or the end of `attach`); a failed removal never fails a command.
 
 `--caller-ref <scheme> <name>=<value> [<name>=<value> ...]` attaches your own
 reference to the run (for example the room and thread a chat bridge started it
 from): a lowercase scheme and 1 to 8 named values (names `[a-z][a-z0-9_]*`,
-each value 1 to 256 characters, no control character). The CLI checks it against
+each value 1 to 256 characters, no control character, C1 included). The CLI checks it against
 the contract before sending. The core stores it and returns it on the run and
 on every event; it never acts on it, and it is data, not a command.
 

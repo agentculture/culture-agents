@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from culture_agents.cli import _tokens
+from culture_agents.cli._errors import EXIT_USER_ERROR, CliError
 from tests.cli_support import assert_valid, run
 from tests.conftest import TOKEN
 from tests.fake_core import RUN_ID, fixture
@@ -35,8 +36,14 @@ def test_the_store_is_private_to_the_user_and_under_the_state_home(state_home: P
     assert _tokens.token_dir() == str(directory)
     assert stat.S_IMODE(directory.stat().st_mode) == 0o700
     assert stat.S_IMODE((directory / RUN_ID).stat().st_mode) == 0o600
-    assert not str(directory).startswith("/tmp/") or "pytest" in str(directory)
+    assert (directory / RUN_ID).read_text(encoding="ascii") == OTHER
     assert _tokens.load(RUN_ID) == OTHER
+
+
+def test_a_relative_state_home_is_ignored_for_the_home_state_dir(monkeypatch) -> None:
+    monkeypatch.setenv("XDG_STATE_HOME", "tmp/state")
+    monkeypatch.setenv("HOME", "/srv/user-home")
+    assert _tokens.token_dir() == "/srv/user-home/.local/state/culture-agents/tokens"
 
 
 def test_the_store_defaults_to_the_state_dir_never_tmp(monkeypatch) -> None:
@@ -53,24 +60,37 @@ def test_saving_again_replaces_the_token(state_home: Path) -> None:
 
 
 @pytest.mark.parametrize("bad", ["../x", "a/b", "", "thor-x.run.short", "x" * 400])
-def test_an_id_that_is_not_a_run_id_never_becomes_a_path(bad: str) -> None:
-    with pytest.raises(Exception):
+def test_an_id_that_is_not_a_run_id_never_becomes_a_path(bad: str, state_home: Path) -> None:
+    with pytest.raises(CliError) as loaded:
         _tokens.load(bad)
-    with pytest.raises(Exception):
+    assert loaded.value.code == EXIT_USER_ERROR
+    assert "no token is stored" in loaded.value.message
+    with pytest.raises(CliError) as saved:
         _tokens.save(bad, OTHER)
-    _tokens.forget(bad)  # never raises
+    assert saved.value.code == EXIT_USER_ERROR
+    assert "could not be stored" in saved.value.message
+    _tokens.forget(bad)
+    assert not state_home.exists() or list(state_home.rglob("*")) == [], "nothing was written"
 
 
-def test_forget_never_fails_a_command(state_home: Path) -> None:
-    _tokens.forget(RUN_ID)  # nothing stored
+def test_forget_swallows_a_failed_removal_and_leaves_the_file(state_home: Path) -> None:
+    _tokens.forget(RUN_ID)  # nothing stored: no error
     _tokens.save(RUN_ID, OTHER)
     directory = state_home / "culture-agents" / "tokens"
     directory.chmod(0o500)  # the file cannot be removed
     try:
+        if os.access(directory, os.W_OK):  # running as root: cannot test this
+            pytest.skip("directory permissions are not enforced")
         _tokens.forget(RUN_ID)
         _tokens.forget_if_terminal({"id": RUN_ID, "terminal": True})
+        assert (directory / RUN_ID).exists(), "the removal failed, quietly"
     finally:
         directory.chmod(0o700)
+    _tokens.forget_if_terminal({"id": RUN_ID, "terminal": False})
+    _tokens.forget_if_terminal("not a run")
+    assert _tokens.load(RUN_ID) == OTHER, "a run that is not terminal keeps its token"
+    _tokens.forget_if_terminal({"id": RUN_ID, "terminal": True})
+    assert not (directory / RUN_ID).exists()
 
 
 # --- the verbs use the stored token ----------------------------------------------------
@@ -112,12 +132,44 @@ def test_without_a_stored_token_the_verb_is_a_user_error_and_never_calls_the_cor
     assert core.requests == [], "nothing was sent, not even the version check"
 
 
-def test_a_replayed_submit_replaces_the_stored_token(core, capsys) -> None:
+@pytest.mark.parametrize("flags", [[], ["--json"]])
+def test_a_replayed_submit_carries_no_token_and_keeps_the_stored_one(core, capsys, flags) -> None:
     _tokens.save(RUN_ID, OTHER)
-    replay = fixture("control-action", "submit_response.replayed")
-    core.respond("POST /v1/runs", 200, replay)
-    assert run(capsys, *SUBMIT, "--idempotency-key", "k").rc == 0
-    assert _tokens.load(RUN_ID) == replay["run_token"]
+    core.respond("POST /v1/runs", 201, fixture("control-action", "submit_response.replayed"))
+    r = run(capsys, *SUBMIT, "--idempotency-key", "k", *flags)
+    assert r.rc == 0, r.err
+    assert _tokens.load(RUN_ID) == OTHER
+    assert OTHER not in r.out + r.err
+
+
+def test_a_replayed_remote_submit_keeps_the_stored_token(core, capsys) -> None:
+    _tokens.save(RUN_ID, OTHER)
+    core.respond("POST /v1/fleet/runs", 201, fixture("remote", "submit_response.replayed"))
+    r = run(capsys, *ALIAS_SUBMIT, "--idempotency-key", "k")
+    assert r.rc == 0, r.err
+    assert _tokens.load(RUN_ID) == OTHER
+
+
+def test_a_replay_with_print_token_says_plainly_that_no_token_came(core, capsys) -> None:
+    _tokens.save(RUN_ID, OTHER)
+    core.respond("POST /v1/runs", 201, fixture("control-action", "submit_response.replayed"))
+    text = run(capsys, *SUBMIT, "--idempotency-key", "k", "--print-token")
+    assert text.rc == 0, text.err
+    assert "run token:" not in text.out
+    assert "a replayed submit carries no run token" in text.err
+    j = run(capsys, *SUBMIT, "--idempotency-key", "k", "--print-token", "--json")
+    assert j.rc == 0, j.err
+    assert "run_token" not in j.json()
+    assert "a replayed submit carries no run token" in j.err
+    assert OTHER not in text.out + text.err + j.out + j.err
+
+
+def test_a_replay_with_no_stored_token_says_how_to_stop_the_run(core, capsys, no_token) -> None:
+    core.respond("POST /v1/runs", 201, fixture("control-action", "submit_response.replayed"))
+    r = run(capsys, *SUBMIT, "--idempotency-key", "k")
+    assert r.rc == 0, r.err
+    assert f"no token is stored for {RUN_ID}" in r.err
+    assert f"agents runs cancel {RUN_ID} --without-token" in r.err
 
 
 def test_a_remote_submit_stores_the_members_token(core, capsys) -> None:
@@ -180,6 +232,16 @@ def test_an_unstorable_token_fails_the_submit_unless_the_caller_holds_it(
         assert bad.rc == 1
         assert "could not be stored" in bad.err
         assert TOKEN not in bad.out + bad.err
+        key = core.seen("POST", "/v1/runs")[0]["body"]["idempotency_key"]
+        assert key.startswith("cli-")
+        assert RUN_ID in bad.err
+        assert key in bad.err, "the generated key, so the caller can find the run again"
+        assert "the run exists" in bad.err
+        assert f"agents runs cancel {RUN_ID} --without-token" in bad.err
+        given = run(capsys, *SUBMIT, "--idempotency-key", "mine-1")
+        assert given.rc == 1
+        assert RUN_ID in given.err
+        assert "--without-token" in given.err
         held = run(capsys, *SUBMIT, "--print-token", "--json")
         assert held.rc == 0
         assert held.json()["run_token"] == TOKEN
@@ -276,6 +338,7 @@ def test_no_caller_reference_means_none_is_sent(core, capsys) -> None:
         ["s", "a="],  # empty value
         ["s", *[f"n{i}=v" for i in range(9)]],  # more than 8
         ["s", "a=bad\x07"],  # control character
+        ["s", "a=bad\x85"],  # C1 control character
     ],
 )
 def test_a_bad_caller_reference_is_a_user_error_before_anything_is_sent(

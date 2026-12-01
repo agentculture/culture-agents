@@ -15,10 +15,11 @@ in unless ``--base`` or ``--no-base`` says otherwise. ``show``, ``attach``,
 that a run id's node names; ``result`` also brings the run's branch into the
 caller's checkout from a git bundle (``_fetch``).
 
-API 4.0: the core returns a run's token once, at submit. The CLI stores it for the submitting
-user (``_tokens``: a 0600 file in a 0700 directory) and ``steer``, ``cancel`` and ``answer``
-send it; it is a secret and is printed only when ``submit --print-token`` asks. One exception
-(deviation d1): ``cancel --without-token`` sends no token, for the core's socket owner.
+API 4.0: the core returns a run's token once, at submit, and never on a replayed submit. The
+CLI stores it for the submitting user (``_tokens``: a 0600 file in a 0700 directory) and
+``steer``, ``cancel`` and ``answer`` send it; it is a secret and is printed only when
+``submit --print-token`` asks. One exception (deviation d1): ``cancel --without-token``
+sends no token, for the core's socket owner.
 
 Task text and steer messages are data sent verbatim, never interpreted.
 """
@@ -44,6 +45,8 @@ from culture_agents.cli._commands._runs_flags import (  # noqa: F401 - the regis
     RESULT_FLAGS,
     SUBMIT_FLAGS,
 )
+from culture_agents.cli._commands._runs_tokens import kept as _kept
+from culture_agents.cli._commands._runs_tokens import with_token as _with_token
 from culture_agents.cli._errors import EXIT_ENV_ERROR, EXIT_USER_ERROR, CliError, CoreError
 from culture_agents.cli._remote import check_submit, remote_base, usage
 from culture_agents.cli._render import Rendered
@@ -73,38 +76,12 @@ def _drop_none(body: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in body.items() if v is not None}
 
 
-def _kept(sent: dict[str, Any], print_token: bool) -> dict[str, Any]:
-    """Store the run's token for this user; return the response without it unless asked.
-
-    The token is a secret (API 4.0): it never reaches the output, in text or in ``--json``,
-    unless ``--print-token`` asks. A replayed submit carries a new token, which replaces the
-    stored one.
-    """
-    shown = {k: v for k, v in sent.items() if k != "run_token"}
-    try:
-        _tokens.save(sent["run"]["id"], sent["run_token"])
-    except CliError as exc:
-        if not print_token:
-            raise
-        sys.stderr.write(f"warning: {exc.message}\n")  # the caller holds the token itself
-    return {**shown, "run_token": sent["run_token"]} if print_token else shown
-
-
-def _with_token(done: Rendered, sent: dict[str, Any], print_token: bool) -> Rendered:
-    if not print_token:
-        return done
-    return Rendered(
-        dict(done, run_token=sent["run_token"]),
-        f"{done}\nrun token: {sent['run_token']} (a secret; keep it safe)",
-    )
-
-
 def _submit_remote(
     client: CoreClient, body: dict[str, Any], key: str, generated: bool, print_token: bool
 ) -> Rendered:
     """``POST /v1/fleet/runs``: this core sends the submit to the member the agent id names."""
     sent = client.post_keyed("/v1/fleet/runs", "remote_submit_response", _drop_none(body))
-    shown = _kept(sent, print_token)
+    shown = _kept(sent, print_token, key, generated)
     done = _render.submitted(shown)
     text = f"{done}\nbase commit: {_text.visible(sent['run']['base_commit'])}"
     return _keyed(_with_token(Rendered(dict(done), text), sent, print_token), key, generated)
@@ -173,7 +150,7 @@ def runs_submit(
         "parent_run_id": parent_run_id,
     }
     sent = client.post_keyed("/v1/runs", "submit_response", _drop_none({**common, **local}))
-    shown = _kept(sent, print_token)
+    shown = _kept(sent, print_token, key, generated)
     return _keyed(_with_token(_render.submitted(shown), sent, print_token), key, generated)
 
 
@@ -199,7 +176,8 @@ def runs_show(run_id: str) -> Rendered:
     client = CoreClient()
     if client.is_remote(run_id):
         view = client.get(client.run_view_route(run_id), "run_view")
-        _tokens.forget_if_terminal(view)  # an unreachable view has no `terminal`: kept
+        if view["view"] == "reachable":  # an unreachable view says nothing of the run: kept
+            _tokens.forget_if_terminal(view["run"])
         return _render.run_view(view)
     run = client.get(*client.run_route(run_id))
     _tokens.forget_if_terminal(run)
