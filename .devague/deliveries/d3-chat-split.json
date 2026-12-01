@@ -2,7 +2,7 @@
   "plan_slug": "d3-chat-split",
   "schema_version": 2,
   "created": "2026-11-30T21:27:41Z",
-  "updated": "2026-12-01T05:26:02Z",
+  "updated": "2026-12-01T15:39:13Z",
   "deviations": [
     {
       "id": "d1",
@@ -87,6 +87,19 @@
       "status": "approved",
       "classification": "needs-follow-up",
       "seq": 6
+    },
+    {
+      "id": "d7",
+      "what": "Part one also builds a remote answer: control API 4.1 adds a route by which the member that submitted a run on another member answers its question with the run's token, and the remote view carries pending_questions. Found on three real machines on 2026-12-01: under 4.0 nobody could answer a remote run's question (no route on the caller; no token on the executing member). The owner chose to fix it now as a pull request of its own.",
+      "task_ref": "t14",
+      "reason": "the owner's decision on 2026-12-01 ('fix now') after the acceptance runs between three cores showed the gap",
+      "affects": [
+        "t15"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 7
     }
   ],
   "evidence": [],
