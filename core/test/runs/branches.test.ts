@@ -132,7 +132,7 @@ test("the core routes list and remove, and refuse a repository the allow-list do
     assert.equal((bad.json as { error: { code: string } }).error.code, "invalid");
   } finally {
     await daemon.stop();
-    env.cleanup();
+    await env.cleanup();
   }
 });
 

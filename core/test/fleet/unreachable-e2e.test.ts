@@ -57,7 +57,7 @@ test("two real cores: a halted host's run reads unreachable on every read, nothi
       // gone
     }
   });
-  killWorkers(thor); // the worker is gone while the core cannot notice
+  await killWorkers(thor); // the worker is gone while the core cannot notice
   const callerBefore = tree(caller.root);
   const thorBefore = tree(thor.stateDir);
   const started = Date.now();

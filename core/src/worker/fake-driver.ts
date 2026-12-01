@@ -19,6 +19,8 @@ export type FakeStep =
   | { op: "throw"; message: string }
   /** Wait until cancelled, or forever when cancel is ignored. */
   | { op: "hang" }
+  /** Wait until a steer with this message is delivered (or a cancel): a test moves the run on when it is ready, not after a fixed time. */
+  | { op: "await-steer"; message: string }
   /** Ask the operator and wait for the answer (or a cancel); the answer is echoed as `run.output`. */
   | { op: "ask"; question: AskedQuestion; /** false: raise it and go on, without waiting. */ wait?: boolean }
   /** The harness drops the question with this ref without an answer (a `withdraw` event). */
@@ -69,6 +71,8 @@ export class FakeDriver implements Driver {
   private stopped = false;
   private cancelled = false;
   private waiting: { ref: string; resolve: () => void } | null = null;
+  private readonly steered = new Set<string>();
+  private steerWaiter: { message: string; resolve: () => void } | null = null;
   answer?: (ref: string, reply: AnswerReply) => Promise<void>;
 
   constructor(private readonly options: FakeDriverOptions) {
@@ -122,6 +126,15 @@ export class FakeDriver implements Driver {
     });
   }
 
+  /** Resolve once a steer with `message` has been delivered (at once if it already was); reject on abort. */
+  private awaitSteer(message: string, signal: AbortSignal): Promise<void> {
+    if (this.steered.has(message)) return Promise.resolve();
+    return new Promise<void>((resolve, reject) => {
+      this.steerWaiter = { message, resolve };
+      signal.addEventListener("abort", () => reject(new Error("aborted")));
+    });
+  }
+
   private async play(): Promise<void> {
     const { signal } = this.abort;
     try {
@@ -136,6 +149,9 @@ export class FakeDriver implements Driver {
             break;
           case "ask":
             await this.ask(step, signal);
+            break;
+          case "await-steer":
+            await this.awaitSteer(step.message, signal);
             break;
           case "withdraw":
             this.waiting = null;
@@ -179,6 +195,12 @@ export class FakeDriver implements Driver {
     if (this.options.steerDelayMs) await delay(this.options.steerDelayMs);
     if (this.options.steerError !== undefined) throw new Error(this.options.steerError);
     if (this.options.echoSteer ?? true) this.emit({ type: "output", data: { channel: "diagnostic", text: `steer: ${message}` } });
+    this.steered.add(message);
+    if (this.steerWaiter?.message === message) {
+      const { resolve } = this.steerWaiter;
+      this.steerWaiter = null;
+      resolve();
+    }
   }
 
   retained(): { sandbox: string; until: string } | null {

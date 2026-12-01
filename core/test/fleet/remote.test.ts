@@ -211,7 +211,7 @@ test("a member that does not answer is unavailable within the call timeout; an u
     assert.equal(errorOf(reply.json).capability, "placement");
   } finally {
     await off.stop();
-    env.cleanup();
+    await env.cleanup();
   }
 });
 

@@ -1,13 +1,14 @@
 /**
  * Support for run-service tests: a private temp tree, the real daemon (child.js) over a real Unix
  * socket, the real store and real worker processes running the fake driver. Every response is
- * validated against the contract. Cleanup kills every daemon and worker and removes the tree.
+ * validated against the contract. Cleanup stops every daemon and worker, waits until each has
+ * exited, and only then removes the tree (`../support/teardown.ts`).
  */
 import { execFileSync } from "node:child_process";
 import { hostEnv } from "../../src/sandbox/host-command.js";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -15,14 +16,11 @@ import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { apiVersion, validate, type ErrorBody, type Run, type RunEvent, type SchemaName } from "../../src/contract/index.js";
-import { runDir } from "../../src/store/files.js";
-import { checkLiveness } from "../../src/store/liveness.js";
-import { listRunIds } from "../../src/store/run-store.js";
 import { pollUntil } from "../../src/util/sequence.js";
 import type { FakeStep } from "../../src/worker/fake-driver.js";
 import { rememberToken, withToken } from "../daemon/run-tokens.js";
 import { GIT } from "../harness/helpers.js";
-import { letExitForCoverage } from "../worker/helpers.js";
+import { killStoreWorkers, stopChild, teardown } from "../support/teardown.js";
 
 export const AGENT = "thor-culture-agents";
 export const CALLER = { kind: "operator", id: "thor-operator" } as const;
@@ -40,9 +38,10 @@ export interface FakeHarness {
 
 export const HANG: FakeHarness = { id: "fake", steps: [{ op: "started" }, { op: "output", data: { channel: "text", text: "Working" } }, { op: "hang" }] };
 export const NO_STEER: FakeHarness = { ...HANG, id: "fake-nosteer", steer: false };
-export const TIMED: FakeHarness = {
-  id: "fake-timed",
-  steps: [{ op: "started" }, { op: "sleep", ms: 2500 }, { op: "output", data: { channel: "text", text: "done" } }, { op: "completed" }],
+/** Runs until it is steered with `finish`, then completes with the text `done`: it ends when the test says, never on a timer. */
+export const FINISH_ON_STEER: FakeHarness = {
+  id: "fake-steered",
+  steps: [{ op: "started" }, { op: "await-steer", message: "finish" }, { op: "output", data: { channel: "text", text: "done" } }, { op: "completed" }],
 };
 
 export interface Env {
@@ -53,6 +52,9 @@ export interface Env {
   repoB: string;
   vars: Record<string, string>;
 }
+
+/** The daemons started on each state directory, so the env's cleanup can stop them before it removes anything. */
+const daemonsOf = new Map<string, Daemon[]>();
 
 /** A temp tree with two repositories allow-listed for every given harness. Removed after the test. */
 export function makeEnv(t: TestContext, harnesses: FakeHarness[] | null): Env {
@@ -73,28 +75,18 @@ export function makeEnv(t: TestContext, harnesses: FakeHarness[] | null): Env {
   writeFileSync(join(configHome, "culture-agents", "allowlist.json"), JSON.stringify({ version: 1, entries }));
   env.vars = { CULTURE_AGENTS_SOCKET: env.socket, XDG_CONFIG_HOME: configHome, CULTURE_AGENTS_STATE_DIR: env.stateDir };
   if (harnesses !== null) env.vars["FAKE_CATALOG"] = JSON.stringify(harnesses);
-  t.after(() => {
-    killWorkers(env);
-    rmSync(root, { recursive: true, force: true });
+  // Hooks run in registration order, so this one runs before any daemon's own: it stops them itself.
+  t.after(async () => {
+    const daemons = daemonsOf.get(env.stateDir) ?? [];
+    daemonsOf.delete(env.stateDir);
+    await teardown({ daemons, stateDirs: [env.stateDir], root });
   });
   return env;
 }
 
-/** SIGKILL every live worker recorded in the store. */
-export function killWorkers(env: Env): void {
-  const pids: number[] = [];
-  for (const id of listRunIds(env.stateDir)) {
-    const live = checkLiveness(runDir(env.stateDir, id));
-    if (live.alive && live.pid !== null) pids.push(live.pid);
-  }
-  letExitForCoverage(pids);
-  for (const pid of pids) {
-    try {
-      process.kill(pid, "SIGKILL");
-    } catch {
-      // already gone
-    }
-  }
+/** SIGKILL every live worker recorded in the store and wait until each has exited. */
+export function killWorkers(env: Env): Promise<void> {
+  return killStoreWorkers(env.stateDir);
 }
 
 export interface Daemon {
@@ -110,10 +102,9 @@ export async function startDaemon(t: TestContext, env: Env): Promise<Daemon> {
   let err = "";
   proc.stderr?.on("data", (d: Buffer) => (err += d.toString()));
   const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => proc.on("exit", (code, signal) => resolve({ code, signal })));
-  t.after(() => {
-    proc.kill("SIGKILL");
-  });
   const daemon = { proc, stderr: () => err, exited };
+  daemonsOf.set(env.stateDir, [...(daemonsOf.get(env.stateDir) ?? []), daemon]);
+  t.after(() => stopChild(daemon)); // for a daemon on a state directory no `makeEnv` cleanup stops
   await Promise.race([
     waitFor(() => /listening/.test(err), 10_000, "daemon to listen"),
     exited.then((x) => {

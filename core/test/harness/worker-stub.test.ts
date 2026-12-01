@@ -4,32 +4,23 @@
  * run reaches `succeeded` with a valid event log and its commit on `runs/<id>`.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
 
 import { validate, type RunEvent, type StateData } from "../../src/contract/index.js";
 import { getHarness, loadHarnessConfig } from "../../src/harness/index.js";
 import { followEvents } from "../../src/store/run-store.js";
 import { spawnWorker } from "../../src/worker/spawn.js";
+import { stateDir as tempStateDir } from "../worker/helpers.js";
 import { branchFiles, hostRepo, newRun } from "./helpers.js";
 
 test("a worker process runs the stub harness from its registry entry to succeeded", { timeout: 30_000 }, async (t) => {
+  // First, so its cleanup (registration order) stops the worker before the repository it fetches into goes.
+  const stateDir = tempStateDir(t);
   const { dir: repo, git } = hostRepo(t);
-  const stateDir = mkdtempSync(join(tmpdir(), "ca-harness-state-"));
-  t.after(() => rmSync(stateDir, { recursive: true, force: true }));
   const entry = getHarness({ ...loadHarnessConfig({ HOME: "/nonexistent" }), stub: true }, "stub");
   assert.ok(entry);
   const run = newRun(repo, "files: from-worker.txt", "stub");
   const worker = await spawnWorker({ stateDir, run, driver: entry.driver, heartbeatMs: 50 });
-  t.after(() => {
-    try {
-      process.kill(worker.pid, "SIGKILL");
-    } catch {
-      // already exited
-    }
-  });
   const events: RunEvent[] = [];
   for await (const e of followEvents(worker.runDir, run.id, 0, { pollMs: 10, orphanCheckMs: 0, signal: AbortSignal.timeout(20_000) })) events.push(e);
   const states = events.filter((e) => e.kind === "run.state").map((e) => (e.data as StateData).to);

@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 
 import { apiVersion } from "../../src/contract/index.js";
+import { stopChild } from "../support/teardown.js";
 import { call, makeEnv, spawnDaemon, waitFor, type Child, type Env } from "./harness.js";
 
 const envs: Env[] = [];
@@ -29,9 +30,9 @@ async function ready(env: Env, child: Child): Promise<void> {
   ]);
 }
 
-after(() => {
-  for (const c of children) c.proc.kill("SIGKILL");
-  for (const e of envs) e.cleanup();
+after(async () => {
+  for (const c of children) await stopChild(c); // each has exited before its tree is removed
+  for (const e of envs) await e.cleanup();
 });
 
 test("the socket is mode 0600 inside a 0700 directory and /v1/version reports the contract's API version", async () => {

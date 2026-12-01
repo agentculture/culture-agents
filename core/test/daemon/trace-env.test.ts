@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 import { hostEnv } from "../../src/sandbox/host-command.js";
+import { stopChild } from "../support/teardown.js";
 import { call, makeEnv, waitFor } from "./harness.js";
 
 test("hostEnv drops every CULTURE_AGENTS_TRACE_ variable", () => {
@@ -25,6 +26,7 @@ test("the core has read and removed the trace variables by the time it serves it
   const script = join(dirname(fileURLToPath(import.meta.url)), "trace-env-child.js");
   const vars = { ...process.env, ...env.vars, CULTURE_AGENTS_TRACE_ENDPOINT: "http://127.0.0.1:3000/api/public/otel", CULTURE_AGENTS_TRACE_PUBLIC_KEY: "marker-a", CULTURE_AGENTS_TRACE_SECRET_KEY: "marker-b" };
   const proc = spawn(process.execPath, [script], { env: vars, stdio: ["ignore", "ignore", "pipe"] });
+  const exited = new Promise((resolve) => proc.once("exit", resolve));
   let err = "";
   proc.stderr.on("data", (d: Buffer) => (err += d.toString()));
   try {
@@ -33,7 +35,7 @@ test("the core has read and removed the trace variables by the time it serves it
     await waitFor(() => /TRACE_VARS_LEFT=/.test(err));
     assert.match(err, /TRACE_VARS_LEFT=0/);
   } finally {
-    proc.kill("SIGKILL");
-    env.cleanup();
+    await stopChild({ proc, exited });
+    await env.cleanup();
   }
 });

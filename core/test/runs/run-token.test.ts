@@ -90,7 +90,7 @@ test("a submit returns the run's token once; the caller reference is on the run 
   for (const event of stream.events) assert.deepEqual(event.caller_ref, REF, `attached event ${event.cursor}`);
   for (const shown of [run, ...logged]) assert.equal(JSON.stringify(shown).includes(sent.run_token), false, "the token is in no run and no event");
   // The worker dies: the core, now the log's only writer, settles `unknown` with the reference too.
-  killWorkers(env);
+  await killWorkers(env);
   const settled = await waitRun(env, run.id, (r) => r.state === "unknown", "the orphan settled unknown");
   assert.deepEqual(settled.caller_ref, REF);
   assert.deepEqual((await events(env, run.id)).at(-1)?.caller_ref, REF, "the core's own `unknown` event carries it");
@@ -204,7 +204,7 @@ test("a refused control request records nothing of itself in the run's log; read
   const sent = await submitted(env, "fake");
   await waitRun(env, sent.run.id, (r) => r.state === "running", "running");
   const dir = runDir(env.stateDir, sent.run.id);
-  killWorkers(env);
+  await killWorkers(env);
   await waitFor(() => !checkLiveness(dir).alive, 5000, "the worker gone");
   const before = readLog(dir, sent.run.id).events.length;
   for (const kind of ["steer", "cancel"] as const) {

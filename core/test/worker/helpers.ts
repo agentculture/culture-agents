@@ -1,15 +1,16 @@
 /** Shared helpers for store and worker tests: temp state dirs, run records, process cleanup. */
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { buildRunId, buildSessionId, newUlid, type ActionRecord, type Run } from "../../src/contract/index.js";
-import { checkLiveness, readWorkerIdentity } from "../../src/store/liveness.js";
+import { checkLiveness } from "../../src/store/liveness.js";
 import { pollUntil } from "../../src/util/sequence.js";
 import type { DriverSelection } from "../../src/worker/driver.js";
 import type { FakeDriverOptions } from "../../src/worker/fake-driver.js";
+import { killStoreWorkers, letExitForCoverage, removeTree } from "../support/teardown.js";
 
 export const AGENT = "thor-culture-agents";
 
@@ -21,50 +22,17 @@ export function fakeDriver(options: FakeDriverOptions): DriverSelection {
 }
 
 /**
- * A fresh temp state dir, removed after the test. A worker that just reached its terminal event may
- * still be removing its socket and closing files, so removal retries ENOTEMPTY briefly.
+ * A fresh temp state dir, removed after the test once every worker recorded in it has been killed
+ * and has exited (`../support/teardown.ts`).
  */
 export function stateDir(t: TestContext): string {
   const dir = mkdtempSync(join(tmpdir(), "ca-store-"));
-  // Hooks run in registration order, so this one runs before `killAfter`: stop the store's workers
-  // here first, or a worker still writing its heartbeat makes the removal fail (ENOTEMPTY).
+  // Hooks run in registration order, so this one runs before `killAfter`: it stops the store's workers itself.
   t.after(async () => {
-    const pids: number[] = [];
-    try {
-      for (const run of readdirSync(join(dir, "runs"))) {
-        const runDir = join(dir, "runs", run);
-        const pid = checkLiveness(runDir).alive ? readWorkerIdentity(runDir)?.pid : undefined;
-        if (pid !== undefined && pid !== process.pid) pids.push(pid); // a test may record itself as the worker
-      }
-    } catch {
-      // no runs directory: nothing was spawned
-    }
-    letExitForCoverage(pids);
-    for (const pid of pids) {
-      try {
-        process.kill(pid, "SIGKILL");
-      } catch {
-        // already gone
-      }
-    }
-    const deadline = Date.now() + 5000;
-    await pollUntil(() => !pids.some(processExists) || Date.now() >= deadline, { everyMs: 20 });
-    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+    await killStoreWorkers(dir);
+    await removeTree(dir);
   });
   return dir;
-}
-
-/**
- * In a coverage run, give these processes a moment to finish by themselves before they are killed.
- * A process writes its coverage file while it exits; SIGKILL in the middle of that write leaves a
- * cut-off file, and the coverage report of the whole run then fails. Outside a coverage run this
- * returns at once.
- */
-export function letExitForCoverage(pids: readonly number[], graceMs = 400): void {
-  if (process.env["NODE_V8_COVERAGE"] === undefined || pids.length === 0) return;
-  const until = Date.now() + graceMs;
-  const pause = new Int32Array(new SharedArrayBuffer(4));
-  while (pids.some(processExists) && Date.now() < until) Atomics.wait(pause, 0, 0, 20);
 }
 
 /** SIGKILL `pid` after the test if it is still the process we started. */

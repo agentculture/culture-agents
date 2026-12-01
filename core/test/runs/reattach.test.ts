@@ -10,7 +10,7 @@ import type { HarnessCatalog } from "../../src/runs/ports.js";
 import { readLog } from "../../src/store/event-log.js";
 import { runDir, runFile } from "../../src/store/files.js";
 import { reconnectWorker } from "../../src/worker/spawn.js";
-import { CALLER, HANG, TIMED, events, getRun, killDaemon, makeEnv, ok, processExists, startDaemon, submit, submitBody, waitFor, waitRun } from "./support.js";
+import { CALLER, HANG, FINISH_ON_STEER, events, getRun, killDaemon, makeEnv, ok, processExists, startDaemon, submit, submitBody, waitFor, waitRun } from "./support.js";
 import { tokened } from "../daemon/run-tokens.js";
 
 const FAKE_DRIVER = fileURLToPath(new URL("../../src/worker/fake-driver.js", import.meta.url));
@@ -99,7 +99,7 @@ test("a control request before the reattach attempt finished waits, then retry-s
 });
 
 test("a worker whose control socket does not answer keeps its logged state, is refused unavailable and is never signalled; terminal runs are not rebuilt", async (t) => {
-  const env = makeEnv(t, [HANG, TIMED]);
+  const env = makeEnv(t, [HANG, FINISH_ON_STEER]);
   const first = await startDaemon(t, env);
   const mute = await submit(env, "fake", env.repoA);
   const done = await submit(env, "fake", env.repoB);
@@ -135,15 +135,24 @@ test("a worker whose control socket does not answer keeps its logged state, is r
 });
 
 test("SIGKILL of the core signals no worker; the worker alone enforces its deadline and writes its terminal event", async (t) => {
-  const env = makeEnv(t, [HANG]);
-  const first = await startDaemon(t, env);
-  const body = submitBody("fake", env.repoA, { deadline: new Date(Date.now() + 3500).toISOString() });
-  const run = (await ok<{ run: { id: string; worker_pid: number } }>(env, "POST", "/v1/runs", 201, "control-action#submit_response", body)).run;
-  await waitRun(env, run.id, (x) => x.state === "running", "running");
-  await killDaemon(first);
-  assert.ok(processExists(run.worker_pid), "the worker survived SIGKILL of the core");
-  const dir = runDir(env.stateDir, run.id);
-  await waitFor(() => readLog(dir, run.id).events.some((e) => e.kind === "run.state" && (e.data as { to: string }).to === "timed_out"), 10_000, "timed_out written with no core");
-  const states = readLog(dir, run.id).events.filter((e) => e.kind === "run.state").map((e) => (e.data as { to: string }).to);
-  assert.deepEqual(states, ["queued", "running", "cancelling", "timed_out"]);
+  const stateOf = (dir: string, id: string) => readLog(dir, id).events.filter((e) => e.kind === "run.state").map((e) => (e.data as { to: string }).to);
+  // The deadline must fall after the core is dead. How long getting there takes depends on the
+  // machine's load, so a deadline the setup outran proves nothing: that attempt is set aside and the
+  // next one gets twice the time. Each attempt checks, from the log, that the deadline had not yet
+  // acted when the core died.
+  for (const deadlineMs of [3500, 7000, 14_000, 28_000]) {
+    const env = makeEnv(t, [HANG]);
+    const first = await startDaemon(t, env);
+    const body = submitBody("fake", env.repoA, { deadline: new Date(Date.now() + deadlineMs).toISOString() });
+    const run = (await ok<{ run: { id: string; worker_pid: number } }>(env, "POST", "/v1/runs", 201, "control-action#submit_response", body)).run;
+    await waitRun(env, run.id, (x) => x.state !== "queued", "running", deadlineMs + 10_000);
+    await killDaemon(first);
+    const dir = runDir(env.stateDir, run.id);
+    if (stateOf(dir, run.id).at(-1) !== "running") continue; // the deadline came before the core died
+    assert.ok(processExists(run.worker_pid), "the worker survived SIGKILL of the core");
+    await waitFor(() => stateOf(dir, run.id).includes("timed_out"), deadlineMs + 10_000, "timed_out written with no core");
+    assert.deepEqual(stateOf(dir, run.id), ["queued", "running", "cancelling", "timed_out"]);
+    return;
+  }
+  assert.fail("in no attempt did the core die before the run's deadline");
 });
