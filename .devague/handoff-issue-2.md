@@ -14,6 +14,21 @@ This is working state, not a design document. The authoritative records are:
 
 ## D3 (chat split): planned, first wave running (written 2026-11-30)
 
+### Acceptance state (2026-12-01, later; newer than every block below)
+
+- `t13` is done: all counted checks passed on the three machines (stub harness), and
+  at the owner's word Claude Code and OpenCode were run on A with chat (result posted
+  and stored on C; chat stopped mid-run with steer and cancel accepted; a run finishing
+  with chat down and its result posted after chat returned). The record is
+  `docs/d3/part-one-acceptance.md` on pull request 24 (0.18.2), which the owner merges.
+- For the real harnesses the core's transient unit now carries the sandbox gateway's
+  settings; that gateway and its binary still live in an earlier session's scratchpad
+  and do not survive a reboot. A copy of the gateway registration is in the owner's
+  config home (`openshell/`), and the allow-list has entries for both real harnesses.
+- NOT VERIFIED still: a question from a real harness (no ask path), a run on another
+  member, a real network cut, a reboot, service upgrade and rollback on a real machine.
+- Lapse `l9` is approved. Next: `t14`, then `t15`.
+
 ### Live state (2026-12-01, after both merges; newer than every block below)
 
 - Pull requests 22 and 4 are merged; culture-agents 0.18.0 (PyPI and npm) and

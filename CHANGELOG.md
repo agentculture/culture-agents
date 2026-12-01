@@ -9,7 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- `docs/d3/part-one-acceptance.md`: D3 part one accepted on 3 real machines (x86_64 and aarch64) with the released culture-chat 0.12.0 and culture-agents 0.18.0, stub harness. A real harness with chat and a run on another member are NOT VERIFIED.
+- `docs/d3/part-one-acceptance.md`: D3 part one accepted on 3 real machines (x86_64 and aarch64) with the released culture-chat 0.12.0 and culture-agents 0.18.0, stub harness for the counted checks; Claude Code and OpenCode were then run on one machine with chat (result posted, chat stopped mid-run, steer and cancel accepted). A question from a real harness and a run on another member are NOT VERIFIED.
 
 ### Changed
 

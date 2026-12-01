@@ -24,8 +24,9 @@ its link listener on the machine's private network address. Links: A dials B
 and C dials B (the line A-B, B-C); every node's trust list holds the other
 two. B and C have no Node, so the core ran only on A.
 
-The harness for every run in this record is the **stub** harness
-(`CULTURE_AGENTS_HARNESS_STUB=1`).
+The harness for the runs in checks 1 to 9 is the **stub** harness
+(`CULTURE_AGENTS_HARNESS_STUB=1`). The real harnesses, Claude Code and
+OpenCode, were run afterwards on A; see "Real harnesses" below.
 
 Counts are read from each node's store (`node.db`, table `log`, opened
 read-only on that machine), not from a client's display. "Same ids" means the
@@ -42,7 +43,7 @@ SHA-256 of the sorted id list was equal on all three nodes.
 | 5 | A SIGKILL of one node during the partition | **measured** | in the triangle with the A-B link closed (A reaches B only through C): 20 messages from A, then `SIGKILL` of C's node, then 20 more from A at once. systemd restarted C's node (a new process 5.4 s after the kill, `NRestarts` 1). After the A-B link returned, every node holds both batches of 20 exactly once with the same ids. Not measured: how many of the second 20 were sent before C was back |
 | 6 | With a run's question posted to a thread, the chat server is stopped 5 times; each time the run reaches a terminal state, steer and cancel are accepted, and 0 runs change state because chat stopped | **measured** | 5 rounds on A, each with 2 runs submitted through the bridge (one that hangs, one that asks a question, its question post stored by the node first). Rounds 1, 3 and 5 stopped the node's unit (SIGTERM); rounds 2 and 4 sent `SIGKILL`. 3 s later, in all 5 rounds: both runs still `running`, the question still pending, `steer`, `cancel` and `answer` each `accepted`; the runs then ended `cancelled` and `succeeded`. 0 of 10 runs changed state because chat stopped. After a `SIGKILL` systemd restarts the node after 5 s, so in rounds 2 and 4 the node returned while the controls were being sent |
 | 7 | The machines include x86_64 and aarch64, and the IRC stack on them is still running afterwards | **seen** | A is x86_64, B and C are aarch64. The IRC server units on A and on B were `active` after the checks. C runs no IRC stack, so there was nothing to keep running there |
-| 8 | The record names the harness used; a run on another member or with a real harness is NOT VERIFIED | **NOT VERIFIED** (both) | stub harness only. No run used Claude Code or OpenCode. No run was submitted to another member: the core ran on A only |
+| 8 | The record names the harness used; a run on another member or with a real harness is NOT VERIFIED | **seen** for a real harness on A; **NOT VERIFIED** for another member | checks 1 to 9 used the stub harness. Claude Code and OpenCode were then run on A with chat ("Real harnesses" below). No run was submitted to another member: the core ran on A only |
 | 9 | An agent that never connects to chat completes a run on one of the machines | **measured** | on A, `agents runs submit` with no chat involved: the run ended `succeeded`; the bridge's records never held it |
 
 No node refused any event during the checks (`links refusals` on each: none).
@@ -58,9 +59,31 @@ their links were up.
 | A question answered through chat by its owner | **seen** (once) | before the checks: a run's question was posted by the bridge on A, read on C, answered by the owner in the question's thread on A; the run ended `succeeded` and its result was posted. In check 6 the answers went through `agents runs answer`, because chat was down |
 | The bridge while its node is down | **seen** | the bridge unit read `activating` (restarting) during every round and was `active` again after the node returned |
 
+## Real harnesses
+
+Run on A after the checks above, at the owner's word, in the OpenShell sandbox
+with a run image built on 2026-11-27, before 0.18.0 (the image files did
+not change since). Claude Code used the model `haiku`;
+OpenCode used the local model gateway's default model. One run at a time.
+Each row was run once per harness.
+
+| Check | Claude Code | OpenCode v2 | Evidence |
+|-------|-------------|-------------|----------|
+| A run submitted through the bridge ends, and its result is posted into the conversation and stored on C | **seen** (16 s) | **seen** (20 s) | the run's branch holds the file the task asked for; C's store holds the bridge's result post with the run marker; for Claude Code the post's trace context carried the run's trace id (not compared for OpenCode) |
+| The chat node is stopped while a run is in its turn: the run stays `running`, a steer and a cancel are `accepted`, the run ends `cancelled` | **seen** | **seen** | the node's unit was `inactive` when the controls were sent |
+| The chat node and the bridge are stopped while a run is in its turn and stay down: the run ends `succeeded` by itself; after chat returns the bridge posts the result, and C stores it | **seen** (85 s without chat) | **seen** (85 s without chat) | the run's branch holds the file; one result post on A and on C |
+
+Not part of these runs: a question. Neither real harness has an ask path
+(both report `answer` unsupported), so a question through chat works only with
+the stub harness. A first attempt of the second row with Claude Code was not
+a valid test: the harness refused a bare `sleep`, the turn ended in 14 s, and
+the steer came after it (`unavailable`: no running turn to steer); the task
+was changed to a loop that the harness runs, and the row was run again.
+
 ## NOT VERIFIED
 
-- A real harness (Claude Code, OpenCode) with chat, and any run on aarch64.
+- A question asked by a real harness and answered through chat (no ask path).
+- Any real harness on aarch64, and any run on B or C.
 - A run on another member with chat in the picture.
 - A cut of the network itself (a firewall rule or an unplugged cable), as
   opposed to closing the link from one side.
