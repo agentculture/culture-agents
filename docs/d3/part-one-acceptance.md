@@ -86,7 +86,9 @@ was changed to a loop that the harness runs, and the row was run again.
 Run on 2026-12-01 after the owner allowed Node on B and C. Node 24.13.1 (the
 official arm64 build, its SHA-256 checked) and the core and CLI 0.18.1 from
 npm and PyPI were installed on each, in a directory of their own; 0.18.1 and
-0.18.0 differ only in tests. Each core ran as a systemd user unit with the
+0.18.0 differ only in tests and the scripted test driver. This section is a
+later addition to the record of `t13`, and the Machines table above shows the
+machines as they were for checks 1 to 9. Each core ran as a systemd user unit with the
 stub harness and the fleet transport on its private network address; each
 core's trust list holds the other two. All three reported control API 4.0 and
 listed each other. Times are wall time of the CLI command, and for a command
@@ -117,8 +119,9 @@ it in the run's events). Then:
 
 So with API 4.0 nobody can answer a question asked by a run on another member;
 it ends by cancel or by its time limit. The four runs left waiting this way
-were cancelled by their callers. This is open for the owner (a remote answer
-route is not in the plan).
+were cancelled by their callers. The owner decided to fix this now, as a change
+of its own (deviation `d7`: a remote answer route and the pending question in
+the remote view, control API 4.1). It is not in this record's versions.
 
 Fixed in control API 4.1 (culture-agents 0.19.0), on the owner's decision: the
 calling member answers the question of a run it submitted on another member

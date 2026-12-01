@@ -19,7 +19,8 @@ posts its question and result into a conversation. culture-rules (D4) and embodi
 
 ## The state this replaced
 
-Each statement below is the D3 frame's before state (claim `c30`). The evidence is the scope
+Each statement below is the D3 frame's before state (claim `c30`) or one of the two limits its
+reason names (`h4`). The evidence is the scope
 finding named, read from the code on origin on 2026-11-30; the finding ids are those of the
 frame `.devague/frames/d3-chat-split.json`.
 
@@ -31,14 +32,14 @@ frame `.devague/frames/d3-chat-split.json`.
 | Replay from memory only (`c5`, named in `h4`) | `s4`: replay reads an in-memory ring lost on restart, sends message events only, and a dropped link marks the peer as having seen everything | Replay after a dropped link reads the node's store. Measured: after a closed link, and with one node killed during a partition, every node held every message once | culture-chat `docs/protocol/v1.md` ("The replay range after a dropped link"); acceptance checks 3 and 5 |
 | Resident agents cannot start when the chat server is down (`c13`) | `s12`: `culture agents start` raises an error when the chat port does not answer, and agent units are `After=` and `Wants=` the server unit; `s22`: cultureagent's first connection raises when the server cannot be reached, which ends the start | culture 14.19.0 warns instead of refusing and no longer orders agent units after the server unit; cultureagent 0.18.0 retries the first connection. NOT VERIFIED on a real host (see the gaps) | culture issue 533 and pull request 534; cultureagent pull request 63 |
 | culture-chat is a scaffold (`c16`) | `s14`: identity verbs only; no chat behaviour built or tested; no protocol decided | culture-chat 0.12.0: protocol version 1, a node per machine with a durable store, links, agent accounts and their import, the run bridge and service units | culture-chat `README.md`, `docs/` |
-| No test stops chat during a run (`c9`) | `s8`: the proof was that no chat connection exists; no test stopped a chat server | A test stops a chat node connected to the bridge on the same host during two runs and checks the runs and their control; a deliberate fault showed it can fail. On 3 machines the chat node was stopped 5 times with runs active | `tests/acceptance/d3/`, `docs/d3/chat-independence-fault-check.md`; acceptance check 6 |
+| No test stops chat during a run (`c9`) | `s8`: the proof was that no chat connection exists; no test stopped a chat server | A test stops a chat node connected to the bridge on the same host during two runs and checks the runs and their control; a deliberate fault showed it can fail. On one real machine (A, linked to B and C) the chat node was stopped 5 times with runs active | `tests/acceptance/d3/`, `docs/d3/chat-independence-fault-check.md`; acceptance check 6 |
 
 ## Why it matters
 
 The frame's reason (claim `c32`) has two halves, each tied to a limit above:
 
 - **Agents exist without chat, resident agents included.** For runs this was already true: the
-  core opens no chat connection (scope finding `s9`), and part one now shows that stopping chat
+  core opens no chat connection and holds no chat concept (scope findings `s8` and `s9`), and part one now shows that stopping chat
   changes no run's state (acceptance check 6, 0 of 10 runs). For resident agents it was false
   (`s12`, `s22`); the culture and cultureagent changes above remove both causes, but this was not
   checked on a real host.
@@ -77,13 +78,15 @@ their state; the run bridge; and systemd user units with upgrade and rollback ve
 - **Stopping chat changes no run.** With a chat node stopped (SIGTERM or SIGKILL) a run stays in
   its state, reaches its terminal state, and accepts `steer`, `cancel` and `answer`. A run never
   needs chat: one submitted with `agents runs submit` and no chat completed on a real machine.
-- **The token decides who controls a run.** Without the run's token, any caller, such as another
-  process of the same user or another fleet member, is refused `steer`, `cancel` and
-  `answer` (`invalid` when missing, `denied` when wrong). Across hosts, a wrong token and a cancel
-  without the token were refused by the member.
+- **The token decides who controls a run.** Without the run's token a caller is refused `steer` and
+  `answer` (`invalid` when missing, `denied` when wrong), and `cancel` too, with one exception:
+  whoever can open the core's own socket (the socket's owner, so any process of that user) may
+  cancel with `without_token` (deviation `d1`). Another fleet member never can: across hosts, a
+  wrong token and a cancel without the token were refused by the member.
 - **The bridge passes an answer only from the run's owner**, the agent recorded in the caller
   reference at submit, and at most once (the core refuses a second answer with `conflict`). A
-  reply from anyone else is shown in the thread as not passed on, counted and audited. One
+  reply from anyone else is counted and audited, and its sender is told in the thread, once
+  for each question, that it was not passed on. One
   setting (`culture-chat bridge replies off`) stops it passing any reply, and `agents runs answer`
   still works.
 - **Run output in chat comes only from the bridge.** The node refuses a post marked as run output
@@ -92,7 +95,8 @@ their state; the run bridge; and systemd user units with upgrade and rollback ve
   conversation posts nowhere.
 - **A message reaches every node in the room's scope once,** with the same id on each, through a
   middle node, by two paths in a triangle, after a closed link and after a node was killed
-  during a partition. A node outside a room's scope never receives its messages.
+  during a partition. A node outside a room's scope never receives its messages, and never
+  relays them: on a line A-B-C, a room whose scope is A and C only does not reach C.
 
 It may **not** rely on: a question through chat from Claude Code or OpenCode, a person as a
 run's owner, the bridge for a run on another member, or anything of part two (below). Answering a
@@ -134,8 +138,16 @@ Also open, from the sources:
   runs; the rewind points are kept in memory.
 - The deliberate-fault check tried one fault only (a worker that exits when the chat socket stops
   answering).
-- culture-chat's node name comes from the IRC stack's `server.yaml`, as the core's does; where it
-  lives after D6 is not decided.
+- culture-chat's node name comes from `server.name` in culture's `server.yaml` unless `--node`
+  is given, as the core's does; where it lives after D6 is not decided.
+- While the chat server is down a resident agent's sends fail visibly and nothing is queued
+  (culture pull request 534).
+- The bridge serves only runs it submitted: a run submitted with `agents runs submit` is never
+  posted, even when its caller reference names a room. A run with a single event over 8 MiB
+  stalls in the bridge, and its later question or result is not posted (culture-chat
+  `docs/bridge.md`).
+- The remote answer is being fixed as control API 4.1 in a change of its own (deviation `d7`,
+  (planned)). A bridge refuses a 4.1 core until culture-chat takes the 4.1 schemas.
 
 ## What was and was not verified
 
