@@ -113,7 +113,7 @@ class Chat:
         """Submit through the bridge, so the bridge holds the token and serves the run."""
         out = self.run(
             BRIDGE,
-            *("bridge", "submit", "--as", BRIDGE, "--for", ALICE, "--agent", agent),
+            *("bridge", "submit", "--for", ALICE, "--agent", agent),
             *("--harness", "stub", "--repo", str(repo), "--task", task, "--room", self.room),
         )
         return str(out["run_id"])
