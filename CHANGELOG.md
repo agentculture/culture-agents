@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.2] - 2026-12-01
+
+### Added
+
+- `docs/d3/part-one-acceptance.md`: D3 part one accepted on 3 real machines (x86_64 and aarch64) with the released culture-chat 0.12.0 and culture-agents 0.18.0, stub harness. A real harness with chat and a run on another member are NOT VERIFIED.
+
+### Changed
+
+- The D3 records under `.devague/` carry the review deviations (`d5`, `d6`) and lapses `l7` to `l9`.
+
 ## [0.18.1] - 2026-12-01
 
 ### Fixed
