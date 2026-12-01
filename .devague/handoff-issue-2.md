@@ -14,6 +14,73 @@ This is working state, not a design document. The authoritative records are:
 
 ## D3 (chat split): planned, first wave running (written 2026-11-30)
 
+### Acceptance state (2026-12-01, later; newer than every block below)
+
+- `t13` is done: all counted checks passed on the three machines (stub harness), and
+  at the owner's word Claude Code and OpenCode were run on A with chat (result posted
+  and stored on C; chat stopped mid-run with steer and cancel accepted; a run finishing
+  with chat down and its result posted after chat returned). The record is
+  `docs/d3/part-one-acceptance.md` on pull request 24 (0.18.2), which the owner merges.
+- For the real harnesses the core's transient unit now carries the sandbox gateway's
+  settings; that gateway and its binary still live in an earlier session's scratchpad
+  and do not survive a reboot. A copy of the gateway registration is in the owner's
+  config home (`openshell/`), and the allow-list has entries for both real harnesses.
+- NOT VERIFIED still: a question from a real harness (no ask path), a run on another
+  member, a real network cut, a reboot, service upgrade and rollback on a real machine.
+- Lapse `l9` is approved. Next: `t14`, then `t15`.
+
+### Live state (2026-12-01, after both merges; newer than every block below)
+
+- Pull requests 22 and 4 are merged; culture-agents 0.18.0 (PyPI and npm) and
+  culture-chat 0.12.0 (PyPI) are published. The culture-agents publish needed one
+  re-run of a flaky core test (`ENOTEMPTY` in a test's cleanup); a fix agent works on
+  branch `core/flaky-tests` (worktree `core-flaky-tests`), no pull request yet.
+- `t13` install is done with the released wheel on the three machines (roles A, B, C;
+  host names are in the memory note, never in tracked files): one node per machine
+  under a real systemd user unit, link listeners on port 7740 of each tailnet address,
+  A and C dial B, every node trusts the other two. On A also: the core 0.18.0 as the
+  transient unit `culture-agents-core` (stub harness on), the bridge unit, the `agents`
+  CLI, an allow-list with one agent and one test repository.
+- Seen live (not yet the formal acceptance): a room created on A reached C through B;
+  posts crossed both ways; a stub run's question was posted by the bridge, read on C,
+  answered by its owner on A, and the run ended `succeeded` with its result posted.
+- Pull request 23 (flaky tests, 0.18.1) is merged. Finished worktrees are removed.
+- `t13` checks done on 2026-12-01 without disturbing the owner's trial: 100 messages
+  from A in room `accept-relay`: each node's history holds 100, 100 distinct ids, the
+  same id list on all three; a stub run submitted straight to the core (no chat) ended
+  `succeeded` and the bridge never saw it.
+- NOT done (they stop nodes and cut links; wait for the owner's word): restriction at
+  B, the cut link with 50 more, the triangle, SIGKILL during a partition, 5 chat stops,
+  and the record. Earlier wording of this line: the counted acceptance checks of `t13` (100 messages, restriction, cut
+  link, triangle, SIGKILL, 5 chat stops) and `docs/d3/part-one-acceptance.md`.
+- Found while installing: verbs such as `links cert` need `--node` on a machine with
+  no culture `server.yaml`; `links status` in text mode lists no links (`--json`
+  does); text mode shows a newline in a message as `\n`; a room's creator is not a
+  member until it joins; the bridge account must join a room before a run posts there.
+- Lapse `l9` is proposed (an unchecked command chain during the install).
+
+### Review state (2026-12-01, after `/code-review`; newer than every block below)
+
+- The owner ran a code review of culture-agents pull request 22 and culture-chat
+  pull request 4. Both got request-changes; the owner approved fixing every must
+  and should item. The fixes are pushed and both pull requests are green:
+  culture-agents `842aef1` (2364 passed, 15 skipped; core 940 passed), culture-chat
+  `d3/part-one` (821 passed, 6 skipped; 0 open SonarCloud issues). The owner merges.
+- Deviation `d5` (approved): a replayed submit never issues a run token. Deviation
+  `d6` (approved): the bridge refuses a person as a run's owner until person sign-in
+  exists (part two); `bridge submit --as` is removed.
+- Lapses `l7` and `l8` are approved. `t13` is approved to install on the two remote
+  machines; roles default to this machine A, the first remote B, the second C.
+- Open for the owner: the far-future clock limit (`docs/protocol/v1.md`, "Stated
+  limits", culture-chat); whether to add a structured event for a withdrawn question
+  (the bridge now keeps a question pending until answered, run end or `conflict`).
+- For `t15`: refused-event replay after `links admit` is in memory only; client error
+  codes lack one for a node-side store failure and for out-of-scope.
+- New `service install` options: `--bridge-agent ID` (required unless
+  `--without-bridge`), `--listen IP:PORT`; `--settle SECONDS` on start, upgrade, rollback.
+- The vendored bridge schemas are at culture-agents commit `4ba1948`; the drift test
+  reads `CULTURE_CHAT_AGENTS_CONTRACT` only.
+
 ### Latest state (2026-11-30, late; this block is newer than the table below)
 
 **Update, 2026-12-01.** The owner merged cultureagent pull request 63 (0.18.0
@@ -41,6 +108,28 @@ The culture pull request for issue 533 is open as number 534 (14.19.0,
 cultureagent `~=0.18.0`), all checks pass, the owner merges. The owner approved
 pushing `d3/part-one` and opening culture-chat's pull request once the flake
 fix is merged and the bridge reads the trace context from the contract.
+
+State at the end of 2026-12-01 (UTC evening):
+
+- The owner merged culture pull request 534.
+- culture-agents pull request 22 (API 4.0, version 0.18.0, branch
+  `runs/d3-api-4`) is open and green; the owner merges. This note and the
+  ledger ride on it, so local `main` has the same files uncommitted: after the
+  merge, `git checkout -- .devague docs/plans` then pull, and re-apply any
+  later edit of this note.
+- culture-chat pull request 4 (branch `d3/part-one`, version 0.12.0) is open
+  and green after 62 SonarCloud findings were fixed and pushed; two
+  complexity findings remain open (`server/rules.py` 16 and
+  `store/projection.py` 17, against a limit of 15) and do not fail the gate.
+  The owner merges.
+- The intermittent bridge failure was not reproduced in about 500 runs. A
+  different one (link tests' ports) was found and fixed. My claim about the
+  account watcher was wrong (lapse `l7`); lapses `l7` and `l8` are proposed.
+- The bridge refuses any core that is not exactly 4.0, so each minor bump of
+  the control API needs its schemas copied into culture-chat again. The owner
+  has not ruled on that.
+- `t13` waits on the owner: a go to install on the two remote machines, the
+  roles, and whether the IRC stack is expected to run there.
 
 - **Merged by the owner:** culture-agents pull request 21 (the D3 records and
   decision 4's list, version 0.17.3). Local `main` is at `eec9cfe`.

@@ -2,7 +2,7 @@
   "plan_slug": "d3-chat-split",
   "schema_version": 2,
   "created": "2026-11-30T21:27:41Z",
-  "updated": "2026-11-30T22:35:31Z",
+  "updated": "2026-12-01T05:26:02Z",
   "deviations": [
     {
       "id": "d1",
@@ -60,6 +60,33 @@
       "status": "approved",
       "classification": "acceptable",
       "seq": 4
+    },
+    {
+      "id": "d5",
+      "what": "A replayed submit no longer issues a run token: it returns the run with replayed true and no token, and the stored hash is untouched. Before, a replay rotated the token, which let any reader of a run rebuild the submit from runs show and take control (found in code review of pull request 22, reproduced). A caller who lost the first response cancels with without_token on the core's own socket.",
+      "task_ref": "t8",
+      "reason": "Code review finding; the owner accepted the recommended fix on 2026-12-01.",
+      "affects": [
+        "t9",
+        "t10"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 5
+    },
+    {
+      "id": "d6",
+      "what": "The run bridge refuses a person (an email) as a run's owner until person sign-in exists in part two; only an agent owner can answer a run's question. Before, the owner check compared only the email, and protocol v1 lets any trusted linked node speak for a person, so another node could answer (found in code review of culture-chat pull request 4).",
+      "task_ref": "t10",
+      "reason": "Code review finding; the owner accepted the recommended fix on 2026-12-01.",
+      "affects": [
+        "t15"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "needs-follow-up",
+      "seq": 6
     }
   ],
   "evidence": [],
