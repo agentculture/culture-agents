@@ -27,7 +27,8 @@ import pytest
 from tests.acceptance.d1.support import AGENT, branch_files, require_core_build, wait_for
 from tests.acceptance.d2.test_fleet_members import OTHER_NODE, Member
 
-MANY = "files: " + ", ".join(f"f{i:02d}.txt" for i in range(1, 31))  # 30 steps of 150 ms
+# 400 steps of 150 ms: ended by the test's steer, never by the clock, however slow the machine.
+MANY = "files: " + ", ".join(f"f{i:03d}.txt" for i in range(1, 401))
 
 
 @pytest.fixture
@@ -94,7 +95,7 @@ def test_a_run_submitted_from_the_caller_runs_on_thor_and_is_steered_from_the_ca
     assert any(e["kind"] == "run.control" for e in events), "the steer is in the log"
     files = branch_files(thor.core.repos[0], run["id"])
     assert "steered.txt" in files, "the steer changed what the harness did on thor"
-    assert "f30.txt" not in files
+    assert "f400.txt" not in files
 
 
 def test_a_run_is_cancelled_from_the_caller_and_a_named_commit_thor_lacks_is_refused(

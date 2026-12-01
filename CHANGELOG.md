@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.1] - 2026-12-01
+
+### Fixed
+
+- Tests no longer race the processes they start. A shared teardown stops each daemon, ends each run's worker and waits for both to exit before a temporary directory is removed, and checks that the directory is gone (one such removal failed a release run with `ENOTEMPTY`). Tests that depended on a fixed sleep or a tight clock now wait on the condition: runs that must still be running are ended by a steer, and the worker-deadline test retries with a longer deadline. The scripted test driver gains an `await-steer` step. No behaviour of the core or the CLI changes.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

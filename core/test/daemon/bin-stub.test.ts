@@ -7,19 +7,22 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import type { ActionRecord, Capabilities, OutputData, Run, RunEvent, StateData } from "../../src/contract/index.js";
-import { AGENT, CALLER, attach, events, getRun, killWorkers, ok, refused, submitBody, waitFor, waitRun, type Env } from "../runs/support.js";
+import { stopChild, teardown, type Started } from "../support/teardown.js";
+import { AGENT, CALLER, attach, events, getRun, ok, refused, submitBody, waitFor, waitRun, type Env } from "../runs/support.js";
 
 const BIN = fileURLToPath(new URL("../../src/daemon/main.js", import.meta.url));
 
 interface BinEnv extends Env {
   configHome: string;
+  /** The daemons started on this env; its cleanup stops them before it removes anything. */
+  daemons: Started[];
 }
 
 function makeBinEnv(t: TestContext, harnessConfig: unknown): BinEnv {
@@ -50,11 +53,10 @@ function makeBinEnv(t: TestContext, harnessConfig: unknown): BinEnv {
       XDG_CONFIG_HOME: configHome,
       HOME: root,
     },
+    daemons: [],
   };
-  t.after(() => {
-    killWorkers(env);
-    rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
-  });
+  // Runs before each daemon's own hook (registration order): it stops the daemons, then the workers.
+  t.after(() => teardown({ daemons: env.daemons, stateDirs: [env.stateDir], root }));
   return env;
 }
 
@@ -68,7 +70,8 @@ function startBin(t: TestContext, env: BinEnv) {
   let err = "";
   proc.stderr.on("data", (d: Buffer) => (err += d.toString()));
   const exited = new Promise<number | null>((resolve) => proc.on("exit", (code) => resolve(code)));
-  t.after(() => void proc.kill("SIGKILL"));
+  env.daemons.push({ proc, exited });
+  t.after(() => stopChild({ proc, exited }));
   return { proc, stderr: () => err, exited };
 }
 

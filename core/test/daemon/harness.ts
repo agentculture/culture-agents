@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { apiVersion, type Allowlist } from "../../src/contract/index.js";
 import { pollUntil } from "../../src/util/sequence.js";
+import { removeTree } from "../support/teardown.js";
 import { rememberToken, withToken } from "./run-tokens.js";
 
 export interface Env {
@@ -15,7 +16,8 @@ export interface Env {
   configHome: string;
   allowlistPath: string;
   vars: Record<string, string>;
-  cleanup(): void;
+  /** Remove the tree (after the test stopped every process it started on it), checking that it is gone. */
+  cleanup(): Promise<void>;
 }
 
 /** A private temp tree with a socket path and config home for one test. */
@@ -25,7 +27,7 @@ export function makeEnv(): Env {
   const configHome = join(root, "config");
   mkdirSync(configHome, { recursive: true });
   const vars = { CULTURE_AGENTS_SOCKET: socket, XDG_CONFIG_HOME: configHome };
-  return { root, socket, configHome, allowlistPath: join(configHome, "culture-agents", "allowlist.json"), vars, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+  return { root, socket, configHome, allowlistPath: join(configHome, "culture-agents", "allowlist.json"), vars, cleanup: () => removeTree(root) };
 }
 
 export function writeAllowlist(env: Env, list: Allowlist | string): void {

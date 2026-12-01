@@ -97,30 +97,44 @@ const QUICK: FakeHarness = {
   steps: [{ op: "started" }, { op: "output", data: { channel: "text", text: "Working" } }, { op: "sleep", ms: 300 }, { op: "output", data: { channel: "tool_result", text: "ok" } }, { op: "completed", summary: "done" }],
 };
 
-/** One run on a fresh real core; returns what a caller can observe, and how long the slowest call took. */
-async function runOnce(t: TestContext, brokerUrl: string | null): Promise<{ state: string; log: unknown[]; slowestMs: number; stderr: string; positionFile: boolean; exit: number | null }> {
+/**
+ * One run on a fresh real core; returns what a caller can observe, and the slowest call to the core
+ * as `[name, ms]`. The submit waits for the run's worker to start and write event 1: a new process,
+ * whose start-up grows with the machine's load and owes nothing to the broker (no worker module
+ * reaches it, see above). That span, from the run's creation to its event 1 (both on this host's
+ * clock), is left out of the submit's time; a core that waited for a broker connection would still
+ * never answer, and any other wait of the core's own still counts.
+ */
+async function runOnce(t: TestContext, brokerUrl: string | null): Promise<{ state: string; log: unknown[]; slowest: [string, number]; stderr: string; positionFile: boolean; exit: number | null }> {
   const env = makeEnv(t, [QUICK]);
   if (brokerUrl !== null) env.vars[BROKER_URL_ENV] = brokerUrl;
   const daemon = await startDaemon(t, env);
-  let slowestMs = 0;
-  const timed = async <T>(call: () => Promise<T>): Promise<T> => {
+  const calls: [string, number][] = [];
+  const timed = async <T>(name: string, call: () => Promise<T>): Promise<T> => {
     const started = Date.now();
     const value = await call();
-    slowestMs = Math.max(slowestMs, Date.now() - started);
+    calls.push([name, Date.now() - started]);
     return value;
   };
-  const run = await timed(() => submit(env, "fake-quick", env.repoA));
-  await waitFor(async () => (await timed(() => getRun(env, run.id))).state === "succeeded", 10_000, "the run to succeed");
+  const sent = Date.now();
+  const run = await submit(env, "fake-quick", env.repoA);
+  const answered = Date.now();
+  await waitFor(async () => (await timed("get", () => getRun(env, run.id))).state === "succeeded", 10_000, "the run to succeed");
   const ended = await waitRun(env, run.id, (r) => r.terminal, "terminal");
-  const log = (await timed(() => events(env, run.id))).map((e: RunEvent) => ({ cursor: e.cursor, kind: e.kind, data: e.data }));
+  const raw = await timed("events", () => events(env, run.id));
+  const first = raw[0];
+  assert.ok(first !== undefined && first.cursor === 1, "event 1 is in the log");
+  calls.push(["submit", answered - sent - (Date.parse(first.time) - Date.parse(run.created_at))]);
+  const log = raw.map((e: RunEvent) => ({ cursor: e.cursor, kind: e.kind, data: e.data }));
   // Give a publisher time for several rounds against the dead port before the core is asked to stop.
   if (brokerUrl !== null) await waitFor(() => /broker is not taking run events/.test(daemon.stderr()), 10_000, "the outage line");
   const positionFile = existsSync(join(runDir(env.stateDir, run.id), POSITION_FILE));
   daemon.proc.kill("SIGTERM");
   const stopped = Date.now();
   const exit = (await daemon.exited).code;
-  slowestMs = Math.max(slowestMs, Date.now() - stopped);
-  return { state: ended.state, log, slowestMs, stderr: daemon.stderr(), positionFile, exit };
+  calls.push(["stop", Date.now() - stopped]);
+  const slowest = calls.reduce((a, b) => (b[1] > a[1] ? b : a));
+  return { state: ended.state, log, slowest, stderr: daemon.stderr(), positionFile, exit };
 }
 
 test("with the broker down a run reaches the same terminal state and the same log, and no call to the core waits on it", async (t) => {
@@ -131,7 +145,7 @@ test("with the broker down a run reaches the same terminal state and the same lo
   assert.equal(down.state, plain.state);
   assert.deepEqual(down.log, plain.log, "the same events, in the same order, with the same data");
   assert.equal(down.log.length, 5);
-  assert.ok(down.slowestMs < 3000, `the slowest call with the broker down took ${down.slowestMs} ms`);
+  assert.ok(down.slowest[1] < 3000, `the slowest call with the broker down (${down.slowest[0]}) took ${down.slowest[1]} ms`);
   assert.equal(down.exit, 0, "the core stops cleanly with the broker down");
   assert.equal(plain.exit, 0);
 

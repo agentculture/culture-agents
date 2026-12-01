@@ -219,11 +219,19 @@ class Core:
                 self.proc.wait(10)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
-        for pid in self.worker_pids():
+        pids = self.worker_pids()
+        for pid in pids:
             try:
-                os.kill(pid, signal.SIGKILL)
+                os.killpg(pid, signal.SIGKILL)  # a worker leads its own process group
             except OSError:
-                pass
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except OSError:
+                    pass
+        # A worker still writes into the tree until it is gone: wait before removing it.
+        deadline = time.monotonic() + 15
+        while any(_proc_alive(pid) for pid in pids) and time.monotonic() < deadline:
+            time.sleep(0.05)
         shutil.rmtree(self.root, ignore_errors=True)
 
     # -- the CLI ---------------------------------------------------------------------------

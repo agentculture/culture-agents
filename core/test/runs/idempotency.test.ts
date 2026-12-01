@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { request } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -14,6 +14,7 @@ import { apiVersion, type ActionRecord, type Run, type RunEvent } from "../../sr
 import { runDir } from "../../src/store/files.js";
 import { checkLiveness } from "../../src/store/liveness.js";
 import { listRunIds } from "../../src/store/run-store.js";
+import { removeTree } from "../support/teardown.js";
 import { CALLER, HANG, events, killDaemon, makeEnv, ok, refused, startDaemon, submitBody, waitFor, waitRun, type Env } from "./support.js";
 
 type Submitted = { run: Run; replayed?: boolean };
@@ -120,7 +121,11 @@ test("the daemon prunes keys on its housekeeping interval, not only at start", a
   await post(env, `/v1/runs/${made.run.id}/cancel`, 202, "control-action#accepted_response", { caller: CALLER });
   await waitRun(env, made.run.id, (r) => r.terminal, "terminal");
   assert.ok(existsSync(keyFile(env, "submit", "housekeep-1")));
-  rmSync(runDir(env.stateDir, made.run.id), { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); // the run left the store (retried: the exiting worker may still write a file)
+  // The run leaves the store. Its worker still writes there after its terminal event (its record, its
+  // socket), so it is waited out first; the daemon stays up, as the test needs, and `removeTree`
+  // checks the directory is really gone.
+  await waitFor(() => !checkLiveness(runDir(env.stateDir, made.run.id)).alive, 15_000, "the worker of the ended run to exit");
+  await removeTree(runDir(env.stateDir, made.run.id));
   await waitFor(() => !existsSync(keyFile(env, "submit", "housekeep-1")), 3000, "the key of a run that left the store to be pruned");
 });
 

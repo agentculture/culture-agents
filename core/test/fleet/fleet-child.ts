@@ -3,7 +3,7 @@
 // derives the serving core's certificate from the key before `main` takes it) and for a calling core
 // (a second key, trusted by the serving core), then reports what it saw as one JSON line.
 // Mode "off": no listen address. Mode "bad": `main` must refuse to start.
-import { readFileSync, rmSync, mkdtempSync } from "node:fs";
+import { readFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,6 +14,7 @@ import { loadTrust, resolveTrustPath } from "../../src/fleet/trust.js";
 import { hostEnv } from "../../src/sandbox/host-command.js";
 import { spawnWorker } from "../../src/worker/spawn.js";
 import { FakeRunService } from "../daemon/fake-service.js";
+import { killStoreWorkers, removeTree } from "../support/teardown.js";
 import { fakeDriver, newRun } from "../worker/helpers.js";
 import { writeTrust } from "./support.js";
 
@@ -32,10 +33,11 @@ async function workerSees(): Promise<boolean> {
   try {
     const worker = await spawnWorker({ stateDir, run: newRun(), driver: fakeDriver({ steps: [{ op: "started" }, { op: "hang" }] }), heartbeatMs: 50 });
     const env = readFileSync(`/proc/${worker.pid}/environ`, "utf8");
-    process.kill(worker.pid, "SIGKILL");
     return env.includes(`${FLEET_KEY_ENV}=`);
   } finally {
-    rmSync(stateDir, { recursive: true, force: true });
+    // The worker heartbeats into the state dir: it is gone before the directory is removed.
+    await killStoreWorkers(stateDir);
+    await removeTree(stateDir);
   }
 }
 

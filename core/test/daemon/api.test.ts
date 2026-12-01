@@ -35,7 +35,7 @@ before(async () => {
 });
 after(async () => {
   await daemon.stop();
-  env.cleanup();
+  await env.cleanup();
 });
 
 /** Every non-2xx body is a valid error with the HTTP status the contract fixes for its code. */
@@ -358,5 +358,5 @@ test("shutdown ends open streams", async () => {
   assert.equal(closed, false, "the stream is open until the daemon stops");
   await d.stop();
   assert.equal(await ended, 200, "the stream was open, and stopping the daemon closed it");
-  env2.cleanup();
+  await env2.cleanup();
 });

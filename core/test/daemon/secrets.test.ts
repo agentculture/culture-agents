@@ -25,7 +25,7 @@ test("a marked secret is absent from the worker, a host command and the sandbox 
       for (const where of ["core", "worker", "host", "sandbox"]) assert.ok(!seen[where]?.includes(name), `${name} absent from ${where}`);
     }
   } finally {
-    env.cleanup();
+    await env.cleanup();
   }
 });
 

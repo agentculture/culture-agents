@@ -85,7 +85,7 @@ async function runCore(extra: Record<string, string>, mode: string): Promise<Chi
     const code = await new Promise<number | null>((resolve) => child.once("exit", resolve));
     return { code, stderr, out: JSON.parse(out.trim().split("\n").pop() || "{}") as Record<string, unknown> };
   } finally {
-    env.cleanup();
+    await env.cleanup();
   }
 }
 

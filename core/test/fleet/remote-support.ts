@@ -164,7 +164,7 @@ export async function startCore(node: string, key: KeyObject, trusted: readonly 
     async stop() {
       await fleet.stop();
       await daemon.stop();
-      env.cleanup();
+      await env.cleanup();
     },
   };
 }

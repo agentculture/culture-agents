@@ -5,7 +5,7 @@ import type { Capabilities, RunEvent, StateData } from "../../src/contract/index
 import {
   CALLER,
   HANG,
-  TIMED,
+  FINISH_ON_STEER,
   events,
   getRun,
   killDaemon,
@@ -24,10 +24,10 @@ import {
 const lastState = (log: RunEvent[]) => [...log].reverse().find((e) => e.kind === "run.state")?.data as StateData;
 
 test("a worker survives a daemon SIGKILL: reported from disk, control reattached, counted against a limit, terminal state reached", async (t) => {
-  const env = makeEnv(t, [TIMED]);
+  const env = makeEnv(t, [FINISH_ON_STEER]);
   writeLimits(env, { runsPerRepository: 1 });
   const first = await startDaemon(t, env);
-  const run = await submit(env, "fake-timed", env.repoA);
+  const run = await submit(env, "fake-steered", env.repoA);
   await waitRun(env, run.id, (r) => r.state === "running", "running");
   const pid = run.worker_pid as number;
   await killDaemon(first);
@@ -46,17 +46,19 @@ test("a worker survives a daemon SIGKILL: reported from disk, control reattached
   // A deferred action is still refused at step 4, naming itself.
   assert.equal((await refused(env, "POST", `/v1/runs/${run.id}/pause`, "unsupported", { caller: CALLER })).capability, "pause");
   // The surviving run counts against the configured limit (written before the first start).
-  const limited = await refused(env, "POST", "/v1/runs", "limit_reached", submitBody("fake-timed", env.repoA));
+  const limited = await refused(env, "POST", "/v1/runs", "limit_reached", submitBody("fake-steered", env.repoA));
   assert.deepEqual(limited.limit, { name: "runs_per_repository", value: 1, active: 1, repo: env.repoA });
   assert.ok(processExists(pid), "the restart never signalled the worker");
 
+  // The run goes on to its end through the reattached control (it completes once steered with `finish`).
+  await ok(env, "POST", `/v1/runs/${run.id}/steer`, 202, "control-action#accepted_response", { caller: CALLER, message: "finish" });
   const ended = await waitRun(env, run.id, (r) => r.terminal, "terminal after restart", 10_000);
   assert.equal(ended.state, "succeeded");
   const result = await ok<{ state: string; summary: string | null }>(env, "GET", `/v1/runs/${run.id}/result`, 200, "run#run_result");
   assert.equal(result.state, "succeeded");
   assert.equal(result.summary, "done");
   await waitFor(() => !processExists(pid), 5000, "worker exit");
-  assert.equal((await submit(env, "fake-timed", env.repoA)).state, "queued", "the repository has room again");
+  assert.equal((await submit(env, "fake-steered", env.repoA)).state, "queued", "the repository has room again");
 });
 
 test("a fatal error in the daemon stops it with exit 2 and never touches the worker", async (t) => {
