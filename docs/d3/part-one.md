@@ -132,7 +132,7 @@ Also open, from the sources:
 - The bridge of culture-chat 0.12.0 and 0.12.1 refuses a core that is not exactly API 4.0, so it
   stops at connect against a 4.1 core. A bridge that serves a core of the same MAJOR with an
   equal or newer MINOR, still checking every answer against its 4.0 schemas, is a change in
-  culture-chat (deviation `d8`, proposed, not released). Until it is installed, a core beside a
+  culture-chat (deviation `d8`, approved; culture-chat 0.12.2). Until it is installed, a core beside a
   bridge stays at 4.0.
 - The control API has no structured event for a withdrawn question.
 - Events refused from an unknown origin are replayed after `links admit` only while the node

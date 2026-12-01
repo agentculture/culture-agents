@@ -2,7 +2,7 @@
   "plan_slug": "d3-chat-split",
   "schema_version": 2,
   "created": "2026-11-30T21:27:41Z",
-  "updated": "2026-12-01T16:02:30Z",
+  "updated": "2026-12-01T16:27:49Z",
   "deviations": [
     {
       "id": "d1",
@@ -110,7 +110,7 @@
         "t15"
       ],
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "classification": "needs-follow-up",
       "seq": 8
     }
