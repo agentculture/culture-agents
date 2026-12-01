@@ -14,6 +14,26 @@ This is working state, not a design document. The authoritative records are:
 
 ## D3 (chat split): planned, first wave running (written 2026-11-30)
 
+### Fleet state (2026-12-01, after pull request 24 merged; newer than every block below)
+
+- Pull request 24 merged (`9202b3d`, 0.18.2, published).
+- With the owner's go, Node 24.13.1 and the core and CLI 0.18.1 are on roles B
+  and C (own directory, not on PATH; unit `culture-agents-core`, started, not
+  enabled, stub harness, fleet transport on). Role A's core has the fleet on
+  too. All three list each other at API 4.0.
+- Checked and written into `docs/d3/part-one-acceptance.md` ("Runs on B and
+  C"): runs on B and C, remote runs A to B, A to C, C to B, B to A, token
+  refusals across hosts, result fetch. Not committed yet: branch
+  `runs/d3-acceptance-fleet` holds the edit; it needs a version bump and the
+  owner's go for a pull request.
+- **Found:** a question asked by a run on another member cannot be answered by
+  anyone (no remote answer route; the executing operator has no token; the
+  remote view has no `pending_questions`). Open for the owner; a candidate for
+  the part two design record (`t15`) or a fix of its own.
+- No run bridge on B or C (not asked). Real harness on aarch64 still NOT
+  VERIFIED; both remote kernels now list `landlock` among their security
+  modules, which the D2 record said B lacked (not tested further).
+
 ### Acceptance state (2026-12-01, later; newer than every block below)
 
 - `t13` is done: all counted checks passed on the three machines (stub harness), and

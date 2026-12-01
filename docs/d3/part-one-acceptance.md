@@ -22,7 +22,8 @@ core from npm, the CLI from PyPI; control API 4.0). Each chat node ran as a
 systemd **user** unit written by `culture-chat service install --apply`, with
 its link listener on the machine's private network address. Links: A dials B
 and C dials B (the line A-B, B-C); every node's trust list holds the other
-two. B and C have no Node, so the core ran only on A.
+two. For checks 1 to 9 B and C had no Node, so the core ran only on A. Node
+and the core were installed on B and C afterwards; see "Runs on B and C".
 
 The harness for the runs in checks 1 to 9 is the **stub** harness
 (`CULTURE_AGENTS_HARNESS_STUB=1`). The real harnesses, Claude Code and
@@ -43,7 +44,7 @@ SHA-256 of the sorted id list was equal on all three nodes.
 | 5 | A SIGKILL of one node during the partition | **measured** | in the triangle with the A-B link closed (A reaches B only through C): 20 messages from A, then `SIGKILL` of C's node, then 20 more from A at once. systemd restarted C's node (a new process 5.4 s after the kill, `NRestarts` 1). After the A-B link returned, every node holds both batches of 20 exactly once with the same ids. Not measured: how many of the second 20 were sent before C was back |
 | 6 | With a run's question posted to a thread, the chat server is stopped 5 times; each time the run reaches a terminal state, steer and cancel are accepted, and 0 runs change state because chat stopped | **measured** | 5 rounds on A, each with 2 runs submitted through the bridge (one that hangs, one that asks a question, its question post stored by the node first). Rounds 1, 3 and 5 stopped the node's unit (SIGTERM); rounds 2 and 4 sent `SIGKILL`. 3 s later, in all 5 rounds: both runs still `running`, the question still pending, `steer`, `cancel` and `answer` each `accepted`; the runs then ended `cancelled` and `succeeded`. 0 of 10 runs changed state because chat stopped. After a `SIGKILL` systemd restarts the node after 5 s, so in rounds 2 and 4 the node returned while the controls were being sent |
 | 7 | The machines include x86_64 and aarch64, and the IRC stack on them is still running afterwards | **seen** | A is x86_64, B and C are aarch64. The IRC server units on A and on B were `active` after the checks. C runs no IRC stack, so there was nothing to keep running there |
-| 8 | The record names the harness used; a run on another member or with a real harness is NOT VERIFIED | **seen** for a real harness on A; **NOT VERIFIED** for another member | checks 1 to 9 used the stub harness. Claude Code and OpenCode were then run on A with chat ("Real harnesses" below). No run was submitted to another member: the core ran on A only |
+| 8 | The record names the harness used; a run on another member or with a real harness is NOT VERIFIED | **seen** for a real harness on A; **NOT VERIFIED** for another member | checks 1 to 9 used the stub harness. Claude Code and OpenCode were then run on A with chat ("Real harnesses" below). No run was submitted to another member during these checks; that was done afterwards with the stub harness ("Runs on B and C" below) |
 | 9 | An agent that never connects to chat completes a run on one of the machines | **measured** | on A, `agents runs submit` with no chat involved: the run ended `succeeded`; the bridge's records never held it |
 
 No node refused any event during the checks (`links refusals` on each: none).
@@ -80,11 +81,51 @@ a valid test: the harness refused a bare `sleep`, the turn ended in 14 s, and
 the steer came after it (`unavailable`: no running turn to steer); the task
 was changed to a loop that the harness runs, and the row was run again.
 
+## Runs on B and C
+
+Run on 2026-12-01 after the owner allowed Node on B and C. Node 24.13.1 (the
+official arm64 build, its SHA-256 checked) and the core and CLI 0.18.1 from
+npm and PyPI were installed on each, in a directory of their own; 0.18.1 and
+0.18.0 differ only in tests. Each core ran as a systemd user unit with the
+stub harness and the fleet transport on its private network address; each
+core's trust list holds the other two. All three reported control API 4.0 and
+listed each other. Times are wall time of the CLI command, and for a command
+run on B or C they include the remote shell.
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| A run on B's own core and on C's own core | **measured** | on each: a run that writes 2 files ended `succeeded` (submit 1.0 s on B, 2.1 s on C); a hanging run took a steer and a cancel (`accepted`) and ended `cancelled`; a run that asks a question was answered with `agents runs answer` and ended `succeeded` |
+| A run submitted from A runs on B, and on C | **measured** | submit answered in 0.68 s (B) and 0.95 s (C); each run ended `succeeded`; the member recorded A's member name as the submitter |
+| It is steered and cancelled from A with its token | **measured** | steer 0.16 s and 0.19 s, cancel 0.13 s and 0.16 s, each `accepted`; the run read `cancelled` within 0.2 s. The token file on A had mode 0600 |
+| A wrong token is refused across hosts | **seen** | with another run's token in its place, the cancel was `denied` by the member (B and C); the run stayed `running` |
+| A cancel without the token is refused across hosts | **seen** | `agents runs cancel --without-token` from A was `denied` by B and by C ("only on this core's own control socket"); the run stayed `running` |
+| A brings a remote run's commits into its checkout | **measured** | `agents runs result` fetched the run's branch (2 files) in 0.16 s from B and 0.27 s from C, once A's checkout held the member's base commit. The three test repositories were made separately, so the first try failed with the documented "lacks these prerequisite commits" |
+| Members other than A as the caller | **seen** | from C to B and from B to A: submit, `succeeded`, steer and cancel `accepted`, `cancelled` |
+
+### Found: a remote run's question cannot be answered
+
+A run submitted from one member to another asked its question (the caller sees
+it in the run's events). Then:
+
+- `agents runs answer` on the caller answered `not_found: No run`: the caller's
+  core has no route that sends an answer to another member.
+- `agents runs answer` on the executing member was refused by the CLI: that
+  member's operator holds no token for the run, and `--without-token` exists
+  only for `cancel`.
+- `agents runs show` on the caller does not list the pending question of a
+  remote run (no `pending_questions` in the remote view).
+
+So with API 4.0 nobody can answer a question asked by a run on another member;
+it ends by cancel or by its time limit. The four runs left waiting this way
+were cancelled by their callers. This is open for the owner (a remote answer
+route is not in the plan).
+
 ## NOT VERIFIED
 
 - A question asked by a real harness and answered through chat (no ask path).
-- Any real harness on aarch64, and any run on B or C.
-- A run on another member with chat in the picture.
+- Any real harness on aarch64. B and C ran the stub harness only.
+- A run on B or C with chat in the picture: no run bridge is installed there,
+  and a bridge does not serve a run on another member.
 - A cut of the network itself (a firewall rule or an unplugged cable), as
   opposed to closing the link from one side.
 - Restart after a reboot (`enable` plus lingering). No machine was rebooted.
