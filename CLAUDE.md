@@ -65,9 +65,9 @@ host, part two across hosts) and D3 part one, a control plane without chat. On d
   - Questions work end to end only with the stub harness: Claude Code and OpenCode have no ask path and report `answer` unsupported.
   - A person cannot own a run through the bridge until person sign-in exists in part two (deviation d6); only an agent owner can answer through chat.
   - The bridge serves runs on its own host only, never a run on another member.
-  - A question asked by a run on another member is answered from the member that submitted the run (API 4.1): `agents runs show` there lists it and `agents runs answer` sends the answer with the run's token; the executing member's operator holds no token for the run and cannot answer it. Under API 4.0 nobody could answer such a question. The remote answer is NOT VERIFIED on real machines.
+  - A question asked by a run on another member is answered from the member that submitted the run (API 4.1): `agents runs show` there lists it and `agents runs answer` sends the answer with the run's token; the executing member's operator holds no token for the run and cannot answer it. Under API 4.0 nobody could answer such a question. The remote answer was run on 3 real machines with the stub harness (`docs/d3/part-one-acceptance.md`).
   - A real harness on aarch64 is NOT VERIFIED.
-  - No real network cut, reboot, `service upgrade` or `service rollback`, or import of real agentirc accounts was run on the machines (NOT VERIFIED).
+  - No real network cut, reboot or import of real agentirc accounts was run on the machines (NOT VERIFIED); `service upgrade`, and the roll back after a failed start, were seen on one machine.
   - Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and whether they join culture-chat is part two's design (planned).
   - The IRC stack and irc-lens still run beside culture-chat: nothing is migrated or archived, and message history is not carried over (owner decision).
 

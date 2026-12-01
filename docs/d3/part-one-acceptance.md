@@ -128,8 +128,50 @@ calling member answers the question of a run it submitted on another member
 with the run's token (`POST /v1/fleet/runs/{run_id}/answer`, sent only to a
 member that announced 4.1), and `agents runs show` on the caller lists the
 pending question. The executing member's operator still cannot answer it
-without the token. The fix is tested on one machine only (two cores on
-loopback); it is NOT VERIFIED on real machines until it is run there.
+without the token.
+
+## The remote answer and the upgrade, run afterwards
+
+Run on 2026-12-01 on the same 3 machines with the stub harness, first with a
+build of the fix on B and C beside A at 0.18.0 (API 4.0), then with the
+released culture-agents 0.19.0 (API 4.1) on all three. Two local models
+(OpenCode with its `cortex` and `worker` models) were used as live testers on a
+written list of claims, one at a time, each with 45 minutes; the orchestrator
+ran the checks first and checked the testers' reports against the cores. Times
+are wall time of the CLI command; over a remote shell they include it.
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| A caller at 4.1 answers the question of a run on a member at 4.1 | **measured** | C to B and B to C: `agents runs show` on the caller lists the question (text and `--json`), `agents runs answer` is `accepted`, the run ends `succeeded` and its file is on the run's branch. Answer times 0.73 s to 1.54 s over a remote shell (worker); A to C on the released packages 0.21 s |
+| A second answer, an unknown question and the executing member's operator are refused | **seen** | a second answer: `conflict`; a well-formed question id the run never asked: `not_found` naming the run and the question; `agents runs answer` on the executing member: refused, no token is stored there |
+| A question with choices | **seen** | `runs show` lists the choices; `--choice` answers it; the run records the choice id |
+| A caller at 4.0 with a member at 4.1 | **seen** | submit, show, logs, steer, cancel and result work; `runs show` does not list the question and does not fail; `runs answer` answers `not_found: No run`, which is the 4.0 CLI's old message and is misleading |
+| A caller at 4.1 with a member at 4.0 | **seen** | submit works; `runs show` lists no question; `runs answer` is refused `unsupported`, naming the member and API 4.1; the run was cancelled from the caller |
+| Local runs and a cancel without the token at 4.1 | **seen** | on B and C: files, steer and cancel, and a question answered locally; a cancel without the token from another member is `denied`, and accepted on the member's own socket |
+| The bridge beside a 4.1 core | **seen** (once) | on A, culture-chat 0.12.3 and core 0.19.0: a run submitted through the bridge ended `succeeded`; its result post is stored once on A and once on C with the same id |
+| `service upgrade`, and the roll back after a failed start | **seen** on A | the upgrade from 0.12.0 to 0.12.2 failed its check after 3 s (the bridge had exited because the node's socket was not there yet, and its unit was restarting) and rolled back; everything was active again on 0.12.0. With `--settle 10` it succeeded. With 0.12.3, where the bridge waits for its node, the upgrade succeeded with the default check and no restart |
+
+The `cortex` tester ended early on a malformed tool call after 7 of its 9
+items; the `worker` tester finished all 9. Both left no run active. One claim of
+each was wrong and is not recorded as a finding: a "token bug" that was an
+answer sent from the executing member, and a difference in JSON errors between
+4.0 and 4.1 that is the same in both.
+
+Found, and open:
+
+- The CLI's own errors (for example "no token is stored") carry no
+  `error_code` in `--json`; errors from the core do.
+- After a run ends, the CLI has removed its token, and a later `steer`,
+  `cancel` or `answer` says "this user did not submit it with this CLI" to the
+  user who did.
+- A malformed question id is refused with the contract's pattern, not with "no
+  such question".
+- A steer sent while a stub run was still queued was accepted.
+- There is no verb that lists the local core's own aliases.
+
+Not run: a real harness on a remote run; a question's time limit; a stop
+of the bridge during its wait and the failing case of the upgrade's socket
+check under real systemd.
 
 ## NOT VERIFIED
 
@@ -140,7 +182,8 @@ loopback); it is NOT VERIFIED on real machines until it is run there.
 - A cut of the network itself (a firewall rule or an unplugged cable), as
   opposed to closing the link from one side.
 - Restart after a reboot (`enable` plus lingering). No machine was rebooted.
-- `service upgrade` and `service rollback` on a real machine.
+- `service rollback` as a verb on a real machine (`service upgrade` and the
+  roll back after a failed start were seen on A, above).
 - The import of real agentirc accounts. The accounts used here were made new.
 - More than 100 messages in a batch, and any measure of throughput or delay.
 - Clocks far apart between machines. The three were in step (`clock_skew` 0).
