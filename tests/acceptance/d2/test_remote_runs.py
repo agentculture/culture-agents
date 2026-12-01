@@ -164,3 +164,35 @@ def test_result_brings_the_run_branch_into_the_callers_checkout_from_a_bundle(
     assert logs.rc == 0, logs.err
     on_thor = thor.core.cli("runs", "logs", run_id, "--limit", "50", "--json")
     assert logs.json()["events"] == on_thor.json()["events"], "the same events, unredacted"
+
+
+def test_the_caller_sees_a_remote_runs_question_and_answers_it_and_the_run_succeeds(
+    fleet,
+) -> None:
+    """API 4.1: ``runs show`` on the caller lists the question; ``runs answer`` there answers it."""
+    thor, caller = fleet
+    sent = _submit(caller, "ask: which name?\nfiles: named.txt", "--no-base")
+    assert sent.rc == 0, sent.err
+    run_id = sent.json()["run"]["id"]
+
+    def pending() -> list:
+        shown = caller.core.cli("runs", "show", run_id, "--json")
+        assert shown.rc == 0, shown.err
+        return shown.json().get("pending_questions") or []
+
+    wait_for("the caller to see thor's question", lambda: len(pending()) == 1, 20)
+    question = pending()[0]["id"]
+    text = caller.core.cli("runs", "show", run_id)
+    assert f"pending question: {question}" in text.out, text.out
+
+    answered = caller.core.cli(
+        "runs", "answer", run_id, "--question", question, "--answer", "blue", "--json"
+    )
+    assert answered.rc == 0, answered.err
+    assert answered.json()["action"]["outcome"] == "accepted"
+    assert thor.core.wait_terminal(run_id, 30)["state"] == "succeeded"
+    assert "named.txt" in branch_files(thor.core.repos[0], run_id)
+    kinds = [e["kind"] for e in thor.core.events(run_id)]
+    assert kinds.count("run.answer") == 1, "the answer reached the run on thor once"
+    final = caller.core.cli("runs", "show", run_id, "--json").json()
+    assert (final["state"], final["pending_questions"]) == ("succeeded", [])

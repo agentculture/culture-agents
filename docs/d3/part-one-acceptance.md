@@ -120,6 +120,14 @@ it ends by cancel or by its time limit. The four runs left waiting this way
 were cancelled by their callers. This is open for the owner (a remote answer
 route is not in the plan).
 
+Fixed in control API 4.1 (culture-agents 0.19.0), on the owner's decision: the
+calling member answers the question of a run it submitted on another member
+with the run's token (`POST /v1/fleet/runs/{run_id}/answer`, sent only to a
+member that announced 4.1), and `agents runs show` on the caller lists the
+pending question. The executing member's operator still cannot answer it
+without the token. The fix is tested on one machine only (two cores on
+loopback); it is NOT VERIFIED on real machines until it is run there.
+
 ## NOT VERIFIED
 
 - A question asked by a real harness and answered through chat (no ask path).

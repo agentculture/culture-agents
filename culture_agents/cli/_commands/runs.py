@@ -21,6 +21,9 @@ CLI stores it for the submitting user (``_tokens``: a 0600 file in a 0700 direct
 ``submit --print-token`` asks. One exception (deviation d1): ``cancel --without-token``
 sends no token, for the core's socket owner.
 
+API 4.1: ``answer`` on a run on another member goes through this core's fleet route to the
+member that executes it, with the stored token, and ``show`` lists that run's pending questions.
+
 Task text and steer messages are data sent verbatim, never interpreted.
 """
 
@@ -31,7 +34,6 @@ import sys
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from urllib.parse import quote
 
 from culture_agents.cli import _caller_ref, _fetch, _mode, _render, _stream, _text, _tokens
 from culture_agents.cli._client import CoreClient
@@ -50,10 +52,6 @@ from culture_agents.cli._commands._runs_tokens import with_token as _with_token
 from culture_agents.cli._errors import EXIT_ENV_ERROR, EXIT_USER_ERROR, CliError, CoreError
 from culture_agents.cli._remote import check_submit, remote_base, usage
 from culture_agents.cli._render import Rendered
-
-
-def _run_route(run_id: str) -> str:
-    return f"/v1/runs/{quote(run_id, safe='')}"
 
 
 def _principal(client: CoreClient, caller: str | None, kind: str | None) -> dict[str, str]:
@@ -314,10 +312,11 @@ def runs_answer(
             "run_token": token,
         }
     )
+    remote = client.is_remote(run_id)
     try:
-        sent = client.post(_run_route(run_id) + "/answer", "accepted_response", body)
+        sent = client.post(client.run_route(run_id)[0] + "/answer", "accepted_response", body)
     except CoreError as exc:
-        exc.remediation = _ANSWER_HINTS.get(exc.error_code, exc.remediation)
+        exc.remediation = _answer_hint(exc, run_id if remote else None)
         raise
     done = _render.accepted(sent)
     return _keyed(done, idempotency_key, False) if idempotency_key else done
@@ -338,6 +337,25 @@ _ANSWER_HINTS = {
         "before answering again; it is not retried"
     ),
 }
+
+
+def _answer_hint(exc: CoreError, remote_run: str | None) -> str:
+    """What to do about a refused answer; for a run on another member, name that member."""
+    if remote_run is not None:
+        node = _text.visible(remote_run.split("-", 1)[0])
+        if exc.error_code == "unsupported" and exc.detail.get("capability") == "placement":
+            return (
+                f"the run is on {node}: an answer to it needs API 4.1 or later on {node} and on "
+                f"this core, and the fleet transport on here; upgrade {node} (and this core), or "
+                "see 'agents agents list' for the version each member announced"
+            )
+        if exc.error_code == "unavailable":
+            return (
+                f"the run is on {node}, which this core could not reach or which did not confirm "
+                f"the answer: check 'agents runs show <run_id>' (it lists the question while it "
+                "is still pending) before answering again; it is not retried"
+            )
+    return _ANSWER_HINTS.get(exc.error_code, exc.remediation)
 
 
 def runs_attach(run_id: str, after: int | None = None) -> None:

@@ -78,7 +78,7 @@ _RESIDENT_PROMPT = {
 
 
 def _api_version_check() -> dict[str, object]:
-    """The control API version this CLI speaks. A core of another MAJOR refuses it (4.0)."""
+    """The control API version this CLI speaks; it refuses another MAJOR or an older MINOR."""
     from culture_agents.cli._client import CLIENT_API_VERSION
 
     return {
@@ -86,8 +86,9 @@ def _api_version_check() -> dict[str, object]:
         "passed": True,
         "severity": "info",
         "message": (
-            f"this CLI speaks control API {CLIENT_API_VERSION}; a core of another MAJOR version "
-            "is refused (the core's own version: GET /v1/version on its socket)"
+            f"this CLI speaks control API {CLIENT_API_VERSION}; a core of another MAJOR version, "
+            "or of an older MINOR, is refused (the core's own version: GET /v1/version on its "
+            "socket)"
         ),
         "remediation": "",
     }

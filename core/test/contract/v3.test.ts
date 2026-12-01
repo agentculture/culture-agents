@@ -41,11 +41,11 @@ function valid<T>(schema: SchemaName, path: string): T {
   return result.value as T;
 }
 
-test("contract 3.0 and its MINOR additions are history: this core speaks API 4.0, and no 2.0 or 3.x client is compatible with it", () => {
-  assert.equal(apiVersion, "4.0");
+test("contract 3.0 and its MINOR additions are history: this core speaks API 4.1, and no 2.0 or 3.x client is compatible with it", () => {
+  assert.equal(apiVersion, "4.1");
   for (const old of ["2.0", "3.0", "3.1", "3.2", "3.3"]) {
     assert.equal(isCompatible(old, apiVersion), false, `a ${old} client is refused`);
-    assert.equal(isCompatible(apiVersion, old), false, `a 4.0 client refuses a ${old} core`);
+    assert.equal(isCompatible(apiVersion, old), false, `a 4.1 client refuses a ${old} core`);
   }
   assert.equal(exitCodeFor("incompatible_version"), 2);
   const refusal = valid<{ error: ErrorBody }>("error", "error/root.incompatible-version").error;

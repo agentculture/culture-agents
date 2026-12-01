@@ -1,6 +1,6 @@
 # culture-agents control-plane contract
 
-API version **4.0** (single source: `api.json` → `api_version`).
+API version **4.1** (single source: `api.json` → `api_version`).
 
 This directory is the contract between the TypeScript core daemon and every
 client of it, starting with the Python `agents` CLI. The JSON Schemas
@@ -23,7 +23,9 @@ a MAJOR bump that adds a caller reference on submit, a per-run token that
 `steer`, `cancel` and `answer` need, except a cancel the control socket's
 owner makes without it, and the run's W3C trace context on every run the core
 serves (see [Changes in 4.0](#changes-in-40)); a
-3.x client and a 4.0 core refuse each other. The shapes are fixed here.
+3.x client and a 4.0 core refuse each other. Version 4.1 is a MINOR addition:
+the answer to a question of a run on another member, and that run's pending
+questions in its remote view (see [Changes in 4.1](#changes-in-41)). The shapes are fixed here.
 Some of the behaviour behind them is not built yet. Every such rule below is
 marked **(planned)** with the task of the D2 plan
 (`docs/plans/2026-11-26-d2-fleet-and-recovery.md`) that builds it, and
@@ -373,6 +375,10 @@ Between cores:
 - (4.0) Every remote-run route of 3.2 and 3.3 is in 4.0, so every 4.0 member
   serves them all. A 3.x member and a 4.0 core are of different MAJORs: they
   never list each other and their calls are answered `incompatible_version`.
+- (4.1) The calling core sends `fleet.runs.answer` only to a member that
+  announced 4.1 or later, and otherwise answers `unsupported` (`placement`)
+  without sending anything. A 4.0 core and a 4.1 core list each other and
+  serve each other's 4.0 routes in both directions.
 
 ### Unreadable runs (3.2)
 
@@ -668,6 +674,49 @@ schemas.
 - **No vendor types.** The field is W3C Trace Context only; no type of a trace
   receiver or of an SDK is part of the contract.
 
+## Changes in 4.1
+
+Version 4.1 is one MINOR addition to 4.0, made on the owner's decision after
+the D3 part one acceptance found that a question asked by a run on another
+member could not be answered by anyone (`docs/d3/part-one-acceptance.md`). A
+4.0 client works with a 4.1 core; a 4.1 client refuses a 4.0 core, which has
+no remote answer (the client rule above). Between cores the rule is unchanged:
+same MAJOR, any MINOR.
+
+| Change | Where | Required in 4.1 |
+| --- | --- | --- |
+| `api_version` is `4.1` | `api.json`, `GET /v1/version` | yes |
+| `fleet.runs.answer`: an answer to one pending question of a run on another member, carrying the run's token | new route `POST /v1/fleet/runs/{run_id}/answer` on the control socket and over the fleet transport; request `answer_request`, response `accepted_response` | new in 4.1; with the fleet transport off it answers `unsupported`, capability `placement` |
+| `pending_questions` on the remote run, the same shape as the local run's | `remote.json` (and so `fleet.runs.show`, the remote `submit_response` and the `run` of a reachable run view) | sent only to a caller whose `Agents-Api-Version` is 4.1 or later; always empty on a terminal run |
+
+### A remote run's questions (4.1)
+
+- **Answer.** The calling core checks the body against `answer_request` (the
+  token is required: `invalid` without it; `without_token` is not a field of an
+  answer, so it is `invalid` too) and sends it once to the member that the run
+  id's node names. That member answers only a run this member submitted
+  (`denied` otherwise, before the run is touched), then runs the same checks as
+  a local answer (see [Operator questions](#operator-questions)): a wrong token
+  is `denied`, a second answer `conflict`, an answer that does not fit
+  `invalid`. Its refusal is relayed naming the member. The executing member's
+  own operator holds no token for the run and cannot answer it: `without_token`
+  stays cancel only (deviation d1).
+- **Version rule.** The calling core sends the answer only to a member that
+  announced 4.1 or later, and otherwise answers `unsupported` (`placement`)
+  naming both versions, sending nothing. The call has the 5 second timeout and
+  1 MiB read cap of the other remote control calls; a member that does not
+  answer is `unavailable`, and the answer is never retried.
+- **The view.** The remote run carries `pending_questions` as the executing
+  member reads them from the run's event log. A response field is a MAJOR
+  change under the rule above, because a client of the older version validates
+  closed objects. So the field is sent only to a caller that announced 4.1 or
+  later in its `Agents-Api-Version` header: the executing member leaves it out
+  for a 4.0 calling core, and the calling core leaves it out for a client of
+  its socket that sent 4.0 or no header. Every response a 4.0 caller receives
+  stays valid under the 4.0 schemas.
+- Nothing about a remote run or its answer is stored on the calling core, and
+  the token appears in no response, event or error.
+
 ## Routes
 
 The authoritative list is `api.json` → `routes`, which gives each route's
@@ -698,6 +747,7 @@ possible errors and CLI verb.
 | `fleet.runs.attach` | `GET /v1/fleet/runs/{run_id}/attach?after=` | 200 SSE of `event.json` | `agents runs attach` of a remote run (3.2) |
 | `fleet.runs.steer` | `POST /v1/fleet/runs/{run_id}/steer` | 202 `accepted_response` | `agents runs steer` of a remote run (3.2) |
 | `fleet.runs.cancel` | `POST /v1/fleet/runs/{run_id}/cancel` | 202 `accepted_response` | `agents runs cancel` of a remote run (3.2) |
+| `fleet.runs.answer` | `POST /v1/fleet/runs/{run_id}/answer` | 202 `accepted_response` | `agents runs answer` of a remote run (4.1) |
 | `fleet.aliases` | `GET /v1/fleet/aliases?member=` | 200 `remote.json#/$defs/alias_list` | `agents agents aliases` (3.2) |
 | `runs.unreadable` | `GET /v1/runs/unreadable` | 200 `unreadable.json` | `agents runs unreadable` (3.2) |
 | `fleet.runs.logs` | `GET /v1/fleet/runs/{run_id}/events?after=&limit=` | 200 `event_page` | `agents runs logs` of a remote run (3.3) |
@@ -1050,7 +1100,9 @@ measured.
   harness wants a decision on one action, and `tool` may name it).
 - A pending question is one with no `run.answer` yet. The run lists them in
   `pending_questions`, read from its log, so they are still pending after a
-  core restart.
+  core restart. (4.1) A run on another member lists them in its remote view,
+  and the member that submitted it answers through `fleet.runs.answer` (see
+  [A remote run's questions](#a-remote-runs-questions-41)).
 - `POST .../answer` answers one question. For a `question`, the request gives
   `answer` (free text, when `free_text` is true), `choice_ids` (ids from
   `choices`, more than one only when `multiple` is true), or both. For an

@@ -18,7 +18,13 @@
  * - `GET /v1/fleet/runs/{id}/result` and `GET .../bundle` (3.3, bundle.ts): the outcome of a finished
  *   run this member submitted, and its branch as a git bundle holding only that run's ref. Events,
  *   result and bundle cross unredacted; events and bundle carry the sensitivity header.
+ * - `POST /v1/fleet/runs/{id}/answer` (4.1): an answer to one pending question of a run this member
+ *   submitted, carrying the run's token, checked by the run service exactly as a local answer is (a
+ *   wrong token `denied`, a second answer `conflict`). An answer never goes without the token.
  * - `GET /v1/fleet/aliases`: this host's aliases and what the allow-list permits on each, no path.
+ *
+ * The run as another member sees it (`remoteView`) carries its `pending_questions` (4.1) only to a
+ * caller whose version header is 4.1 or later (`remoteRunFor`); a 4.0 caller gets the 4.0 shape.
  *
  * Every one of these routes requires the `Agents-Api-Version` header and serves a caller of the same
  * MAJOR whatever its MINOR (contract/README.md, "Calls between cores"). Bodies are capped (1 MiB).
@@ -46,6 +52,7 @@ import { hostEnv, runCommand } from "../sandbox/host-command.js";
 import { aliasList, resolveAlias, type AliasState } from "./aliases.js";
 import { BUNDLE_TIMEOUT_MS, markUnredacted, serveRunBundle } from "./bundle.js";
 import { MAX_PAGE_BYTES } from "./remote-attach.js";
+import { remoteRunFor, requestVersion } from "./remote.js";
 import { allowReplyFor, FLEET_TIMEOUT_MS } from "./transport.js";
 import type { TrustEntry } from "./trust.js";
 
@@ -93,12 +100,13 @@ export function checkPeerVersion(req: IncomingMessage, own: string, required = t
   });
 }
 
-/** The run as another member sees it: no repository path. */
-export function remoteView(run: Run): RemoteRun {
+/** The run as another member of API `version` sees it: no repository path; its pending questions only from 4.1. */
+export function remoteView(run: Run, version?: string): RemoteRun {
   if (run.submitter === undefined || run.base_commit === undefined) throw new ControlError("internal", `Run ${run.id} has no recorded submitter or base commit.`);
-  const { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, caller_ref, trace } = run;
+  const { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, caller_ref, trace, pending_questions } = run;
   // `trace` is this member's own (its exporter's ids and state); the calling core passes it on unchanged.
-  return { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, ...(caller_ref !== undefined && { caller_ref }), ...(trace !== undefined && { trace }) };
+  const view = { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, ...(caller_ref !== undefined && { caller_ref }), ...(trace !== undefined && { trace }), ...(pending_questions !== undefined && { pending_questions }) };
+  return remoteRunFor(view, version);
 }
 
 /** A run this member submitted, or `not_found` / `denied`. */
@@ -147,7 +155,7 @@ async function submit({ d, member, req, res }: Call): Promise<void> {
   const sent = await d.service.submit(request, submitter, { keyNamespace: `member:${member.node}`, digestOf: r, remote: true, ...(r.base_commit !== undefined && { baseRef: r.base_commit }) });
   // The run's token goes back to the member that submitted it, once; that member's caller holds it (contract 4.0).
   // A replay carries none: the executing core never issues a token for a repeated submit.
-  return sendJson(res, 201, "remote#submit_response", { run: remoteView(sent.run), ...(sent.run_token !== undefined && { run_token: sent.run_token }), ...(sent.replayed === true && { replayed: true }), ...(sent.warnings && { warnings: sent.warnings }) });
+  return sendJson(res, 201, "remote#submit_response", { run: remoteView(sent.run, requestVersion(req.headers)), ...(sent.run_token !== undefined && { run_token: sent.run_token }), ...(sent.replayed === true && { replayed: true }), ...(sent.warnings && { warnings: sent.warnings }) });
 }
 
 function intParam(url: URL, name: string, max: number, fallback: number): number {
@@ -196,10 +204,18 @@ async function control(c: Call, kind: "steer" | "cancel"): Promise<void> {
   return sendJson(c.res, 202, "control-action#accepted_response", accepted);
 }
 
+/** An answer to one pending question (4.1); the run service checks the token, the question and the answer. */
+async function answer(c: Call): Promise<void> {
+  await ownRun(c);
+  const body = await readJsonBody(c.req);
+  checkBody("control-action#answer_request", body);
+  return sendJson(c.res, 202, "control-action#accepted_response", await c.d.service.answer(c.runId, body as never));
+}
+
 type Handler = (c: Call) => Promise<void>;
 
 const RUN_ROUTES: Record<string, Handler> = {
-  "GET ": async (c) => sendJson(c.res, 200, "remote", remoteView(await ownRun(c))),
+  "GET ": async (c) => sendJson(c.res, 200, "remote", remoteView(await ownRun(c), requestVersion(c.req.headers))),
   "GET events": events,
   "GET result": async (c) => sendJson(c.res, 200, "run#run_result", await c.d.service.getResult((await ownRun(c)).id)),
   "GET bundle": async (c) => {
@@ -209,13 +225,14 @@ const RUN_ROUTES: Record<string, Handler> = {
   },
   "POST steer": (c) => control(c, "steer"),
   "POST cancel": (c) => control(c, "cancel"),
+  "POST answer": answer,
 };
 
 /** The handler for `method path`, with the run id of the path as sent; null when it is none of these routes. */
 function route(method: string, path: string): { handler: Handler; rawId: string } | null {
   if (method === "POST" && path === "/v1/fleet/runs") return { handler: submit, rawId: "" };
   if (method === "GET" && path === "/v1/fleet/aliases") return { handler: async (c) => sendJson(c.res, 200, "remote#alias_list", aliasList(c.d.node, c.d.aliases(), c.d.allowlist().entries)), rawId: "" };
-  const m = /^\/v1\/fleet\/runs\/([^/]+)(?:\/(events|result|bundle|steer|cancel))?$/.exec(path);
+  const m = /^\/v1\/fleet\/runs\/([^/]+)(?:\/(events|result|bundle|steer|cancel|answer))?$/.exec(path);
   const handler = m ? RUN_ROUTES[`${method} ${m[2] ?? ""}`] : undefined;
   return m && handler ? { handler, rawId: m[1] ?? "" } : null;
 }

@@ -55,7 +55,7 @@ without chat.
   - Questions work end to end only with the stub harness: Claude Code and OpenCode have no ask path and report `answer` unsupported.
   - A person cannot own a run through the bridge until person sign-in exists in part two (deviation d6); only an agent owner can answer through chat.
   - The bridge serves runs on its own host only, never a run on another member.
-  - A question asked by a run on another member cannot be answered by anyone under API 4.0: there is no remote answer route, the executing member's operator holds no token for the run, and the remote view has no `pending_questions`; such a run ends by cancel or by its time limit.
+  - A question asked by a run on another member is answered from the member that submitted the run (API 4.1): `agents runs show` there lists it and `agents runs answer` sends the answer with the run's token; the executing member's operator holds no token for the run and cannot answer it. Under API 4.0 nobody could answer such a question. The remote answer is NOT VERIFIED on real machines.
   - A real harness on aarch64 is NOT VERIFIED.
   - No real network cut, reboot, `service upgrade` or `service rollback`, or import of real agentirc accounts was run on the machines (NOT VERIFIED).
   - Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and whether they join culture-chat is part two's design (planned).
@@ -67,7 +67,7 @@ without chat.
 **Not built:** automatic placement across hosts (planned), D3 part two through D6, `pause`,
 `resume` and delegation (both answer `unsupported`), `artifacts` (no route or
 verb) (planned), an ask path in the Claude Code and OpenCode drivers, Codex,
-a remote answer route, chat code in the core (chat reaches a run only through culture-chat's run
+chat code in the core (chat reaches a run only through culture-chat's run
 bridge, a client of the control API). Nothing is archived: recovery is the condition for archiving
 `agent-lifecycle` and `cultureagent`. Issue
 [#2](https://github.com/agentculture/culture-agents/issues/2) is the
@@ -217,15 +217,15 @@ uv run python scripts/harness-smoke.py --stage config --require config
 The core and the CLI share the socket path: `$CULTURE_AGENTS_SOCKET`, else
 `$XDG_RUNTIME_DIR/culture-agents/core.sock`, else
 `${XDG_STATE_HOME:-$HOME/.local/state}/culture-agents/core.sock` (never under `/tmp`).
-The control API is version 4.0 (`contract/api.json`): it holds the D2 part one shapes plus the fleet member list, remote runs, the unreadable runs list and a remote run's logs, result and bundle, and (4.0) the caller reference, the run token and the run's trace context, and
+The control API is version 4.1 (`contract/api.json`): it holds the D2 part one shapes plus the fleet member list, remote runs, the unreadable runs list and a remote run's logs, result and bundle, and (4.0) the caller reference, the run token and the run's trace context, and (4.1) the answer to a remote run's question and a remote run's pending questions, and
 `contract/README.md` marks the behaviour that is not built yet as (planned).
 
 API 4.0 is a MAJOR bump with no compatibility layer: a 3.x CLI, core or fleet member and a 4.0
 one refuse each other (exit 2, `incompatible_version`), so every core, CLI and fleet member
 moves together, and runs still active from before 4.0 cannot be steered, cancelled or answered
-(`docs/d3/upgrade-to-4.md`). **Token rule:** a submit returns the run's `run_token` once, never on a
+(`docs/d3/upgrade-to-4.md`). API 4.1 is a MINOR addition (the remote answer): a 4.0 CLI works with a 4.1 core, a 4.1 CLI refuses a 4.0 core, and a 4.1 core sends an answer only to a member that announced 4.1 or later (`unsupported` otherwise). **Token rule:** a submit returns the run's `run_token` once, never on a
 replay (the core keeps only its hash); `steer`, `cancel` and `answer` must carry it (missing is `invalid`,
-wrong or absent on the core is `denied`); `steer` and `cancel` on remote runs too (there is no remote answer route). One exception (owner-approved
+wrong or absent on the core is `denied`); `steer`, `cancel` and `answer` on remote runs too (the remote answer is API 4.1). One exception (owner-approved
 deviation d1): the socket's owner may cancel, and only cancel, a run without its token by sending
 `without_token: true` in place of `run_token` (`agents runs cancel <run_id> --without-token`);
 the core accepts it only on its own control socket, never over the fleet transport (a remote

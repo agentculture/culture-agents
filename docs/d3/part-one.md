@@ -94,9 +94,10 @@ their state; the run bridge; and systemd user units with upgrade and rollback ve
   middle node, by two paths in a triangle, after a closed link and after a node was killed
   during a partition. A node outside a room's scope never receives its messages.
 
-It may **not** rely on: a question through chat from Claude Code or OpenCode, answering a
-question of a run on another member, a person as a run's owner, the bridge for a run on another
-member, or anything of part two (below).
+It may **not** rely on: a question through chat from Claude Code or OpenCode, a person as a
+run's owner, the bridge for a run on another member, or anything of part two (below). Answering a
+question of a run on another member is API 4.1 (`docs/d2/remote-runs.md`, "Answering a remote
+run's question"), built after part one was accepted and NOT VERIFIED on real machines.
 
 ## Gaps, stated plainly
 
@@ -105,7 +106,7 @@ These sentences are the same in the five prompt files.
 - Questions work end to end only with the stub harness: Claude Code and OpenCode have no ask path and report `answer` unsupported.
 - A person cannot own a run through the bridge until person sign-in exists in part two (deviation d6); only an agent owner can answer through chat.
 - The bridge serves runs on its own host only, never a run on another member.
-- A question asked by a run on another member cannot be answered by anyone under API 4.0: there is no remote answer route, the executing member's operator holds no token for the run, and the remote view has no `pending_questions`; such a run ends by cancel or by its time limit.
+- A question asked by a run on another member is answered from the member that submitted the run (API 4.1): `agents runs show` there lists it and `agents runs answer` sends the answer with the run's token; the executing member's operator holds no token for the run and cannot answer it. Under API 4.0 nobody could answer such a question. The remote answer is NOT VERIFIED on real machines.
 - A real harness on aarch64 is NOT VERIFIED.
 - No real network cut, reboot, `service upgrade` or `service rollback`, or import of real agentirc accounts was run on the machines (NOT VERIFIED).
 - Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and whether they join culture-chat is part two's design (planned).
@@ -125,7 +126,9 @@ Also open, from the sources:
 - Run output is not redacted: the bridge's result post carries the last 2,000 characters of what
   the run printed to every node in the room's scope, made inert but not filtered.
 - The bridge refuses a core that is not exactly API 4.0, so a new MINOR version of the control
-  API needs its schemas copied into culture-chat again; the owner has not ruled on that.
+  API needs its schemas copied into culture-chat again; the owner has not ruled on that. API 4.1
+  (the remote answer) is such a version: culture-chat 0.12.0's bridge refuses a 4.1 core until
+  it is updated.
 - The control API has no structured event for a withdrawn question.
 - Events refused from an unknown origin are replayed after `links admit` only while the node
   runs; the rewind points are kept in memory.

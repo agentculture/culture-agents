@@ -22,14 +22,15 @@ function valid<T>(schema: SchemaName, path: string): T {
   return result.value as T;
 }
 
-test("this core speaks API 4.0, and no 3.x client is compatible with it, in either direction", () => {
-  assert.equal(apiVersion, "4.0");
-  assert.equal(read<{ api_version: string }>("api.json").api_version, "4.0");
+test("this core speaks API 4.1 (4.0 and one MINOR), and no 3.x client is compatible with it, in either direction", () => {
+  assert.equal(apiVersion, "4.1");
+  assert.equal(read<{ api_version: string }>("api.json").api_version, "4.1");
   for (const old of ["3.0", "3.1", "3.2", "3.3"]) {
     assert.equal(isCompatible(old, apiVersion), false, `a ${old} client is refused`);
-    assert.equal(isCompatible(apiVersion, old), false, `a 4.0 client refuses a ${old} core`);
+    assert.equal(isCompatible(apiVersion, old), false, `a 4.1 client refuses a ${old} core`);
   }
-  assert.equal(isCompatible("4.0", apiVersion), true);
+  assert.equal(isCompatible("4.0", apiVersion), true, "a 4.0 client works with this 4.1 core");
+  assert.equal(isCompatible(apiVersion, "4.0"), false, "a 4.1 client refuses a 4.0 core, which has no remote answer");
 });
 
 test("a submit carries a caller reference, which the run and every event carry back", () => {

@@ -72,6 +72,35 @@ and commits as a git bundle are API 3.3 (t26, `docs/d2/run-bundles.md`).
   `docs/d2/unreachable-view.md`). Nothing about a remote run is stored on the
   calling core.
 
+## Answering a remote run's question (API 4.1)
+
+Control API 4.1, a MINOR addition (`contract/README.md`, "Changes in 4.1").
+Under 4.0 a question asked by a remote run could not be answered by anyone.
+
+- **The caller answers.** `agents runs answer <run_id> --question <id>` on the
+  member that submitted the run sends the answer, with the run's token from
+  that member's token store, through its core to the member that the node of
+  the run id names (`POST /v1/fleet/runs/{run_id}/answer`). The executing
+  member runs the same checks as a local answer: the token is required
+  (`invalid` when missing, `denied` when wrong), a question takes one answer
+  (`conflict` for a second), and `without_token` is not a field of an answer
+  (`invalid`). Only the member that submitted the run may answer it (`denied`
+  for any other). The executing member's operator holds no token for the run
+  and cannot answer it.
+- **The caller sees the question.** The remote run carries
+  `pending_questions`, the same shape as a local run's, so `agents runs show`
+  on the caller lists them in text and in `--json`. They are sent only to a
+  caller whose `Agents-Api-Version` is 4.1 or later, by the executing member
+  and by the calling core alike: a 4.0 caller validates a remote run against
+  the closed 4.0 shape and never receives the field.
+- **Version rule.** The calling core sends an answer only to a member that
+  announced 4.1 or later, and otherwise answers `unsupported` (`placement`)
+  naming both versions, without sending anything. The call has the same 5
+  second timeout and 1 MiB read cap as a remote steer. A member that does not
+  answer is `unavailable`; the answer is never retried, so check `runs show`
+  before answering again. Nothing about the run or the answer is stored on the
+  calling core, and the token appears in no error.
+
 ## Key handling
 
 Unchanged from t21: the fleet key is taken from the environment with the
@@ -92,6 +121,9 @@ processes of the same user for as long as the core runs, as the owner accepted
 | A member acts only on its own runs; the local operator on any | `core/test/fleet/remote.test.ts` |
 | A member that does not answer is `unavailable` within one call timeout | `core/test/fleet/remote.test.ts` |
 | The CLI: `--alias`, `--base`, `--no-base`, `--deadline-in`, the run id's node, `agents agents aliases` | `tests/test_cli_remote_runs.py` |
+| (4.1) The caller's view lists a remote run's pending question; the caller answers it once with the token and the run succeeds; a missing token or `without_token` is `invalid`, a wrong token `denied`, a second answer `conflict` | `core/test/fleet/remote-answer.test.ts` (in-process), `core/test/fleet/remote-answer-e2e.test.ts` (two real core processes, the stub harness), `tests/acceptance/d2/test_remote_runs.py` (two built cores, the real CLI) |
+| (4.1) A member that did not submit the run is `denied` its answer; a member that announced 4.0 gets `unsupported` and is sent nothing; a member that does not answer is `unavailable` within one call timeout; a 4.0 caller never receives `pending_questions` | `core/test/fleet/remote-answer.test.ts` |
+| (4.1) The CLI sends a remote answer to the fleet route with the token and lists a remote run's pending questions; a too old or silent member is a clear error | `tests/test_cli_remote_answer.py` |
 
 ## Not verified
 
@@ -103,6 +135,8 @@ processes of the same user for as long as the core runs, as the owner accepted
   which is what the caller relies on.
 - The Claude Code and OpenCode harnesses on a remote run: the tests use the
   fake driver and the stub harness.
+- The remote answer (4.1) on real machines: it ran on loopback on one machine
+  only, with the stub harness.
 
 ## Admission on the executing core (t24)
 

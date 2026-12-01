@@ -32,7 +32,7 @@ export { FleetCallError, fleetCall, startFleetServer, type FleetCallOptions, typ
 export { ANNOUNCE_INTERVAL_MS, createMemberList, memberListOff, SILENCE_MS, SWEEP_MS, type Members } from "./members.js";
 export { loadPeers, parsePeers, resolvePeersPath, type PeerAddress } from "./peers.js";
 export { aliasList, loadAliases, resolveAlias, resolveAliasesPath, type AliasState } from "./aliases.js";
-export { createRemote, REMOTE_RUNS_SINCE, type Remote, type RemoteRequest } from "./remote.js";
+export { createRemote, REMOTE_ANSWER_SINCE, REMOTE_RUNS_SINCE, remoteRunFor, type Remote, type RemoteRequest } from "./remote.js";
 export { MAX_MEMBER_PAGE, remoteView, type RunsDeps } from "./serve-runs.js";
 export { loadTrust, parseTrust, resolveTrustPath, TrustConfigError, type TrustEntry, type TrustList } from "./trust.js";
 

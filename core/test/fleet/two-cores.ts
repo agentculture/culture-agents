@@ -10,7 +10,7 @@ import type { TestContext } from "node:test";
 import type { MemberList } from "../../src/contract/index.js";
 import { certificateFor, fleetKeyText, newFleetKey } from "../../src/fleet/cert.js";
 import { call } from "../daemon/harness.js";
-import { HANG, makeEnv, startDaemon, waitFor, type Daemon, type Env } from "../runs/support.js";
+import { HANG, makeEnv, startDaemon, waitFor, type Daemon, type Env, type FakeHarness } from "../runs/support.js";
 import { ALIAS, CALLER_NODE } from "./remote-support.js";
 
 function fleetEnv(env: Env, node: string, key: KeyObject, trusted: [string, KeyObject][]): string {
@@ -27,11 +27,11 @@ function portOf(daemon: Daemon): number {
   return Number(m[1]);
 }
 
-/** `thorVars`: more environment for thor's core only (for example a trace endpoint). */
-export async function twoCores(t: TestContext, thorVars: Record<string, string> = {}): Promise<{ thor: Env; caller: Env; thorDaemon: Daemon }> {
+/** `thorVars`: more environment for thor's core only (for example a trace endpoint); `harnesses`: thor's (default: HANG). */
+export async function twoCores(t: TestContext, thorVars: Record<string, string> = {}, harnesses: FakeHarness[] = [HANG]): Promise<{ thor: Env; caller: Env; thorDaemon: Daemon }> {
   const thorKey = newFleetKey();
   const callerKey = newFleetKey();
-  const thor = makeEnv(t, [HANG]);
+  const thor = makeEnv(t, harnesses);
   const thorFleet = fleetEnv(thor, "thor", thorKey, [[CALLER_NODE, callerKey]]);
   // A remote submit is admitted only on a known, admitting heat signal (t24): thor's says admit.
   const heat = join(thorFleet, "heat.json");

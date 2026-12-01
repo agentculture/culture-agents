@@ -103,14 +103,16 @@ def _dig(value: Any, path: tuple[Any, ...]) -> Any:
 # --- the version --------------------------------------------------------------
 
 
-def test_the_contract_is_version_4_0():
+def test_the_contract_is_version_4_1():
     # 3.0 and its MINOR additions (3.1 to 3.3) are carried into 4.0, a MAJOR bump (t8 of the D3
-    # plan) that adds the caller reference and the per-run token; a 3.x client is refused.
-    assert API["api_version"] == "4.0"
-    assert cs.load_json(_fixture("version/root.current"))["api_version"] == "4.0"
-    assert "4.0" in SCHEMAS["version.json"]["description"]
-    assert "API version **4.0**" in README
+    # plan) that adds the caller reference and the per-run token; a 3.x client is refused. 4.1 is
+    # one MINOR addition to 4.0: the remote answer and a remote run's pending questions.
+    assert API["api_version"] == "4.1"
+    assert cs.load_json(_fixture("version/root.current"))["api_version"] == "4.1"
+    assert "4.1" in SCHEMAS["version.json"]["description"]
+    assert "API version **4.1**" in README
     assert "## Changes in 4.0" in README
+    assert "## Changes in 4.1" in README
 
 
 def test_the_incompatible_version_fixture_is_a_2_0_client_against_this_core():

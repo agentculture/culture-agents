@@ -303,6 +303,13 @@ After `unavailable` check `runs show` before answering again.
 It sends the run's token as `steer` does: with none stored it fails as a user
 error and sends nothing (only the submitter can answer).
 
+A run on another fleet member (API 4.1): `runs show` on this host lists its
+pending questions, and `runs answer` sends the answer, with the token, through
+this core to the member that the run id's node names; that member checks it as
+a local answer. Only the member that submitted the run may answer it. A member
+that announced an API older than 4.1 is refused `unsupported` (placement) and is
+sent nothing; one that does not answer is `unavailable`.
+
 Only the stub harness can ask today. Claude Code and OpenCode report `answer`
 as unsupported, so this verb is refused with `unsupported` for their runs.
 

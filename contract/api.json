@@ -1,5 +1,5 @@
 {
-  "api_version": "4.0",
+  "api_version": "4.1",
   "schema_base": "https://culture.dev/contract/agents/",
   "description": "Index of the culture-agents control-plane API. Semantics live in contract/README.md; payload shapes in the schema files named here, resolved against schema_base.",
   "transport": {
@@ -609,7 +609,7 @@
       "id": "fleet.runs.show",
       "method": "GET",
       "path": "/v1/fleet/runs/{run_id}",
-      "summary": "One run on the fleet member that the run id's node names, without its repository path (added in 3.2).",
+      "summary": "One run on the fleet member that the run id's node names, without its repository path (added in 3.2). To a caller of 4.1 or later it carries the run's pending questions (4.1).",
       "cli": "agents runs attach (remote run)",
       "d1": "supported",
       "request": null,
@@ -635,7 +635,7 @@
       "id": "fleet.runs.view",
       "method": "GET",
       "path": "/v1/fleet/runs/{run_id}/view",
-      "summary": "A run on another member as this caller sees it now: the member's answer, or `unreachable` when the member does not answer. A view computed on each read and never stored (added in 3.3).",
+      "summary": "A run on another member as this caller sees it now: the member's answer, or `unreachable` when the member does not answer. A view computed on each read and never stored (added in 3.3). To a caller of 4.1 or later the run carries its pending questions (4.1).",
       "cli": "agents runs show (remote run)",
       "d1": "supported",
       "request": null,
@@ -724,6 +724,33 @@
       "cli": "agents runs cancel (remote run)",
       "d1": "supported",
       "request": "control-action.json#/$defs/cancel_request",
+      "response": "control-action.json#/$defs/accepted_response",
+      "status": 202,
+      "stream": false,
+      "content_type": "application/json",
+      "params": {
+        "run_id": "common.json#/$defs/run_id"
+      },
+      "query": {},
+      "errors": [
+        "invalid",
+        "incompatible_version",
+        "internal",
+        "denied",
+        "not_found",
+        "unsupported",
+        "unavailable",
+        "conflict"
+      ]
+    },
+    {
+      "id": "fleet.runs.answer",
+      "method": "POST",
+      "path": "/v1/fleet/runs/{run_id}/answer",
+      "summary": "Answer one pending question of a run on another member, over the fleet transport (added in 4.1). Refused with `denied` unless the body carries the run's token; sent only to a member that announced 4.1 or later, else `unsupported`, capability placement.",
+      "cli": "agents runs answer (remote run)",
+      "d1": "supported",
+      "request": "control-action.json#/$defs/answer_request",
       "response": "control-action.json#/$defs/accepted_response",
       "status": 202,
       "stream": false,
