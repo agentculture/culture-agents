@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.3] - 2026-12-01
+
+### Added
+
+- `docs/d3/part-one.md`: what a calling agent may rely on after D3 part one, the state it replaced with the scope finding behind each statement, and every gap.
+- `docs/d3/part-one-acceptance.md`, "Runs on B and C": with Node and the core on the two aarch64 machines, runs on each machine's own core and remote runs between all three cores (stub harness): submit, steer, cancel and result fetch, and a wrong token and a cancel without the token refused across hosts.
+
+### Changed
+
+- The five prompt files describe D3 part one as built, with the same gap sentences in each.
+
+### Fixed
+
+- The prompt files said `answer` works on remote runs. It does not: a question asked by a run on another member cannot be answered by anyone under API 4.0 (no remote answer route; the executing member's operator holds no token). The record and the prompt files now say so; the fix is a separate change.
+
 ## [0.18.2] - 2026-12-01
 
 ### Added

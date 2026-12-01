@@ -14,6 +14,28 @@ This is working state, not a design document. The authoritative records are:
 
 ## D3 (chat split): planned, first wave running (written 2026-11-30)
 
+### Fleet state (2026-12-01, after pull request 24 merged; newer than every block below)
+
+- Pull request 24 merged (`9202b3d`, 0.18.2, published).
+- With the owner's go, Node 24.13.1 and the core and CLI 0.18.1 are on roles B
+  and C (own directory, not on PATH; unit `culture-agents-core`, started, not
+  enabled, stub harness, fleet transport on). Role A's core has the fleet on
+  too. All three list each other at API 4.0.
+- Checked and written into `docs/d3/part-one-acceptance.md` ("Runs on B and
+  C"): runs on B and C, remote runs A to B, A to C, C to B, B to A, token
+  refusals across hosts, result fetch. In pull request 25 (0.18.3) with `t14`
+  (`docs/d3/part-one.md`, the five prompt files).
+- **Found:** a question asked by a run on another member cannot be answered by
+  anyone (no remote answer route; the executing operator has no token; the
+  remote view has no `pending_questions`). The owner decided: fix now, as a
+  pull request of its own (deviation `d7`; its text says "builds", meaning the
+  separate change on branch `runs/remote-answer`, control API 4.1, not built
+  in pull request 25). culture-chat's bridge accepts only API 4.0 exactly, so
+  it needs the 4.1 schemas before any installed core moves to 4.1.
+- No run bridge on B or C (not asked). Real harness on aarch64 still NOT
+  VERIFIED; both remote kernels now list `landlock` among their security
+  modules, which the D2 record said B lacked (not tested further).
+
 ### Acceptance state (2026-12-01, later; newer than every block below)
 
 - `t13` is done: all counted checks passed on the three machines (stub harness), and

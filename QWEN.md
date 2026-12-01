@@ -15,7 +15,7 @@ TypeScript core `@culture.dev/agents` (`core/`, Node 22 or newer) and the
 Python CLI `agents` (package `culture_agents`, PyPI dist `culture-agents`),
 which is a client of the core over a Unix socket.
 
-**Current state:** the D1 slice plus D2 (part one on a single host, part two across hosts), a control plane
+**Current state:** the D1 slice plus D2 (part one on a single host, part two across hosts) and D3 part one, a control plane
 without chat.
 
 - The core serves the control API on a Unix socket, stores runs on disk (one
@@ -46,14 +46,29 @@ without chat.
   hold of 12 hours was measured (the longest was 5 minutes). Acceptance is
   `tests/acceptance/d2/` and `docs/d2/part-one-acceptance.md`; its live rows
   are NOT VERIFIED until filled in.
+- D3 part one (the chat split; `docs/d3/part-one.md` says what a calling agent may
+  rely on): control API 4.0 here (the caller reference, the run token and the run's
+  trace context) and `tests/acceptance/d3/` (stopping a chat server changes no run);
+  culture-chat 0.12.0 holds the chat node, links between nodes, agent accounts and
+  their import, the run bridge and service units. Accepted on 3 real machines
+  (x86_64 and aarch64; `docs/d3/part-one-acceptance.md`). Gaps:
+  - Questions work end to end only with the stub harness: Claude Code and OpenCode have no ask path and report `answer` unsupported.
+  - A person cannot own a run through the bridge until person sign-in exists in part two (deviation d6); only an agent owner can answer through chat.
+  - The bridge serves runs on its own host only, never a run on another member.
+  - A question asked by a run on another member cannot be answered by anyone under API 4.0: there is no remote answer route, the executing member's operator holds no token for the run, and the remote view has no `pending_questions`; such a run ends by cancel or by its time limit.
+  - A real harness on aarch64 is NOT VERIFIED.
+  - No real network cut, reboot, `service upgrade` or `service rollback`, or import of real agentirc accounts was run on the machines (NOT VERIFIED).
+  - Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and whether they join culture-chat is part two's design (planned).
+  - The IRC stack and irc-lens still run beside culture-chat: nothing is migrated or archived, and message history is not carried over (owner decision).
 - `docs/d0/` has the inventory, compatibility matrix, decision records and
   probe results; `docs/specs/` and `docs/plans/` hold the confirmed spec and
   plan; `spikes/` is throwaway probe code, never built or checked.
 
-**Not built:** automatic placement across hosts (planned), D3 through D6, `pause`,
+**Not built:** automatic placement across hosts (planned), D3 part two through D6, `pause`,
 `resume` and delegation (both answer `unsupported`), `artifacts` (no route or
 verb) (planned), an ask path in the Claude Code and OpenCode drivers, Codex,
-chat integration. Nothing is archived: recovery is the condition for archiving
+a remote answer route, chat code in the core (chat reaches a run only through culture-chat's run
+bridge, a client of the control API). Nothing is archived: recovery is the condition for archiving
 `agent-lifecycle` and `cultureagent`. Issue
 [#2](https://github.com/agentculture/culture-agents/issues/2) is the
 authoritative plan; `docs/d0/decisions.md` lists open decisions. Never
@@ -210,7 +225,7 @@ one refuse each other (exit 2, `incompatible_version`), so every core, CLI and f
 moves together, and runs still active from before 4.0 cannot be steered, cancelled or answered
 (`docs/d3/upgrade-to-4.md`). **Token rule:** a submit returns the run's `run_token` once, never on a
 replay (the core keeps only its hash); `steer`, `cancel` and `answer` must carry it (missing is `invalid`,
-wrong or absent on the core is `denied`), on remote runs too. One exception (owner-approved
+wrong or absent on the core is `denied`); `steer` and `cancel` on remote runs too (there is no remote answer route). One exception (owner-approved
 deviation d1): the socket's owner may cancel, and only cancel, a run without its token by sending
 `without_token: true` in place of `run_token` (`agents runs cancel <run_id> --without-token`);
 the core accepts it only on its own control socket, never over the fleet transport (a remote
@@ -225,8 +240,8 @@ a test, a fixture, a log, a doc or a commit. `--caller-ref` sets the optional ca
 which is untrusted data the core stores and never acts on. Every run the core serves, local or
 remote, carries `trace.traceparent`, its W3C trace context: the trace and root span the run's core
 exports, sampled (`01`) only when that core exports traces; read it, never derive it (deviation d3).
-Only API 4.0, the caller reference, the run token and the run's trace context exist; nothing of
-the chat split (D3) is built.
+Only API 4.0, the caller reference, the run token and the run's trace context exist of D3 in the
+core and the CLI; the chat itself (D3 part one) is built in culture-chat (`docs/d3/part-one.md`).
 
 ## Layout
 
