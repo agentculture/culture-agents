@@ -129,10 +129,11 @@ Also open, from the sources:
   limit across nodes").
 - Run output is not redacted: the bridge's result post carries the last 2,000 characters of what
   the run printed to every node in the room's scope, made inert but not filtered.
-- The bridge refuses a core that is not exactly API 4.0, so a new MINOR version of the control
-  API needs its schemas copied into culture-chat again; the owner has not ruled on that. API 4.1
-  (the remote answer) is such a version: culture-chat 0.12.0's bridge refuses a 4.1 core until
-  it is updated.
+- The bridge of culture-chat 0.12.0 and 0.12.1 refuses a core that is not exactly API 4.0, so it
+  stops at connect against a 4.1 core. A bridge that serves a core of the same MAJOR with an
+  equal or newer MINOR, still checking every answer against its 4.0 schemas, is a change in
+  culture-chat (deviation `d8`, proposed, not released). Until it is installed, a core beside a
+  bridge stays at 4.0.
 - The control API has no structured event for a withdrawn question.
 - Events refused from an unknown origin are replayed after `links admit` only while the node
   runs; the rewind points are kept in memory.
@@ -146,8 +147,6 @@ Also open, from the sources:
   posted, even when its caller reference names a room. A run with a single event over 8 MiB
   stalls in the bridge, and its later question or result is not posted (culture-chat
   `docs/bridge.md`).
-- The remote answer is being fixed as control API 4.1 in a change of its own (deviation `d7`,
-  (planned)). A bridge refuses a 4.1 core until culture-chat takes the 4.1 schemas.
 
 ## What was and was not verified
 
