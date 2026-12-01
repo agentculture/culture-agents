@@ -129,7 +129,8 @@ export async function removeTree(dir: string, timeoutMs = 10_000): Promise<void>
 /** Stop the daemons, then the workers of each store, waiting for every exit; then remove `root`. */
 export async function teardown(options: { daemons?: Iterable<Started>; stateDirs?: readonly string[]; root: string }): Promise<void> {
   // Daemons first: a live daemon spawns workers and writes into run directories (summaries, settled runs).
-  for (const daemon of options.daemons ?? []) await stopChild(daemon);
-  for (const stateDir of options.stateDirs ?? []) await killStoreWorkers(stateDir);
+  // Each group is stopped together: the daemons are independent of each other, and so are the stores.
+  await Promise.all([...(options.daemons ?? [])].map((daemon) => stopChild(daemon)));
+  await Promise.all((options.stateDirs ?? []).map((stateDir) => killStoreWorkers(stateDir)));
   await removeTree(options.root);
 }
