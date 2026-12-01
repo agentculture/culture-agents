@@ -75,23 +75,23 @@ test("an incompatible client version is refused with the typed error before anyt
   assert.equal(service.calls.includes("submit"), false);
 });
 
-test("2.0 and 3.3 clients are refused by this 4.0 core: exit code 2 and a message naming both versions", async () => {
-  assert.equal(apiVersion, "4.0");
+test("2.0 and 3.3 clients are refused by this 4.1 core: exit code 2 and a message naming both versions", async () => {
+  assert.equal(apiVersion, "4.1");
   const routes = [["GET", "/v1/runs"], ["POST", "/v1/runs"], ["POST", `/v1/runs/${RUN}/answer`]] as const;
   for (const [client, method, path] of ["2.0", "3.3"].flatMap((c) => routes.map(([m, p]) => [c, m, p] as const))) {
     const reply = await call(env.socket, method, path, { version: client, body: method === "POST" ? {} : undefined });
     const body = expectError(reply, "incompatible_version");
     assert.equal(reply.status, 412);
-    assert.deepEqual([body.client_api_version, body.server_api_version], [client, "4.0"]);
+    assert.deepEqual([body.client_api_version, body.server_api_version], [client, "4.1"]);
     assert.ok(body.message.includes(client));
-    assert.match(body.message, /4\.0/);
+    assert.match(body.message, /4\.1/);
     assert.equal(exitCodeFor(body.code), 2, "the contract maps the refusal to CLI exit code 2");
     assert.equal(body.retryable, false);
   }
   // The version route still answers, so the 2.0 client can read which version the core speaks.
   const version = await call(env.socket, "GET", "/v1/version", { version: "2.0" });
   expectOk(version, 200, "version");
-  assert.equal((version.json as { api_version: string }).api_version, "4.0");
+  assert.equal((version.json as { api_version: string }).api_version, "4.1");
   assert.equal(service.calls.includes("submit"), false);
 });
 

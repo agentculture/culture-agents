@@ -9,13 +9,17 @@
  * 3.3 (t26, fleet/bundle.ts): a remote run's stored events, its result and its branch as a git
  * bundle, read from the member that executes it. Events and bundle arrive unredacted and leave with
  * the sensitivity header; only a member that announced 3.3 is asked.
+ *
+ * 4.1: an answer to a remote run's pending question, sent only to a member that announced 4.1, and
+ * the run's `pending_questions` in its view, passed on only to a client of this socket whose version
+ * header is 4.1 or later (a 4.0 client validates the 4.0 shape).
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { parseMeshId, parseScopedId, validate, type RemoteSubmitRequest } from "../contract/index.js";
+import { parseMeshId, parseScopedId, validate, type RemoteRun, type RemoteSubmitRequest, type RemoteSubmitResponse } from "../contract/index.js";
 import { markUnredacted, relayRunBundle, REMOTE_RESULTS_SINCE, REMOTE_RESULTS_WHAT } from "../fleet/bundle.js";
 import { MAX_PAGE_BYTES, streamRemoteAttach } from "../fleet/remote-attach.js";
-import { Unreached, type Remote } from "../fleet/remote.js";
+import { REMOTE_ANSWER_SINCE, remoteRunFor, requestVersion, Unreached, type Remote } from "../fleet/remote.js";
 import { MAX_MEMBER_PAGE } from "../fleet/serve-runs.js";
 import { invalid, unsupported } from "./errors.js";
 import { checkBody, readJsonBody, sendJson } from "./http.js";
@@ -47,6 +51,9 @@ function memberOfRun(c: FleetRouteCall): string {
 
 const runPath = (runId: string, rest = ""): string => `/v1/fleet/runs/${encodeURIComponent(runId)}${rest}`;
 
+/** A remote run as this socket's client may receive it (4.1: its pending questions only from 4.1). */
+const forClient = (c: FleetRouteCall, run: unknown): RemoteRun => remoteRunFor(run as RemoteRun, requestVersion(c.req.headers));
+
 export async function fleetRunsSubmit(c: FleetRouteCall): Promise<void> {
   const remote = remoteOf(c);
   const body = await readJsonBody(c.req);
@@ -54,14 +61,14 @@ export async function fleetRunsSubmit(c: FleetRouteCall): Promise<void> {
   const request = body as RemoteSubmitRequest;
   const node = parseMeshId(request.agent_id)?.node ?? "";
   if (node === c.node) throw invalid(`Agent ${request.agent_id} is on this core; submit to it with POST /v1/runs and a repository path.`, "/agent_id");
-  const sent = await remote.request(node, { method: "POST", path: "/v1/fleet/runs", body: request, status: 201, schema: "remote#submit_response" });
-  return sendJson(c.res, 201, "remote#submit_response", sent);
+  const sent = (await remote.request(node, { method: "POST", path: "/v1/fleet/runs", body: request, status: 201, schema: "remote#submit_response" })) as RemoteSubmitResponse;
+  return sendJson(c.res, 201, "remote#submit_response", { ...sent, run: forClient(c, sent.run) });
 }
 
 export async function fleetRunsShow(c: FleetRouteCall): Promise<void> {
   const remote = remoteOf(c);
   const run = await remote.request(memberOfRun(c), { method: "GET", path: runPath(c.runId), status: 200, schema: "remote" });
-  return sendJson(c.res, 200, "remote", run);
+  return sendJson(c.res, 200, "remote", forClient(c, run));
 }
 
 /**
@@ -74,7 +81,7 @@ export async function fleetRunsView(c: FleetRouteCall): Promise<void> {
   const node = memberOfRun(c);
   try {
     const run = await remote.request(node, { method: "GET", path: runPath(c.runId), status: 200, schema: "remote" });
-    return sendJson(c.res, 200, "reachability", { run_id: c.runId, node, view: "reachable", run });
+    return sendJson(c.res, 200, "reachability", { run_id: c.runId, node, view: "reachable", run: forClient(c, run) });
   } catch (e) {
     if (!(e instanceof Unreached)) throw e;
     return sendJson(c.res, 200, "reachability", { run_id: c.runId, node, view: "unreachable", unreachable: { reason: e.reason, detail: e.body.message } });
@@ -87,6 +94,21 @@ export async function fleetRunsControl(c: FleetRouteCall, kind: "steer" | "cance
   const body = await readJsonBody(c.req);
   checkBody(`control-action#${kind}_request`, body);
   const accepted = await remote.request(node, { method: "POST", path: runPath(c.runId, `/${kind}`), body, status: 202, schema: "control-action#accepted_response" });
+  return sendJson(c.res, 202, "control-action#accepted_response", accepted);
+}
+
+/**
+ * An answer to one pending question of a remote run (4.1): checked here against its schema (the token
+ * is required, `without_token` is not a field of an answer), then sent once to the member, which runs
+ * the same checks as a local answer. A member that announced 4.0 is never sent it: `unsupported`.
+ */
+export async function fleetRunsAnswer(c: FleetRouteCall): Promise<void> {
+  const remote = remoteOf(c);
+  const node = memberOfRun(c);
+  const body = await readJsonBody(c.req);
+  checkBody("control-action#answer_request", body);
+  const what = "answers to a remote run's questions";
+  const accepted = await remote.request(node, { method: "POST", path: runPath(c.runId, "/answer"), body, status: 202, schema: "control-action#accepted_response", since: REMOTE_ANSWER_SINCE, what });
   return sendJson(c.res, 202, "control-action#accepted_response", accepted);
 }
 

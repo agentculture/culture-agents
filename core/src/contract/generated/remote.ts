@@ -2,6 +2,7 @@
 
 import type { CallerRef, CallerText, Cursor, GitSha, HarnessId, IdempotencyKey, MeshId, MeshNode, NullableTimestamp, Principal, RepoPath, RunId, RunToken, Timestamp, TraceContext } from "./common.js";
 import type { Warning } from "./control-action.js";
+import type { Question } from "./event.js";
 import type { RunState, Submitter } from "./run.js";
 
 /** A run on another fleet member, as a caller sees it (added in 3.2): response of GET /v1/fleet/runs/{run_id}, and the `run` of a remote submit. It is the executing core's run without its repository path, which stays private to the executing host (docs/d2/part-two-design.md, Decision 4). Every timestamp is the executing core's clock; a caller never compares one with its own clock. */
@@ -25,6 +26,8 @@ export type RemoteRun = {
   caller_ref?: CallerRef;
   /** The run's W3C trace context (4.0, deviation d3), as the executing core computes it for its own run and passes on unchanged by the calling core: the trace and root span that member's exporter sends, sampled exactly when that member exports traces. A 4.0 member puts it on every remote run it serves. */
   trace?: TraceContext;
+  /** Questions the run has asked that have no answer yet, oldest first, as the executing member reads them from the run's event log (4.1): the same shape as the local run's `pending_questions`. Empty when the run waits for nothing, and always empty on a terminal run. Sent only to a caller whose `Agents-Api-Version` is 4.1 or later, by the executing member and by the calling core alike, so a 4.0 caller never receives it (README: Changes in 4.1). The calling core answers one with `fleet.runs.answer`. */
+  pending_questions?: Question[];
 };
 
 /** A name the operator of a host gives one of its checkouts. The operator asserts that the same alias names the same repository on each host; the core never infers it and checks only a named commit. */

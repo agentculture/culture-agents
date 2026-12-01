@@ -90,3 +90,15 @@ is not planned and not tested.
 A 3.x CLI against a 4.0 core exits 2 naming both versions; a 4.0 CLI against a 3.x core does the
 same. Nothing is sent and nothing is changed, so the fix is to install the matching version.
 A run started on a missed 3.x core before the upgrade is not visible to the 4.0 fleet.
+
+## From 4.0 to 4.1
+
+API 4.1 (culture-agents 0.19.0) is a MINOR addition: the answer to a question of a run on
+another member, and that run's pending questions in `agents runs show` (`contract/README.md`,
+"Changes in 4.1"). Hosts may be upgraded one at a time. A 4.0 CLI works with a 4.1 core; a 4.1
+CLI refuses a 4.0 core (exit 2, naming both versions), so upgrade a host's core before or with
+its CLI. A 4.1 core and a 4.0 member list each other and serve each other's 4.0 routes; the 4.1
+core answers `unsupported` for an answer to a run on the 4.0 member and sends nothing, so a
+question of a run on a member can be answered only once that member runs 4.1. culture-chat
+0.12.0's run
+bridge refuses a 4.1 core until it is updated.

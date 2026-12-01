@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.0] - 2026-12-01
+
+### Added
+
+- Control API 4.1, a MINOR addition: `POST /v1/fleet/runs/{run_id}/answer` (`fleet.runs.answer`) answers one pending question of a run on another member, carrying the run's token, with the same rules as a local answer (token required: missing `invalid`, wrong `denied`; a second answer `conflict`; only the member that submitted the run; never `without_token`). The calling core sends it only to a member that announced 4.1 or later, else `unsupported` (placement) without sending anything.
+- The remote run carries `pending_questions` (the local run's shape) to a caller whose `Agents-Api-Version` is 4.1 or later, so `agents runs show` on the caller lists a remote run's questions in text and `--json`; a 4.0 caller never receives the field.
+- `contract/README.md`, "Changes in 4.1"; `docs/d2/remote-runs.md`, "Answering a remote run's question".
+
+### Changed
+
+- `agents runs answer` on a run on another member goes through the fleet route; a member too old for it, or one that does not answer, is a clear error naming the member. The CLI speaks API 4.1 and refuses a 4.0 core.
+- The five prompt files, `docs/d3/part-one.md` and `docs/d3/part-one-acceptance.md` state the remote answer of API 4.1 (NOT VERIFIED on real machines); the acceptance finding is kept as history.
+
+### Fixed
+
+- A question asked by a run on another member could not be answered by anyone under API 4.0 (found in the D3 part one acceptance). Fixed in API 4.1; tested with two cores on one machine only.
+
 ## [0.18.3] - 2026-12-01
 
 ### Added

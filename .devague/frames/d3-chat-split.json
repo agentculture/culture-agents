@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-11-30T18:27:06Z",
-  "updated": "2026-12-01T15:44:04Z",
+  "updated": "2026-12-01T16:24:51Z",
   "claims": [
     {
       "id": "c1",
@@ -1773,7 +1773,18 @@
         "t14"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
+    },
+    {
+      "id": "l11",
+      "code": "control-absent",
+      "what": "After 'git checkout main' I chained 'git pull', a branch delete and the filing of culture issue 535 in one command without reading the checkout's exit status. The checkout had failed (an uncommitted record file), so the pull ran on the wrong branch and the issue was filed while I believed the checkout was on main. The issue itself was intended and its text was checked first; the branch delete failed harmlessly. Same class as l4, l6, l8 and l9.",
+      "skipped_check": "read the exit status of the checkout before running the next command",
+      "refs": [
+        "t14"
+      ],
+      "origin": "llm",
+      "status": "approved"
     }
   ],
   "obligations": []

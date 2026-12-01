@@ -18,6 +18,7 @@ import { matchAllowlist, type AllowlistState } from "./allowlist.js";
 import { branchesList, branchesRemove } from "./branch-routes.js";
 import {
   fleetAliases,
+  fleetRunsAnswer,
   fleetRunsAttach,
   fleetRunsBundle,
   fleetRunsControl,
@@ -86,6 +87,7 @@ const PATTERNS: readonly Pattern[] = [
   ["fleet.runs.attach", "GET", "v1", "fleet", "runs", ":run_id", "attach"],
   ["fleet.runs.steer", "POST", "v1", "fleet", "runs", ":run_id", "steer"],
   ["fleet.runs.cancel", "POST", "v1", "fleet", "runs", ":run_id", "cancel"],
+  ["fleet.runs.answer", "POST", "v1", "fleet", "runs", ":run_id", "answer"],
   ["fleet.runs.logs", "GET", "v1", "fleet", "runs", ":run_id", "events"],
   ["fleet.runs.result", "GET", "v1", "fleet", "runs", ":run_id", "result"],
   ["fleet.runs.bundle", "GET", "v1", "fleet", "runs", ":run_id", "bundle"],
@@ -100,6 +102,7 @@ const FLEET_ROUTES: Record<string, (c: FleetRouteCall) => Promise<void>> = {
   "fleet.runs.attach": fleetRunsAttach,
   "fleet.runs.steer": (c) => fleetRunsControl(c, "steer"),
   "fleet.runs.cancel": (c) => fleetRunsControl(c, "cancel"),
+  "fleet.runs.answer": fleetRunsAnswer,
   "fleet.runs.logs": fleetRunsLogs,
   "fleet.runs.result": fleetRunsResult,
   "fleet.runs.bundle": fleetRunsBundle,

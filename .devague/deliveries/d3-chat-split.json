@@ -2,7 +2,7 @@
   "plan_slug": "d3-chat-split",
   "schema_version": 2,
   "created": "2026-11-30T21:27:41Z",
-  "updated": "2026-12-01T15:39:13Z",
+  "updated": "2026-12-01T16:27:49Z",
   "deviations": [
     {
       "id": "d1",
@@ -100,6 +100,19 @@
       "status": "approved",
       "classification": "acceptable",
       "seq": 7
+    },
+    {
+      "id": "d8",
+      "what": "culture-chat's run bridge accepts a core of the same MAJOR whose control API MINOR is equal to or newer than its own (it refused a newer MINOR before), and keeps validating every answer strictly against its vendored 4.0 schemas. Needed so that a core can move to API 4.1 (deviation d7) without stopping every installed bridge, and so that neither side has to be upgraded first.",
+      "task_ref": "t10",
+      "reason": "the remote answer fix (d7) moves the core to 4.1; with the old rule the installed bridge exits at connect (2 acceptance tests error). The owner had not ruled on the exact-version check; proposed under the owner's standing preference for the right design over a workaround",
+      "affects": [
+        "t15"
+      ],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "needs-follow-up",
+      "seq": 8
     }
   ],
   "evidence": [],

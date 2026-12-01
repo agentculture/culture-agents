@@ -11,6 +11,8 @@
  * - Version rule between cores (contract/README.md, "Calls between cores"): the member's announced
  *   MAJOR must equal this core's (else `incompatible_version`), and its MINOR must have the route
  *   (else `unsupported`, `placement`). The call carries this core's `Agents-Api-Version`.
+ * - (4.1) An answer to a remote run's question is sent only to a member that announced 4.1 or later
+ *   (`REMOTE_ANSWER_SINCE`), and a remote run's `pending_questions` reach only a caller of 4.1 or later.
  * - Every call has one timeout (5 s) and a cap on what it reads. A member that does not answer, or
  *   answers more than the cap, is `unavailable`: never a hang, and nothing is stored on this core.
  * - The member's answer is checked against the contract: the expected shape is returned, a typed
@@ -30,6 +32,32 @@ import type { TrustList } from "./trust.js";
  * 3.2 and 3.3 with the run token; a member of another MAJOR is refused `incompatible_version`.
  */
 export const REMOTE_RUNS_SINCE = "4.0";
+
+/**
+ * The version from which a member answers a question of a remote run and lists its pending questions
+ * (4.1, contract/README.md "Changes in 4.1"). The caller sends an answer only to a member that announced
+ * it, and a remote run carries `pending_questions` only to a caller whose header names it.
+ */
+export const REMOTE_ANSWER_SINCE = "4.1";
+
+/**
+ * `run` as a caller of API `version` may receive it: without `pending_questions` unless that caller
+ * speaks 4.1 or later. A 4.0 caller validates a remote run against the closed 4.0 shape, which has no
+ * such field, so neither the executing member nor the calling core ever sends it one. A request with
+ * no version header gets the 4.0 shape.
+ */
+export function remoteRunFor<T extends { pending_questions?: unknown }>(run: T, version: string | undefined): T {
+  if (version !== undefined && servesSince(version, REMOTE_ANSWER_SINCE)) return run;
+  const older = { ...run };
+  delete older.pending_questions;
+  return older;
+}
+
+/** The `Agents-Api-Version` a request carries, if any (several values are joined, so they never parse). */
+export function requestVersion(headers: Record<string, string | string[] | undefined>): string | undefined {
+  const raw = headers[API_VERSION_HEADER.toLowerCase()];
+  return Array.isArray(raw) ? raw.join(",") : raw;
+}
 
 type Call = (o: FleetCallOptions) => Promise<FleetResponse>;
 

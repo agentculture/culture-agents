@@ -60,6 +60,7 @@ DEFAULTS: dict[str, tuple[int, Any]] = {
     "GET /v1/fleet/runs/{id}/view": (200, fixture("reachability", "root.reachable")),
     "POST /v1/fleet/runs/{id}/steer": (202, fixture("control-action", "accepted_response.steer")),
     "POST /v1/fleet/runs/{id}/cancel": (202, fixture("control-action", "accepted_response.cancel")),
+    "POST /v1/fleet/runs/{id}/answer": (202, fixture("control-action", "accepted_response.answer")),
     "GET /v1/fleet/aliases": (200, fixture("remote", "alias_list.two")),
     "GET /v1/fleet/runs/{id}/events": (200, fixture("event", "event_page.first-page")),
     "GET /v1/fleet/runs/{id}/result": (200, fixture("run", "run_result.succeeded")),

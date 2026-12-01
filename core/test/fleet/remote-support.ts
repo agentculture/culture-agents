@@ -12,6 +12,7 @@ import {
   newUlid,
   type AcceptedResponse,
   type Allowlist,
+  type AnswerRequest,
   type CancelRequest,
   type Run,
   type RunEvent,
@@ -67,6 +68,14 @@ export class MemberService extends FakeRunService {
   override cancel(runId: string, request: CancelRequest, options?: ControlOptions): Promise<AcceptedResponse> {
     this.controlNamespaces.push(options?.keyNamespace);
     return super.cancel(runId, request);
+  }
+
+  /** Each answer's body, as it reached the run service (4.1). */
+  readonly answers: AnswerRequest[] = [];
+
+  override answer(runId: string, request: AnswerRequest): Promise<AcceptedResponse> {
+    this.answers.push(request);
+    return super.answer(runId, request);
   }
 
   override async getResult(runId: string): Promise<RunResult> {

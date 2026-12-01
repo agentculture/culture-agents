@@ -41,6 +41,7 @@ D1_ROUTES = {
     "fleet.runs.logs",  # added in 3.3 (t26)
     "fleet.runs.result",
     "fleet.runs.bundle",
+    "fleet.runs.answer",  # added in 4.1
 }
 #: Routes whose success body is not JSON: a git bundle (3.3, t26). Refusals are still JSON errors.
 BINARY_ROUTES = {"fleet.runs.bundle": "application/x-git-bundle"}

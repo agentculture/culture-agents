@@ -66,3 +66,23 @@ def test_the_upgrade_steps_say_what_a_lost_token_leaves() -> None:
     assert "agents runs cancel <run_id> --without-token" in text
     assert "the operator of that member" in text
     assert "own socket" in text
+
+
+#: The D3 gap line about a remote run's question, as API 4.1 makes it true (same words in all five).
+REMOTE_ANSWER_GAP = (
+    "  - A question asked by a run on another member is answered from the member that submitted "
+    "the run (API 4.1): `agents runs show` there lists it and `agents runs answer` sends the "
+    "answer with the run's token; the executing member's operator holds no token for the run "
+    "and cannot answer it. Under API 4.0 nobody could answer such a question. The remote "
+    "answer is NOT VERIFIED on real machines.\n"
+)
+
+
+@pytest.mark.parametrize("name", PROMPTS)
+def test_the_prompt_file_states_the_remote_answer_of_api_4_1(name: str) -> None:
+    text = (ROOT / name).read_text(encoding="utf-8")
+    assert REMOTE_ANSWER_GAP in text
+    assert "cannot be answered by anyone" not in text
+    assert "remote answer route" not in text
+    assert "`steer`, `cancel` and `answer` on remote runs too" in text
+    assert "API 4.1 is a MINOR addition" in text
