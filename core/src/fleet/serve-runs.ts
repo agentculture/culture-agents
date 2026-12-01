@@ -146,7 +146,8 @@ async function submit({ d, member, req, res }: Call): Promise<void> {
   const submitter: Submitter = { kind: "member", node: member.node, key: member.fingerprint };
   const sent = await d.service.submit(request, submitter, { keyNamespace: `member:${member.node}`, digestOf: r, remote: true, ...(r.base_commit !== undefined && { baseRef: r.base_commit }) });
   // The run's token goes back to the member that submitted it, once; that member's caller holds it (contract 4.0).
-  return sendJson(res, 201, "remote#submit_response", { run: remoteView(sent.run), run_token: sent.run_token, ...(sent.replayed === true && { replayed: true }), ...(sent.warnings && { warnings: sent.warnings }) });
+  // A replay carries none: the executing core never issues a token for a repeated submit.
+  return sendJson(res, 201, "remote#submit_response", { run: remoteView(sent.run), ...(sent.run_token !== undefined && { run_token: sent.run_token }), ...(sent.replayed === true && { replayed: true }), ...(sent.warnings && { warnings: sent.warnings }) });
 }
 
 function intParam(url: URL, name: string, max: number, fallback: number): number {

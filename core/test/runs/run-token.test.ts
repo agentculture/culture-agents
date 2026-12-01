@@ -17,7 +17,9 @@ import { promisify } from "node:util";
 
 import { apiVersion, exitCodeFor, validate, type ErrorBody, type Run, type RunEvent, type SubmitResponse } from "../../src/contract/index.js";
 import { createPublisher } from "../../src/publish/index.js";
+import { readLog } from "../../src/store/event-log.js";
 import { runDir, runFile } from "../../src/store/files.js";
+import { checkLiveness } from "../../src/store/liveness.js";
 import { FakeTransport, SOURCE } from "../publish/support.js";
 import { CALLER, HANG, attach, events, getRun, killDaemon, killWorkers, makeEnv, ok, startDaemon, submitBody, waitFor, waitRun, type Env, type FakeHarness } from "./support.js";
 
@@ -50,8 +52,17 @@ function refusal(reply: Remote, code: ErrorBody["code"]): ErrorBody {
   return error;
 }
 
-async function submitted(env: Env, harness: string, extra: Record<string, unknown> = {}): Promise<SubmitResponse> {
+/** A submit's response; a new run's carries its token (the schema says so; a replay's carries none). */
+type Issued = SubmitResponse & { run_token: string };
+
+async function submitResponse(env: Env, harness: string, extra: Record<string, unknown> = {}): Promise<SubmitResponse> {
   return ok<SubmitResponse>(env, "POST", "/v1/runs", 201, "control-action#submit_response", submitBody(harness, env.repoA, extra));
+}
+
+async function submitted(env: Env, harness: string, extra: Record<string, unknown> = {}): Promise<Issued> {
+  const sent = await submitResponse(env, harness, extra);
+  assert.equal(typeof sent.run_token, "string", "a new run's response carries its token");
+  return sent as Issued;
 }
 
 const controlBodies = (questionId: string) => ({
@@ -143,19 +154,70 @@ test("the run's token holds across a core restart: the restarted core refuses a 
   assert.equal((await fromAnotherProcess(env, "POST", path, { caller: CALLER, message: "x", run_token: sent.run_token })).status, 202);
 });
 
-test("a retried submit with the same idempotency key returns a new token for the same run, and the earlier token stops working", async (t) => {
+test("a retried submit with the same idempotency key returns the run with replayed and no token; the stored hash is untouched and the first token still works", async (t) => {
   const env = makeEnv(t, [HANG]);
   await startDaemon(t, env);
   const first = await submitted(env, "fake", { idempotency_key: "submit-once", caller_ref: REF });
-  const again = await submitted(env, "fake", { idempotency_key: "submit-once", caller_ref: REF });
+  const stored = runFile(runDir(env.stateDir, first.run.id), "token");
+  const before = readFileSync(stored, "utf8");
+  const again = await submitResponse(env, "fake", { idempotency_key: "submit-once", caller_ref: REF });
   assert.equal(again.replayed, true);
   assert.equal(again.run.id, first.run.id, "one run");
-  assert.match(again.run_token, TOKEN);
-  assert.notEqual(again.run_token, first.run_token);
+  assert.equal("run_token" in again, false, "a replay never carries a token");
+  assert.equal(readFileSync(stored, "utf8"), before, "the stored hash is untouched");
   await waitRun(env, first.run.id, (r) => r.state === "running", "running");
   const path = `/v1/runs/${first.run.id}/steer`;
-  refusal(await fromAnotherProcess(env, "POST", path, { caller: CALLER, message: "x", run_token: first.run_token }), "denied");
-  assert.equal((await fromAnotherProcess(env, "POST", path, { caller: CALLER, message: "x", run_token: again.run_token })).status, 202);
+  assert.equal((await fromAnotherProcess(env, "POST", path, { caller: CALLER, message: "x", run_token: first.run_token })).status, 202);
+});
+
+test("a reader who rebuilds the submit from the served run gets the run but no token, and the owner's token still works", async (t) => {
+  const env = makeEnv(t, [HANG]);
+  await startDaemon(t, env);
+  const owner = await submitted(env, "fake", { idempotency_key: "cli-generated-key-1", caller_ref: REF });
+  const served = await waitRun(env, owner.run.id, (r) => r.state === "running", "running");
+  // Everything a submit carries is on the served run, the idempotency key included: a reader can rebuild the request.
+  const rebuilt = {
+    agent_id: served.agent_id,
+    harness: served.harness,
+    repo: served.repo,
+    task: served.task,
+    caller: served.owner,
+    idempotency_key: served.idempotency_key,
+    ...(served.deadline !== null && { deadline: served.deadline }),
+    ...(served.caller_ref !== undefined && { caller_ref: served.caller_ref }),
+  };
+  const reply = await fromAnotherProcess(env, "POST", "/v1/runs", rebuilt);
+  assert.equal(reply.status, 201, JSON.stringify(reply.json));
+  assert.ok(validate("control-action#submit_response", reply.json).ok, JSON.stringify(reply.json));
+  const stolen = reply.json as SubmitResponse;
+  assert.equal(stolen.replayed, true, "the rebuilt request is the same request");
+  assert.equal(stolen.run.id, owner.run.id);
+  assert.equal("run_token" in stolen, false, "the reader gets no token");
+  assert.equal(JSON.stringify(reply.json).includes(owner.run_token), false);
+  const path = `/v1/runs/${owner.run.id}/steer`;
+  assert.equal((await fromAnotherProcess(env, "POST", path, { caller: CALLER, message: "owner", run_token: owner.run_token })).status, 202, "the owner keeps control");
+});
+
+test("a refused control request records nothing of itself in the run's log; reading an orphaned run may still settle it unknown", async (t) => {
+  const env = makeEnv(t, [HANG]);
+  await startDaemon(t, env);
+  const sent = await submitted(env, "fake");
+  await waitRun(env, sent.run.id, (r) => r.state === "running", "running");
+  const dir = runDir(env.stateDir, sent.run.id);
+  killWorkers(env);
+  await waitFor(() => !checkLiveness(dir).alive, 5000, "the worker gone");
+  const before = readLog(dir, sent.run.id).events.length;
+  for (const kind of ["steer", "cancel"] as const) {
+    const body = kind === "steer" ? { caller: CALLER, message: "x", run_token: "A".repeat(43) } : { caller: CALLER, run_token: "A".repeat(43) };
+    refusal(await fromAnotherProcess(env, "POST", `/v1/runs/${sent.run.id}/${kind}`, body), "denied");
+  }
+  // The only thing a read of the run may append is the core's own settlement of the orphan, as any read does.
+  const added = readLog(dir, sent.run.id).events.slice(before);
+  assert.ok(added.length <= 1, JSON.stringify(added));
+  for (const event of added) {
+    assert.equal(event.kind, "run.state");
+    assert.equal((event.data as { to: string }).to, "unknown");
+  }
 });
 
 /** Every regular file under `dir`, recursively (sockets and other special files are skipped). */

@@ -57,7 +57,7 @@ import { listUnreadableRuns } from "./unreadable.js";
 import { readRun, resultOf, scanRuns, UnreadableRunError, withTrace, type ScanOptions } from "./scan.js";
 import { checkLimits, NO_LIMITS } from "./limits.js";
 import { newRunRecord, startWorker, submittableHarness } from "./submit.js";
-import { newRunToken, requireAuthority, storeRunToken, withoutToken, type Authority } from "./token.js";
+import { newRunToken, requireAuthority, withoutToken, type Authority } from "./token.js";
 
 export interface RunServiceOptions {
   /** The run store's state directory. */
@@ -184,12 +184,10 @@ export class StoreRunService implements RunService {
     const digest = key === undefined ? null : requestDigest("submit", options.digestOf ?? request);
     if (key !== undefined && digest !== null) {
       const replay = replaySubmit(this.keys, key, digest, (id) => this.read(id));
-      if (replay !== null) {
-        // The first response may have been lost: the repeat gets a new token, and only it works from now on.
-        const token = newRunToken();
-        storeRunToken(runDir(this.options.stateDir, replay.run.id), token);
-        return { ...replay, run_token: token };
-      }
+      // A replay never issues a token, and the stored hash is untouched: the request can be rebuilt from
+      // the served run, so whoever repeats it is not thereby its submitter. A caller who lost the first
+      // response stops the run with a cancel without the token on this core's socket (README: run tokens).
+      if (replay !== null) return replay;
     }
     // Step 7: a limit the operator configured has room (none applies by default). The chain makes check and spawn one step.
     checkLimits(this.options.limits ?? NO_LIMITS, this.scan, request.repo);

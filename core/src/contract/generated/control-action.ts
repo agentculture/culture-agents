@@ -42,10 +42,11 @@ export type SubmitRequest = {
   caller_ref?: CallerRef;
 };
 
-/** Response of POST /v1/runs. For a new run it is in state `queued` and its worker's PID, event log and cursor are on disk. When `replayed` is true the idempotency key matched an earlier submit: nothing was created and `run` is that first run as it is now. `run_token` (4.0) is the run's token, returned only here: steer, cancel and answer need it. A replayed submit returns a new token for the same run and the earlier one stops working (README: run tokens). */
+/** Response of POST /v1/runs. For a new run it is in state `queued` and its worker's PID, event log and cursor are on disk, and `run_token` (4.0) is the run's token, returned only here: steer, cancel and answer need it. When `replayed` is true the idempotency key matched an earlier submit: nothing was created, `run` is that first run as it is now, and there is no `run_token`: a replay never issues a token and the stored one is unchanged (README: run tokens). */
 export type SubmitResponse = {
   run: Run;
-  run_token: RunToken;
+  /** The run's token. Present exactly when `replayed` is not true. */
+  run_token?: RunToken;
   /** True when the request repeated an earlier submit with the same idempotency key. Omitted otherwise. */
   replayed?: boolean;
   /** Things the caller should know about a run that was admitted all the same. Omitted when there are none. */

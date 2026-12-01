@@ -71,13 +71,16 @@
       }
     },
     "submit_response": {
-      "description": "201 response of POST /v1/fleet/runs. For a new run it is in state `queued`. When `replayed` is true the idempotency key matched an earlier submit of the same member: nothing was created and `run` is that first run as it is now. `run_token` (4.0) is the run's token, made by the executing member and returned only here, through the calling core unchanged; a steer or cancel of the run carries it in its body (README: run tokens). A replayed submit returns a new token and the earlier one stops working.",
+      "description": "201 response of POST /v1/fleet/runs. For a new run it is in state `queued`, and `run_token` (4.0) is the run's token, made by the executing member and returned only here, through the calling core unchanged; a steer or cancel of the run carries it in its body (README: run tokens). When `replayed` is true the idempotency key matched an earlier submit of the same member: nothing was created, `run` is that first run as it is now, and there is no `run_token`: a replay never issues a token and the stored one is unchanged.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["run", "run_token"],
+      "required": ["run"],
       "properties": {
         "run": { "$ref": "#" },
-        "run_token": { "$ref": "common.json#/$defs/run_token" },
+        "run_token": {
+          "description": "The run's token. Present exactly when `replayed` is not true.",
+          "$ref": "common.json#/$defs/run_token"
+        },
         "replayed": {
           "description": "True when the request repeated an earlier submit with the same idempotency key. Omitted otherwise.",
           "type": "boolean"
@@ -93,7 +96,11 @@
         "required": ["replayed"],
         "properties": { "replayed": { "const": true } }
       },
+      "then": {
+        "not": { "required": ["run_token"] }
+      },
       "else": {
+        "required": ["run_token"],
         "properties": { "run": { "properties": { "state": { "const": "queued" } } } }
       }
     },

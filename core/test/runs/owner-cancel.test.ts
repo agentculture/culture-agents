@@ -10,12 +10,14 @@
  */
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import { apiVersion, validate, type AcceptedResponse, type ErrorBody, type RunEvent, type SubmitResponse } from "../../src/contract/index.js";
+import { runDir, runFile } from "../../src/store/files.js";
 import { CALLER, HANG, events, makeEnv, ok, startDaemon, submitBody, waitRun, type Env, type FakeHarness } from "./support.js";
 
 const CHILD = join(dirname(fileURLToPath(import.meta.url)), "token-child.js");
@@ -112,4 +114,23 @@ test("without the marker nothing changes: a missing token is invalid, a wrong on
   assert.equal("without_token" in made.action, false);
   const logged = controls(await events(env, hang.run.id));
   assert.equal("without_token" in (logged[0]?.data as { action: object }).action, false);
+});
+
+test("a run whose stored token hash is gone is denied steer and answer, even with its token; the owner's cancel without the token still stops it", async (t) => {
+  const env = makeEnv(t, [HANG, STUB]);
+  await startDaemon(t, env);
+  const hang = await running(env);
+  const asking = await ok<SubmitResponse>(env, "POST", "/v1/runs", 201, "control-action#submit_response", submitBody("stub-ask", env.repoA, { task: "ask: Which colour?\nchoices: red, green\nfiles: banner.txt" }));
+  const waiting = await waitRun(env, asking.run.id, (r) => (r.pending_questions ?? []).length === 1, "a pending question");
+  const qid = waiting.pending_questions?.[0]?.id ?? "";
+  for (const id of [hang.run.id, asking.run.id]) unlinkSync(runFile(runDir(env.stateDir, id), "token"));
+
+  refusal(await post(env, `/v1/runs/${hang.run.id}/steer`, { caller: CALLER, message: "x", run_token: hang.run_token }), "denied");
+  refusal(await post(env, `/v1/runs/${asking.run.id}/answer`, { caller: CALLER, question_id: qid, answer: "red", run_token: asking.run_token }), "denied");
+  refusal(await post(env, `/v1/runs/${hang.run.id}/cancel`, { caller: CALLER, run_token: hang.run_token }), "denied");
+  for (const id of [hang.run.id, asking.run.id]) assert.deepEqual(controls(await events(env, id)), [], `nothing refused reached ${id}`);
+
+  const made = accepted(await post(env, `/v1/runs/${hang.run.id}/cancel`, { caller: CALLER, reason: "hash lost", without_token: true }));
+  assert.equal(made.action.without_token, true);
+  assert.equal((await waitRun(env, hang.run.id, (r) => r.terminal, "the run ends")).state, "cancelled");
 });

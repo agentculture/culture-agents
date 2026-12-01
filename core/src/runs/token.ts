@@ -15,8 +15,9 @@
  *   that socket, by file permission), and only from it: never over the fleet transport, and never a
  *   steer or an answer. The action records it (`without_token` on the action record). A request with
  *   both a token and the marker is refused by the schema, so a wrong token is never downgraded.
- * - A replayed submit (the same idempotency key and request) gets a new token, whose hash replaces
- *   the stored one: the first response may have been lost, and only the latest token works.
+ * - A replayed submit (the same idempotency key and request) never gets a token, and the stored hash
+ *   is never replaced: every field of the request is on the served run, so a reader could rebuild it.
+ *   A caller who lost the first response cancels without the token on this core's own socket.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -33,7 +34,7 @@ function digest(token: string): Buffer {
   return createHash("sha256").update(token, "utf8").digest();
 }
 
-/** Store the token's SHA-256 in the run directory, durably, replacing any earlier one. */
+/** Store the token's SHA-256 in the run directory, durably. Written once, when the run is created. */
 export function storeRunToken(dir: string, token: string): void {
   atomicWrite(runFile(dir, "token"), `${digest(token).toString("hex")}\n`, true);
 }

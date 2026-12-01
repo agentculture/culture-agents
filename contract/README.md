@@ -495,7 +495,7 @@ together.
 | --- | --- | --- |
 | `api_version` is `4.0` | `api.json`, `GET /v1/version` | yes |
 | `caller_ref`: the caller's own reference for a run | `submit_request`, the remote `submit_request`, Run, the remote run, every event | optional on the request; on the run and on every event exactly when the submit carried one |
-| `run_token`: the run's token, returned once | `submit_response`, the remote `submit_response` | required |
+| `run_token`: the run's token, returned once | `submit_response`, the remote `submit_response` | present exactly when `replayed` is not true: a new run's response carries it, a replay's never does |
 | `run_token` in the body of `steer`, `cancel` and `answer` | `steer_request`, `cancel_request`, `answer_request` (and so `fleet.runs.steer` and `fleet.runs.cancel`) | required; a wrong token is `denied` |
 | `without_token: true` in place of `run_token`: a cancel without the token (deviation d1) | `cancel_request` only | optional; accepted only on the core's own control socket, `denied` from a fleet member; with `run_token` as well it is `invalid` |
 | `without_token: true` on the action record of such a cancel | `action_record` (and so `accepted_response`, `run.control`, `run.refused`) | present exactly when the cancel was made without the token, and only on a `cancel` |
@@ -541,7 +541,10 @@ schemas.
   constant time. The check comes right after the body is validated and before
   everything else of the action (see [Order of checks](#order-of-checks)), so
   a request without the token learns nothing of the run's state, its
-  capabilities or its idempotency keys, and nothing is written to the run's log.
+  capabilities or its idempotency keys, and nothing of the refusal is written
+  to the run's log. (Finding the run, step 2, reads it as any read does, so an
+  orphaned run may be settled `unknown` then; that is the run's state, not a
+  record of the request.)
 - **Who it stops.** Before 4.0 any process that could connect to the socket
   controlled any run. The token is what the submitter holds, so a second
   process of the same local user, or the executing core's own operator, is
@@ -576,15 +579,18 @@ schemas.
   member's own control socket (`runs.cancel` with `without_token`). Nothing
   else is built for this case. An operator can also still stop a worker with
   the operating system; the run then ends `unknown`.
-- **A replayed submit gets a new token.** A repeat of a submit with the same
-  idempotency key and the same request (the CLI retries this way when the first
-  response may have been lost) returns the first run with `replayed: true` and
-  a **new** token, whose hash replaces the stored one. The earlier token stops
-  working. The first response may never have arrived, and the core cannot give
-  the same token back, because it keeps only a hash. Whoever repeats the submit
-  with the same key and request in the same key namespace is taken to be its
-  submitter; a fleet member's keys are in its own namespace, so no other member
-  and no local caller can rotate a member's token.
+- **A replayed submit never gets a token.** A repeat of a submit with the
+  same idempotency key and the same request (the CLI retries this way when the
+  first response may have been lost) returns the first run with
+  `replayed: true` and **no** `run_token`; the stored hash is untouched and the
+  first token keeps working. Every field of a submit, the idempotency key
+  included, is on the run that `runs.show` serves, so anyone who can read the
+  run could rebuild the request: repeating it proves nothing about who
+  submitted it. The core cannot return the first token either, because it
+  keeps only a hash. A caller who lost the first response cancels the run
+  without the token on the core's own control socket (deviation d1, above);
+  for a remote run, the operator of the executing member does that on its
+  socket. The same holds across hosts: a remote replay carries no token.
 - **Across hosts.** A remote submit's token is made by the executing member
   and returned through the calling core unchanged, which stores nothing (as
   for every remote run). The caller's `fleet.runs.steer` and
@@ -605,7 +611,7 @@ schemas.
   submit, local or remote: `scheme`, a lowercase word naming the system that
   made the reference (for example `culture-chat`), and `values`, 1 to 8 named
   texts (names `^[a-z][a-z0-9_]{0,31}$`, each value 1 to 256 characters with no
-  control character). For example a chat bridge records the room, the thread
+  control character: none of U+0000 to U+001F, U+007F or U+0080 to U+009F). For example a chat bridge records the room, the thread
   and the chat identity that may answer the run. The object is closed: any
   other field is `invalid`.
 - The core stores it with the run and returns it, exactly as sent, as
@@ -771,8 +777,9 @@ Run-scoped control routes (`steer`, `cancel`, `pause`, `resume`, `answer`):
    here too). Then (4.0) for `steer`, `cancel` and `answer`: the body's
    `run_token` is the run's token → else `denied`. A cancel with
    `without_token` passes this step only on the core's own control socket →
-   else `denied` (deviation d1). Nothing is written to the run's log for
-   this refusal, and an idempotency key is not looked up before it passes.
+   else `denied` (deviation d1). Nothing of this refusal is written to the
+   run's log (step 2 may still settle an orphaned run `unknown`, as any read
+   does), and an idempotency key is not looked up before it passes.
 4. A deferred action (`pause`, `resume`) → `unsupported`, naming that
    capability.
 5. The run's harness capability document does not support the action (`steer`,
@@ -965,8 +972,8 @@ Deduplication is built (t6) for `runs.submit`, `runs.steer` and
 
 - A repeat of a key with the same request takes effect once. The response has
   the same status as the first one and `replayed: true`. For a submit, `run`
-  is the first run as it is now, which need not be `queued`, and `run_token`
-  is a new token that replaces the first (4.0, [Run tokens](#run-tokens-40)). For a control
+  is the first run as it is now, which need not be `queued`, and there is no
+  `run_token`: a replay never issues one (4.0, [Run tokens](#run-tokens-40)). For a control
   request, `action` is the first action record.
 - The same key with a different request is refused with `conflict`,
   `retryable: false`, carrying `idempotency_key` and the `run_id` the key

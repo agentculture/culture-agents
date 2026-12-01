@@ -55,13 +55,18 @@ test("the caller reference is closed and bounded: it holds names and short texts
   assert.equal(ok({ values: { room: "x" } }), false, "a scheme is required");
 });
 
-test("a submit response returns the run's token; steer, cancel and answer require it", () => {
+test("a new run's submit response returns the run's token, a replay never does; steer, cancel and answer require it", () => {
   const sent = valid<SubmitResponse>("control-action#submit_response", "control-action/submit_response.queued");
-  assert.match(sent.run_token, /^[A-Za-z0-9_-]{43}$/);
-  assert.match(valid<RemoteSubmitResponse>("remote#submit_response", "remote/submit_response.queued").run_token, /^[A-Za-z0-9_-]{43}$/);
-  const without = read<Record<string, unknown>>("fixtures/valid/control-action/submit_response.queued.json");
-  Reflect.deleteProperty(without, "run_token");
-  assert.equal(validate("control-action#submit_response", without).ok, false, "a submit response always carries the token");
+  assert.match(sent.run_token ?? "", /^[A-Za-z0-9_-]{43}$/);
+  assert.match(valid<RemoteSubmitResponse>("remote#submit_response", "remote/submit_response.queued").run_token ?? "", /^[A-Za-z0-9_-]{43}$/);
+  for (const schema of ["control-action", "remote"] as const) {
+    const without = read<Record<string, unknown>>(`fixtures/valid/${schema}/submit_response.queued.json`);
+    Reflect.deleteProperty(without, "run_token");
+    assert.equal(validate(`${schema}#submit_response`, without).ok, false, `${schema}: a new run's response carries the token`);
+    const replay = read<Record<string, unknown>>(`fixtures/valid/${schema}/submit_response.replayed.json`);
+    assert.equal("run_token" in replay, false);
+    assert.equal(validate(`${schema}#submit_response`, { ...replay, run_token: sent.run_token }).ok, false, `${schema}: a replay never carries a token`);
+  }
   for (const [schema, fixture] of [
     ["control-action#steer_request", "steer_request.minimal"],
     ["control-action#cancel_request", "cancel_request.minimal"],
