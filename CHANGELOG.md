@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.2] - 2026-12-02
+
+### Added
+
+- `docs/d3/part-two-design.md`: the design record of D3 part two (plan task `t15`), status pending until the owner approves it. Twelve decisions with a recommendation each: two protocol numbers (client and link), a separate web program on loopback, how a person signs in, the node as the place that enforces access, five query frames, the UI's stack, a node added to a room's scope later, narrowing a link, a `run.notice` event type, embedding, compaction, and resident agents while both networks run; the order of building; and twelve questions for the owner. No code.
+
 ## [0.19.1] - 2026-12-01
 
 ### Added
