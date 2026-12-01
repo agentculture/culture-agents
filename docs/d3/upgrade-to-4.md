@@ -55,7 +55,10 @@ is not planned and not tested.
    who submitted a run, on that machine, can control it. A caller that must hold the token
    itself (another process or host) passes `--print-token`; treat that output as a secret. A
    different user, a different machine or a lost state directory means no token: the verb fails
-   with a message saying only the submitter can control the run.
+   with a message saying only the submitter can control the run. A repeated submit with the same
+   idempotency key and request (a replay) returns the run with `replayed: true` and **no**
+   `run_token`: the core issues a token only to the first submit, and the first token keeps
+   working. A client that lost the first response has no token; step 8 is how it stops the run.
 7. **Scripts that parse `--json`.** The submit output is unchanged unless `--print-token` is
    given, which adds `run_token`. A caller reference is passed with `--caller-ref <scheme>
    <name>=<value> ...`; without it nothing changes.

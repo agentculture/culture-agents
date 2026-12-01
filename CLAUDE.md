@@ -133,8 +133,8 @@ the behaviour that is not built yet as (planned). With no core running, every `a
 API 4.0 is a MAJOR bump with no compatibility layer: a 3.x CLI, core or fleet member and a 4.0
 one refuse each other (exit 2, `incompatible_version`), so every core, CLI and fleet member
 moves together, and runs still active from before 4.0 cannot be steered, cancelled or answered
-(`docs/d3/upgrade-to-4.md`). **Token rule:** a submit returns the run's `run_token` once (the
-core keeps only its hash); `steer`, `cancel` and `answer` must carry it (missing is `invalid`,
+(`docs/d3/upgrade-to-4.md`). **Token rule:** a submit returns the run's `run_token` once, never on a
+replay (the core keeps only its hash); `steer`, `cancel` and `answer` must carry it (missing is `invalid`,
 wrong or absent on the core is `denied`), on remote runs too. One exception (owner-approved
 deviation d1): the socket's owner may cancel, and only cancel, a run without its token by sending
 `without_token: true` in place of `run_token` (`agents runs cancel <run_id> --without-token`);

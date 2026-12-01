@@ -9,10 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Control API 4.0 (breaking). A submit may carry a `caller_ref` (a closed `{scheme, values}` object) and returns a per-run `run_token` once; the core stores only its SHA-256.
+- Control API 4.0 (breaking). A submit may carry a `caller_ref` (a closed `{scheme, values}` object) and returns a per-run `run_token` once; the core stores only its SHA-256. A replayed submit (the same idempotency key and request) returns the run with `replayed: true` and no `run_token`, and the stored hash is untouched, so a reader who rebuilds the request from `runs show` gets no token. `caller_ref` values refuse C0, DEL and C1 control characters.
 - `agents runs cancel --without-token`: the owner of the core's own socket may cancel, and only cancel, a run whose token is lost; the run's events record it. Never over the fleet transport.
 - A run carries its W3C trace context (`trace.traceparent`), computed by the same code the trace exporter uses.
-- `agents runs submit --caller-ref` and `--print-token`; the CLI keeps run tokens in its own state directory (mode 0600) and removes them when a run is terminal.
+- `agents runs submit --caller-ref` and `--print-token`; the CLI keeps run tokens in its own state directory (mode 0600) and removes them when a run is terminal (a remote run too, when its member answers). On a replay the CLI keeps the token it stored; if storing a new run's token fails, the error names the run (and the key the CLI generated) and how to cancel it without the token.
 - `tests/acceptance/d3/`: stopping a chat server leaves runs and their control intact (needs a `culture-chat` executable; NOT VERIFIED without one), and no chat address in `core/src` or chat type in `contract/`. The deliberate-fault record is `docs/d3/chat-independence-fault-check.md`.
 - `docs/d3/upgrade-to-4.md`: how to move cores, CLIs and fleet members to 4.0 together.
 
