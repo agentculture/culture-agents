@@ -96,6 +96,7 @@ def test_cancel_reaches_cancelled_in_under_10_seconds(core: Core) -> None:
     repo = core.add_repo()
     run, _ = core.submit("stub", repo, "hang")
     core.wait_run(run["id"], lambda r: r["state"] == "running", "running", 10)
+    kept = core.keep_token(run["id"])
     start = time.monotonic()
     cancel = core.ok("runs", "cancel", run["id"], "--reason", "acceptance")
     done = core.wait_run(run["id"], lambda r: r["state"] == "cancelled", "cancelled", 10)
@@ -106,11 +107,12 @@ def test_cancel_reaches_cancelled_in_under_10_seconds(core: Core) -> None:
     assert states(core.events(run["id"])) == ["queued", "running", "cancelling", "cancelled"]
     assert core.ok("runs", "result", run["id"])["state"] == "cancelled"
     assert branch_files(repo, run["id"]) == [], "a cancelled run leaves no branch"
+    # The CLI dropped the run's token when it learned the run had ended (API 4.0); put it back so
+    # the second cancel reaches the core, whose answer is the one under test.
+    core.restore_token(run["id"], kept)
     again = core.cli("runs", "cancel", run["id"], "--json")
-    # The CLI dropped the run's token when it learned the run had ended (API 4.0), so a second
-    # cancel is refused here, as a user error, before the core is asked.
     assert again.rc == 1, "a finished run cannot be cancelled"
-    assert "no token is stored" in again.err
+    assert again.error_code() == "conflict"
     record("mock.cancel", seconds=round(seconds, 3))
 
 

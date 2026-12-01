@@ -90,6 +90,7 @@ def test_check3_a_question_survives_a_restart_and_is_answered(make_core: MakeCor
     )["pending_questions"]
     assert len(pending) == 1
     question = pending[0]["id"]
+    kept = core.keep_token(run["id"])
 
     core.kill9()
     core.start()
@@ -102,12 +103,14 @@ def test_check3_a_question_survives_a_restart_and_is_answered(make_core: MakeCor
     assert answered["action"]["outcome"] == "accepted"
     assert core.wait_terminal(run["id"], 20)["state"] == "succeeded"
     assert core.show(run["id"])["pending_questions"] == []
+    # The run ended, so the CLI dropped its token (API 4.0); put it back so the second answer
+    # reaches the core, whose answer is the one under test.
+    core.restore_token(run["id"], kept)
     again = core.cli(
         "runs", "answer", run["id"], "--question", question, "--answer", "red", "--json"
     )
-    # The run ended, so the CLI dropped its token (API 4.0): a second answer is refused here.
     assert again.rc == 1, "a question takes one answer"
-    assert "no token is stored" in again.err
+    assert again.error_code() == "conflict"
     kinds = [e["kind"] for e in core.events(run["id"])]
     assert kinds.count("run.question") == 1
     assert kinds.count("run.answer") == 1
