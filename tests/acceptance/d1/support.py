@@ -139,6 +139,7 @@ class Core:
             "CULTURE_AGENTS_STATE_DIR": str(self.state_dir),
             "CULTURE_SERVER_YAML": str(self.root / "server.yaml"),
             "XDG_CONFIG_HOME": str(self.config_home),
+            "XDG_STATE_HOME": str(self.root / "state"),  # where the CLI keeps run tokens (4.0)
         }
         if self.live:
             # Which run image the live stage uses is the operator's choice (default: the core's).
@@ -273,6 +274,20 @@ class Core:
 
     def show(self, run_id: str) -> dict[str, Any]:
         return self.ok("runs", "show", run_id)
+
+    def _token_file(self, run_id: str) -> Path:
+        return self.root / "state" / "culture-agents" / "tokens" / run_id
+
+    def keep_token(self, run_id: str) -> str:
+        """A copy of the run's token as the CLI stored it, to put back once the CLI drops it."""
+        return self._token_file(run_id).read_text(encoding="ascii")
+
+    def restore_token(self, run_id: str, token: str) -> None:
+        """Put a kept token back (0600), so a verb reaches the core after the run ended."""
+        path = self._token_file(run_id)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="ascii") as handle:
+            handle.write(token)
 
     def wait_run(
         self, run_id: str, want: Callable[[dict[str, Any]], bool], what: str, timeout: float

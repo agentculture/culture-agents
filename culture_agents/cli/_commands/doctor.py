@@ -77,6 +77,22 @@ _RESIDENT_PROMPT = {
 }
 
 
+def _api_version_check() -> dict[str, object]:
+    """The control API version this CLI speaks. A core of another MAJOR refuses it (4.0)."""
+    from culture_agents.cli._client import CLIENT_API_VERSION
+
+    return {
+        "id": "api_version",
+        "passed": True,
+        "severity": "info",
+        "message": (
+            f"this CLI speaks control API {CLIENT_API_VERSION}; a core of another MAJOR version "
+            "is refused (the core's own version: GET /v1/version on its socket)"
+        ),
+        "remediation": "",
+    }
+
+
 def _diagnose() -> dict[str, object]:
     cfg = find_culture_yaml()
     if cfg is None:
@@ -87,7 +103,7 @@ def _diagnose() -> dict[str, object]:
             "message": "no culture.yaml found alongside the package; identity checks skipped",
             "remediation": "",
         }
-        return {"healthy": True, "checks": [check]}
+        return {"healthy": True, "checks": [check, _api_version_check()]}
 
     root = cfg.parent
     fields = read_agent_fields()
@@ -164,6 +180,7 @@ def _diagnose() -> dict[str, object]:
         }
     )
 
+    checks.append(_api_version_check())
     healthy = all(c["passed"] for c in checks)
     return {"healthy": healthy, "checks": checks}
 

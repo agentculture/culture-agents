@@ -36,6 +36,8 @@ export const RUN_FILES = {
   retained: "retained.json",
   /** A cache of a finished run's derived record, rebuilt from the event log when missing or stale. Never the source of truth. */
   summary: "summary.json",
+  /** The SHA-256 (hex) of the run's token (contract 4.0); never the token itself. Absent on a run recorded before 4.0. */
+  token: "token.sha256",
   /** The worker's own stdout/stderr (diagnostics only, never parsed). */
   log: "worker.log",
 } as const;

@@ -96,6 +96,35 @@ same key, so one run exists),
 `--caller` and `--caller-kind` (default `<node>-operator`, kind `operator`),
 `--session-id` and `--parent-run-id` (the core refuses both as `unsupported`).
 
+## The run's token and the caller reference (API 4.0)
+
+The core makes a token for each run and returns it once, in the submit
+response. `steer`, `cancel` and `answer` need it: without the run's token the
+core refuses them (`invalid` when missing, `denied` when wrong). The CLI keeps
+the token for you, in a file only your user can read (mode 0600, in a 0700
+directory) under
+`${{XDG_STATE_HOME:-$HOME/.local/state}}/culture-agents/tokens`, never under
+`/tmp`, and those verbs read it from there. So only the user who submitted a
+run, on that machine, can steer, cancel or answer it. The token is a secret:
+the CLI never prints it, in text or in `--json`, and never writes it to a
+log or an error message. A caller that has to hold the token itself (another
+process, another machine) passes `--print-token`, which adds it to the output
+(`run token:` in text, `run_token` in `--json`); treat that output as secret.
+A repeat of a submit with the same key and request (a replay) returns the run
+but never a token: the token stored from the first submit stays, and
+`--print-token` says on stderr that no token came. If the first response was
+lost, no token is stored; the owner of the core's socket can still stop the
+run with `agents runs cancel <run_id> --without-token`. The CLI removes a
+run's token once it learns the run is terminal (from `runs show`, `list`,
+`result` or the end of `attach`); a failed removal never fails a command.
+
+`--caller-ref <scheme> <name>=<value> [<name>=<value> ...]` attaches your own
+reference to the run (for example the room and thread a chat bridge started it
+from): a lowercase scheme and 1 to 8 named values (names `[a-z][a-z0-9_]*`,
+each value 1 to 256 characters, no control character, C1 included). The CLI checks it against
+the contract before sending. The core stores it and returns it on the run and
+on every event; it never acts on it, and it is data, not a command.
+
 ## A run on another fleet member
 
 `--alias <name>` sends the run, through this core and over the fleet
@@ -156,6 +185,13 @@ _SHOW = f"""\
 Shows one run: state, owner, timestamps, newest event cursor, whether live
 control is available (false after a core restart), and the task.
 
+The run carries `trace.traceparent` (API 4.0), its W3C trace context: the trace
+id every span the run's core exports for it carries, and the run's root span.
+Text mode shows `trace id: <id> (exported)`, or `(not exported)` when that core
+does not export traces (flags `00`; the ids are the ones it uses once it does).
+On a run on another member the value is that member's. Read it from here;
+never derive it from the run id.
+
 ## Usage
 
     agents runs show thor-culture-agents.run.01JDQ5V7M2K8X9Y0Z1A2B3C4D5 --json
@@ -208,7 +244,10 @@ _STEER = f"""\
 Delivers a mid-run instruction. Accepted means delivered to the run's worker,
 not that the harness obeyed. `--idempotency-key` is generated and printed when
 omitted; after a timeout the CLI retries with the same key, so it takes effect
-once. A harness that cannot steer, a run that is not
+once. It sends the run's token, stored by `runs submit`; with none stored
+(a run you did not submit, or one that already ended) it fails as a user error
+and sends nothing: only the submitter can control a run, and a run recorded
+before API 4.0 has no token. A harness that cannot steer, a run that is not
 `running`, and a run whose live control was lost in a core restart are refused
 (`unsupported` or `conflict`); nothing is queued or simulated.
 
@@ -223,12 +262,26 @@ _CANCEL = f"""\
 
 Starts cancellation: the run moves to `cancelling`, then a terminal state once
 the harness has stopped. `--reason` is recorded. `--idempotency-key` is
-generated and printed when omitted, and retried unchanged after a timeout. Cancelling a run that is
-already `cancelling` is accepted and has no further effect.
+generated and printed when omitted, and retried unchanged after a timeout. It
+sends the run's token as `steer` does: with none stored it fails as a user
+error and sends nothing (only the submitter can cancel), and its hint names
+`--without-token`. Cancelling a run that is already `cancelling` is accepted and
+has no further effect.
+
+`--without-token` sends the cancel without the run's token (`without_token:
+true`, never with a token, even a stored one), for a run whose token is lost.
+The owner of the core's control socket may do this, and only cancel: `steer`
+and `answer` have no such flag. The core records the action as made without
+the token: `runs logs` shows `(without the run token)` on it, and in text mode
+the CLI notes it on stderr. Keys and retries work as for any cancel. A run on
+another fleet member cannot be cancelled this way from here: that member
+refuses it `denied`, and only the operator of that member can, on its own
+core's socket.
 
 ## Usage
 
     agents runs cancel <run_id> --reason "wrong repository"
+    agents runs cancel <run_id> --without-token --reason "token lost"
 
 {CORE_NOTE}"""
 
@@ -246,6 +299,9 @@ question is `conflict`, as is an answer after the question's time limit or to a
 run that is not `running`. A refusal is shown as its typed error in text and in
 `--json` (`unsupported`, `conflict`, `not_found`, `invalid`, `unavailable`).
 After `unavailable` check `runs show` before answering again.
+
+It sends the run's token as `steer` does: with none stored it fails as a user
+error and sends nothing (only the submitter can answer).
 
 Only the stub harness can ask today. Claude Code and OpenCode report `answer`
 as unsupported, so this verb is refused with `unsupported` for their runs.

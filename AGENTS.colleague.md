@@ -169,8 +169,31 @@ uv run python scripts/harness-smoke.py --stage config --require config
 The core and the CLI share the socket path: `$CULTURE_AGENTS_SOCKET`, else
 `$XDG_RUNTIME_DIR/culture-agents/core.sock`, else
 `${XDG_STATE_HOME:-$HOME/.local/state}/culture-agents/core.sock` (never under `/tmp`).
-The control API is version 3.3 (`contract/api.json`): it holds the D2 part one shapes plus the fleet member list, remote runs, the unreadable runs list and a remote run's logs, result and bundle, and
+The control API is version 4.0 (`contract/api.json`): it holds the D2 part one shapes plus the fleet member list, remote runs, the unreadable runs list and a remote run's logs, result and bundle, and (4.0) the caller reference, the run token and the run's trace context, and
 `contract/README.md` marks the behaviour that is not built yet as (planned).
+
+API 4.0 is a MAJOR bump with no compatibility layer: a 3.x CLI, core or fleet member and a 4.0
+one refuse each other (exit 2, `incompatible_version`), so every core, CLI and fleet member
+moves together, and runs still active from before 4.0 cannot be steered, cancelled or answered
+(`docs/d3/upgrade-to-4.md`). **Token rule:** a submit returns the run's `run_token` once, never on a
+replay (the core keeps only its hash); `steer`, `cancel` and `answer` must carry it (missing is `invalid`,
+wrong or absent on the core is `denied`), on remote runs too. One exception (owner-approved
+deviation d1): the socket's owner may cancel, and only cancel, a run without its token by sending
+`without_token: true` in place of `run_token` (`agents runs cancel <run_id> --without-token`);
+the core accepts it only on its own control socket, never over the fleet transport (a remote
+run whose token is lost is cancelled by that member's operator on that member's socket), and
+records the cancel in the run's events as made without the token; `steer` and `answer` still
+need the token, and a body with neither the token nor the marker is still `invalid`. The CLI
+stores it for the submitting user (a 0600 file in a 0700 directory under
+`${XDG_STATE_HOME:-$HOME/.local/state}/culture-agents/tokens`, never `/tmp`), reads it for those
+verbs, removes it when it learns the run is terminal, and never prints, logs or puts it in an
+error message; only `agents runs submit --print-token` prints it. Never write a real token into
+a test, a fixture, a log, a doc or a commit. `--caller-ref` sets the optional caller reference,
+which is untrusted data the core stores and never acts on. Every run the core serves, local or
+remote, carries `trace.traceparent`, its W3C trace context: the trace and root span the run's core
+exports, sampled (`01`) only when that core exports traces; read it, never derive it (deviation d3).
+Only API 4.0, the caller reference, the run token and the run's trace context exist; nothing of
+the chat split (D3) is built.
 
 ## Layout
 

@@ -13,12 +13,15 @@ import { join } from "node:path";
 import { validate, type ActionRecord, type AnswerRequest, type ErrorBody, type RunState } from "../contract/index.js";
 import { FILE_MODE, RUN_FILES } from "../store/files.js";
 
+/** What the worker takes of an answer: the request without the run's token, which never leaves the core (contract 4.0). */
+export type DeliveredAnswer = Omit<AnswerRequest, "run_token">;
+
 export type ControlRequest =
   | { op: "ping" }
   | { op: "steer"; action: ActionRecord; message: string }
   | { op: "cancel"; action: ActionRecord; reason?: string }
   /** Deliver an operator's answer to one pending question; the worker appends `run.answer` once delivered. */
-  | { op: "answer"; action: ActionRecord; request: AnswerRequest }
+  | { op: "answer"; action: ActionRecord; request: DeliveredAnswer }
   /** Record a refusal decided by the core as `run.refused` (the worker is the log's only writer). */
   | { op: "refuse"; action: ActionRecord };
 
@@ -70,13 +73,18 @@ function actionRequest(op: "steer" | "cancel" | "refuse" | "answer", req: Record
     if (!message.ok) return invalid("The steer message is invalid.");
     return { op: "steer", action, message: message.value };
   }
-  if (op === "answer") {
-    const request = validate("control-action#answer_request", req["request"]);
-    if (!request.ok) return invalid(`The answer request is invalid at ${request.issues[0]?.path ?? ""}.`);
-    return { op: "answer", action, request: request.value };
-  }
+  if (op === "answer") return answerRequest(req["request"], action);
   if (op === "cancel") return cancelRequest(req["reason"], action);
   return { op: "refuse", action };
+}
+
+/** An answer as the core delivers it: the API request's shape, with no run token (the core never sends one on). */
+function answerRequest(raw: unknown, action: ActionRecord): ControlRequest | ControlReply {
+  if (raw !== null && typeof raw === "object" && "run_token" in raw) return invalid("An answer reaches the worker without the run's token.");
+  const checked = validate("control-action#answer_request", raw);
+  const issues = checked.ok ? [] : checked.issues.filter((i) => !(i.keyword === "required" && i.path === "/run_token"));
+  if (issues.length > 0) return invalid(`The answer request is invalid at ${issues[0]?.path ?? ""}.`);
+  return { op: "answer", action, request: raw as DeliveredAnswer };
 }
 
 function cancelRequest(reason: unknown, action: ActionRecord): ControlRequest | ControlReply {

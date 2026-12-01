@@ -4,5 +4,6 @@
     "id": "thor-operator"
   },
   "reason": "wrong repository",
-  "idempotency_key": "cancel-1"
+  "idempotency_key": "cancel-1",
+  "run_token": "example-run-token-for-fixtures-only-0000000"
 }

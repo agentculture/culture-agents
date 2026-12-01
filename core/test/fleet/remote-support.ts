@@ -29,7 +29,7 @@ import type { FleetConfig } from "../../src/fleet/config.js";
 import { createFleet, type Fleet, type FleetTiming } from "../../src/fleet/index.js";
 import { loadTrust } from "../../src/fleet/trust.js";
 import { hostEnv } from "../../src/sandbox/host-command.js";
-import { FakeRunService, fixture, stream } from "../daemon/fake-service.js";
+import { FAKE_RUN_TOKEN, FakeRunService, fixture, stream } from "../daemon/fake-service.js";
 import { makeEnv, type Env } from "../daemon/harness.js";
 import { GIT } from "../harness/helpers.js";
 import { LOOPBACK } from "./support.js";
@@ -95,7 +95,7 @@ export class MemberService extends FakeRunService {
       updated_at: created.toISOString(),
     };
     this.seed(run, eventsOf("steered-then-succeeded.jsonl", id).slice(0, 1));
-    return Promise.resolve({ run });
+    return Promise.resolve({ run, run_token: FAKE_RUN_TOKEN });
   }
 }
 

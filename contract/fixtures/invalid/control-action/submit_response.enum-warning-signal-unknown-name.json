@@ -24,6 +24,7 @@
     "worker_pid": 41231,
     "branch": null
   },
+  "run_token": "example-run-token-for-fixtures-only-0000000",
   "warnings": [
     {
       "code": "signal_unknown",

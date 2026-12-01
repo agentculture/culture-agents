@@ -14,6 +14,71 @@ This is working state, not a design document. The authoritative records are:
 
 ## D3 (chat split): planned, first wave running (written 2026-11-30)
 
+### Latest state (2026-11-30, late; this block is newer than the table below)
+
+**Update, 2026-12-01.** The owner merged cultureagent pull request 63 (0.18.0
+is on PyPI), approved opening the API 4.0 pull request, approved deviation `d3`
+(the node refuses a run-marked post unless the sender is a configured bridge
+identity; API 4.0 carries a run's trace context) and `d4` (three protocol gaps
+go to `t15`), kept `--apply` as the service write flag (my reading of a
+repeated "5. Yes"), and approved lapses `l5` and `l6`. Running: trace context
+in the 4.0 contract (opus, worktree `d3-api-4`); the node check on run posts
+(sonnet, culture-chat worktree `d3-run-posts`); the intermittent-failure
+root cause (sonnet, `d3-flake`); the cultureagent pin move in culture (sonnet,
+`../.worktrees.culture/d3-start-without-chat`, then a pull request for issue
+533). Order after they report: merge `d3-flake` and `d3-run-posts` into
+`d3/part-one`; update the bridge to read the trace context from the contract
+and re-copy the vendored 4.0 schemas; bump culture-agents to 0.18.0 on
+`runs/d3-api-4` and open its pull request; push `d3/part-one` as culture-chat's
+pull request. The plan and state files changed on `main` (uncommitted): they
+ride on the API 4.0 pull request.
+
+Later on 2026-12-01: the node check on run posts is merged (`d3/part-one` at
+`9e1a260`, 686 tests pass). The owner named the three machines for `t13`; they
+are in my memory file `d3-acceptance-machines.md`, not here, because tracked
+files name no real host. Both remote machines answer over ssh and lack `uv`.
+The culture pull request for issue 533 is open as number 534 (14.19.0,
+cultureagent `~=0.18.0`), all checks pass, the owner merges. The owner approved
+pushing `d3/part-one` and opening culture-chat's pull request once the flake
+fix is merged and the bridge reads the trace context from the contract.
+
+- **Merged by the owner:** culture-agents pull request 21 (the D3 records and
+  decision 4's list, version 0.17.3). Local `main` is at `eec9cfe`.
+- **Owner's decisions this evening:** the list of AgentIRC behaviours confirmed
+  as it stands (deviation `d2`: room, member and presence queries go to `t15`);
+  the socket's owner may cancel, and only cancel, without the run token
+  (deviation `d1`); lapses `l3` and `l4` approved; cultureagent pull request 63's
+  five review findings fixed, a send with no connection returns an error.
+- **culture-chat integration branch** `d3/part-one` (local only, worktree
+  `../.worktrees.culture-chat/d3-protocol`) is at `d3033cd`: `t1`, `t3`, `t4`, `t5`,
+  `t6`, `t7`, `t10` merged and the prompt files corrected, 676 tests pass.
+  One intermittent failure (1 run in 7,
+  `test_a_run_without_a_conversation_posts_nowhere`, the node closed the
+  bridge's connection) is being root-caused on branch `d3/flake` (worktree
+  `d3-flake`, sonnet); merge its fix before any push. `t12` is done and gated
+  on `runs/d3-api-4` (commits `36ced57`, `9212b02`; its chat test needs
+  `CULTURE_AGENTS_ACCEPTANCE_CULTURE_CHAT` and reads NOT VERIFIED without it).
+  Next in the plan: `t13` (the owner's three machines), then `t14` and `t15`. Lapses `l5` and `l6` are proposed.
+  `t10` left gaps for the owner: the node does not check who may post run
+  output; "not passed on" notices cannot carry the run marker; the control
+  API carries no trace context for a run. `t5` left two protocol gaps for the owner: a node added to a
+  room's scope later cannot take the room's history, and a link cannot be
+  narrowed locally. Briefs are in the
+  scratchpad `briefs/` (`common.txt` is the shared part).
+- **culture-agents API 4.0 branch** `runs/d3-api-4` (worktree `d3-api-4`, local
+  only): `t8`, `t9` and deviation `d1` done and gated, `main` merged in. It
+  needs a version bump and the owner's go to push and open a pull request.
+  `d3-api-4-snapshot` is a detached worktree at `6e5f9e6` for `t10` to read;
+  remove it when `t10` is merged.
+- **cultureagent pull request 63:** review fixes pushed, all checks pass; the
+  owner merges. After its release, open the culture pull request (issue 533)
+  from `../.worktrees.culture/d3-start-without-chat` with the pin moved.
+- **culture-chat `main`:** the red check was the first SonarCloud analysis of
+  `main` ("Quality Gate not computed" with `sonar.qualitygate.wait=true`); a
+  rerun passed. The first push of `d3/part-one` as a pull request is still to do.
+- **Gate rule:** run lint with CI's own paths (`culture_chat tests`), and read
+  each command's exit status.
+
 Read this first; it supersedes the sections below it.
 
 **Where the records are.** Frame and plan slug `d3-chat-split`. Spec

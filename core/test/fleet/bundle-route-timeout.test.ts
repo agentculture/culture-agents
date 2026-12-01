@@ -14,10 +14,10 @@ const RUN = "thor-culture-agents.run.01JDQ5V7M2K8X9Y0Z1A2B3C4D5";
 test("GET bundle sets the socket's idle limit past the bundle limit before reading the run", async () => {
   const limits: number[] = [];
   let read = false;
-  const req = { method: "GET", headers: { "agents-api-version": "3.3" }, socket: { setTimeout: (ms: number) => limits.push(ms) } } as unknown as IncomingMessage;
+  const req = { method: "GET", headers: { "agents-api-version": "4.0" }, socket: { setTimeout: (ms: number) => limits.push(ms) } } as unknown as IncomingMessage;
   const deps = {
     node: "thor",
-    apiVersion: "3.3",
+    apiVersion: "4.0",
     service: {
       getRun: () => {
         read = true;

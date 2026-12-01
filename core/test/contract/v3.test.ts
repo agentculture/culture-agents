@@ -41,16 +41,12 @@ function valid<T>(schema: SchemaName, path: string): T {
   return result.value as T;
 }
 
-test("this core speaks API 3.3 (3.0 plus the fleet member list, remote runs, the unreadable runs list the unreachable view, and a remote run's result, logs and bundle) and a 2.0 client is not compatible with it, in either direction", () => {
-  assert.equal(apiVersion, "3.3");
-  assert.equal(isCompatible("2.0", apiVersion), false);
-  assert.equal(isCompatible(apiVersion, "2.0"), false);
-  assert.equal(isCompatible("3.0", apiVersion), true, "a 3.0 client works with this 3.3 core");
-  assert.equal(isCompatible("3.1", apiVersion), true, "so does a 3.1 client");
-  assert.equal(isCompatible("3.2", apiVersion), true, "and a 3.2 client");
-  assert.equal(isCompatible(apiVersion, "3.2"), false, "a 3.3 client refuses a 3.2 core, which has no remote result or bundle");
-  assert.equal(isCompatible(apiVersion, "3.1"), false, "a 3.3 client refuses a 3.1 core, which has no remote runs");
-  assert.equal(isCompatible(apiVersion, "3.0"), false, "a 3.3 client refuses a 3.0 core, which has no member list");
+test("contract 3.0 and its MINOR additions are history: this core speaks API 4.0, and no 2.0 or 3.x client is compatible with it", () => {
+  assert.equal(apiVersion, "4.0");
+  for (const old of ["2.0", "3.0", "3.1", "3.2", "3.3"]) {
+    assert.equal(isCompatible(old, apiVersion), false, `a ${old} client is refused`);
+    assert.equal(isCompatible(apiVersion, old), false, `a 4.0 client refuses a ${old} core`);
+  }
   assert.equal(exitCodeFor("incompatible_version"), 2);
   const refusal = valid<{ error: ErrorBody }>("error", "error/root.incompatible-version").error;
   assert.deepEqual([refusal.client_api_version, refusal.server_api_version], ["2.0", "3.0"]);

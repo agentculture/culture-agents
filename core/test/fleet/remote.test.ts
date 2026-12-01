@@ -151,7 +151,7 @@ function aliasRepo(core: Core): string {
   return file.aliases[0]?.repo ?? "";
 }
 
-test("a member acts only on the runs it submitted; thor's own operator keeps control of every run", async () => {
+test("a member acts only on the runs it submitted; thor's own operator, holding the run's token, cancels it on the control socket", async () => {
   const otherKey = newFleetKey();
   const { exec, caller } = await pair();
   // A third member, trusted by thor as OTHER_NODE.
@@ -161,7 +161,7 @@ test("a member acts only on the runs it submitted; thor's own operator keeps con
   try {
     const { run } = await submitRemote(caller);
     const asOther = (method: "GET" | "POST", path: string, body?: unknown) =>
-      fleetCall({ key: otherKey, trust: loadTrust(join(other.fleetDir, "trust.json")), host: LOOPBACK, port: exec.port(), method, path, ...(body !== undefined && { body: JSON.stringify(body) }), headers: { "Agents-Api-Version": "3.3" }, expectNode: "thor" });
+      fleetCall({ key: otherKey, trust: loadTrust(join(other.fleetDir, "trust.json")), host: LOOPBACK, port: exec.port(), method, path, ...(body !== undefined && { body: JSON.stringify(body) }), headers: { "Agents-Api-Version": "4.0" }, expectNode: "thor" });
     const by = { caller: { kind: "operator", id: `${OTHER_NODE}-operator` }, message: "take over" };
     const tries = [
       asOther("GET", `/v1/fleet/runs/${run.id}`),
@@ -174,7 +174,7 @@ test("a member acts only on the runs it submitted; thor's own operator keeps con
     assert.ok(answers.every((r) => errorOf(JSON.parse(r.body.toString())).code === "denied"));
     assert.equal(exec.service.calls.filter((c) => c === "steer" || c === "cancel").length, 0, "nothing reached the run");
     const local = await call(exec.env.socket, "POST", `/v1/runs/${run.id}/cancel`, { body: { caller: { kind: "operator", id: "thor-operator" } } });
-    assert.equal(local.status, 202, "thor's operator cancels a member's run on the control socket");
+    assert.equal(local.status, 202, "thor's operator cancels a member's run on the control socket (the fake run service checks no token; remote-token-e2e does)");
   } finally {
     await other.stop();
     await caller.stop();

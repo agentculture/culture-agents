@@ -2,7 +2,7 @@
   "plan_slug": "d3-chat-split",
   "schema_version": 2,
   "created": "2026-11-30T21:27:41Z",
-  "updated": "2026-11-30T21:27:41Z",
+  "updated": "2026-11-30T22:35:31Z",
   "deviations": [
     {
       "id": "d1",
@@ -31,6 +31,35 @@
       "status": "approved",
       "classification": "acceptable",
       "seq": 2
+    },
+    {
+      "id": "d3",
+      "what": "Part one also builds two things the bridge task found missing: the culture-chat node refuses a post marked as run output unless its sender is a configured bridge identity, and control API 4.0 carries a run's trace context so the bridge no longer copies the core's internal rule.",
+      "task_ref": "t10",
+      "reason": "Without the node check, 'run state shown in chat comes only from the bridge' is not enforced; without the contract field the bridge depends on an internal rule. Approved by the owner on 2026-12-01.",
+      "affects": [
+        "t10",
+        "t8"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 3
+    },
+    {
+      "id": "d4",
+      "what": "t15's design record must also settle three protocol gaps found while building part one: how a node added to a room's scope later takes the room's history, how an operator narrows a link locally, and a 'notice' kind for the run marker so 'not passed on' notices can carry it. None is built in part one.",
+      "task_ref": "t15",
+      "reason": "Each needs a protocol change; the owner sent them to part two's design on 2026-12-01.",
+      "affects": [
+        "t15",
+        "t5",
+        "t10"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 4
     }
   ],
   "evidence": [],

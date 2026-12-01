@@ -26,8 +26,8 @@ import { ControlError, notFound, unsupported } from "../daemon/errors.js";
 import { hostEnv, runCommand, type CommandRunner } from "../sandbox/host-command.js";
 import type { Remote } from "./remote.js";
 
-/** The MINOR that added a remote run's result, logs and bundle: a member that announced less does not serve them. */
-export const REMOTE_RESULTS_SINCE = "3.3";
+/** The version from which a member serves a remote run's result, logs and bundle (added in 3.3; every 4.0 member has them). */
+export const REMOTE_RESULTS_SINCE = "4.0";
 export const REMOTE_RESULTS_WHAT = "a remote run's result, logs and bundle";
 export const BUNDLE_CONTENT_TYPE = "application/x-git-bundle";
 export const SENSITIVITY_HEADER = "Agents-Content-Sensitivity";

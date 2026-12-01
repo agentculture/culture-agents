@@ -11,8 +11,10 @@
  *   arrives as a duration and becomes an absolute time on this core's clock (spec c42). The run's
  *   submitter is the member, `{ kind: "member", node }`, never a request field.
  * - `GET /v1/fleet/runs/{id}`, `GET .../events`, `POST .../steer`, `POST .../cancel`: only on a run
- *   that this member submitted (`denied` otherwise). The local operator keeps full control of every
- *   run through the control socket; nothing here widens what a member may do.
+ *   that this member submitted (`denied` otherwise). A steer or cancel must also carry the run's
+ *   token in its body (4.0), checked by the run service as for a local caller: the member check
+ *   says who may ask, the token that the asker holds the run. Nothing here widens what a member may do:
+ *   these calls never set `ownerSocket`, so a member's cancel without the token is `denied` (deviation d1).
  * - `GET /v1/fleet/runs/{id}/result` and `GET .../bundle` (3.3, bundle.ts): the outcome of a finished
  *   run this member submitted, and its branch as a git bundle holding only that run's ref. Events,
  *   result and bundle cross unredacted; events and bundle carry the sensitivity header.
@@ -94,8 +96,9 @@ export function checkPeerVersion(req: IncomingMessage, own: string, required = t
 /** The run as another member sees it: no repository path. */
 export function remoteView(run: Run): RemoteRun {
   if (run.submitter === undefined || run.base_commit === undefined) throw new ControlError("internal", `Run ${run.id} has no recorded submitter or base commit.`);
-  const { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at } = run;
-  return { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at };
+  const { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, caller_ref, trace } = run;
+  // `trace` is this member's own (its exporter's ids and state); the calling core passes it on unchanged.
+  return { id, agent_id, harness, state, terminal, cursor, submitter, base_commit, deadline, created_at, updated_at, ...(caller_ref !== undefined && { caller_ref }), ...(trace !== undefined && { trace }) };
 }
 
 /** A run this member submitted, or `not_found` / `denied`. */
@@ -129,6 +132,7 @@ async function localRequest(d: RunsDeps, r: RemoteSubmitRequest): Promise<Submit
     task: r.task,
     caller: r.caller,
     ...(r.idempotency_key !== undefined && { idempotency_key: r.idempotency_key }),
+    ...(r.caller_ref !== undefined && { caller_ref: r.caller_ref }),
     // A duration, counted on this core's clock from acceptance: the caller's clock is never read (c42).
     ...(r.deadline_ms !== undefined && { deadline: new Date(d.now().getTime() + r.deadline_ms).toISOString() }),
   };
@@ -141,7 +145,9 @@ async function submit({ d, member, req, res }: Call): Promise<void> {
   const request = await localRequest(d, r);
   const submitter: Submitter = { kind: "member", node: member.node, key: member.fingerprint };
   const sent = await d.service.submit(request, submitter, { keyNamespace: `member:${member.node}`, digestOf: r, remote: true, ...(r.base_commit !== undefined && { baseRef: r.base_commit }) });
-  return sendJson(res, 201, "remote#submit_response", { run: remoteView(sent.run), ...(sent.replayed === true && { replayed: true }), ...(sent.warnings && { warnings: sent.warnings }) });
+  // The run's token goes back to the member that submitted it, once; that member's caller holds it (contract 4.0).
+  // A replay carries none: the executing core never issues a token for a repeated submit.
+  return sendJson(res, 201, "remote#submit_response", { run: remoteView(sent.run), ...(sent.run_token !== undefined && { run_token: sent.run_token }), ...(sent.replayed === true && { replayed: true }), ...(sent.warnings && { warnings: sent.warnings }) });
 }
 
 function intParam(url: URL, name: string, max: number, fallback: number): number {

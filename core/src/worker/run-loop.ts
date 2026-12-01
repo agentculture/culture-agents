@@ -14,7 +14,6 @@ import {
   ContractValidationError,
   isTerminal,
   type ActionRecord,
-  type AnswerRequest,
   type ErrorBody,
   type Run,
   type RunEvent,
@@ -28,7 +27,7 @@ import { questionLimitMs } from "../store/questions.js";
 import { readRecord, writeRecord } from "../store/run-store.js";
 import { withdrawQuestion, raiseQuestion, type AskingHost } from "./asking.js";
 import { ANSWER_TIMEOUT_MS, deliverAnswer, type AnswerHost } from "./answer.js";
-import { closeControl, listenControl, type ControlReply, type ControlRequest } from "./control.js";
+import { closeControl, listenControl, type ControlReply, type ControlRequest, type DeliveredAnswer } from "./control.js";
 import type { Driver, DriverEvent, DriverFactory, DriverSelection } from "./driver.js";
 import { QuestionDesk, type Due } from "./questions.js";
 import { writeRetained } from "./retained.js";
@@ -91,7 +90,7 @@ export class RunWorker {
     if (this.record.id !== this.options.runId) throw new Error("run record id does not match the run directory");
     const deadline = this.record.deadline === null ? null : Date.parse(this.record.deadline);
     this.desk = new QuestionDesk({ agentId: this.record.agent_id, deadline, limitMs: questionLimitMs(this.options.questionLimitMs) });
-    this.writer = EventLogWriter.open(this.dir, this.options.runId, this.clock);
+    this.writer = EventLogWriter.open(this.dir, this.options.runId, this.clock, this.record.caller_ref);
     if (this.writer.cursor !== 0) {
       this.writer.close();
       throw new Error("the run already has events: a run's worker starts once and is never restarted");
@@ -352,7 +351,7 @@ export class RunWorker {
   }
 
   /** Deliver an answer, then record it (worker/answer.ts); the deadline then reports the time spent waiting. */
-  private async answer(action: ActionRecord, request: AnswerRequest, ok: () => ControlReply): Promise<ControlReply> {
+  private async answer(action: ActionRecord, request: DeliveredAnswer, ok: () => ControlReply): Promise<ControlReply> {
     const host: AnswerHost = { runId: this.record.id, desk: this.desk, driver: this.driver, clock: this.clock, timeoutMs: this.options.answerTimeoutMs ?? ANSWER_TIMEOUT_MS, state: () => this.writer.state, append: (input, durable) => this.append(input, durable) };
     const refused = await deliverAnswer(host, action, request);
     if (refused !== null) return refused;

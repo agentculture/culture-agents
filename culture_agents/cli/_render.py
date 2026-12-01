@@ -207,10 +207,25 @@ def run_detail(run: Any) -> Rendered:
         rows.insert(-1, ("base commit", _val(_get(run, "base_commit"))))
     if _get(run, "submitter"):
         rows.insert(-1, ("submitter", _submitter(_get(run, "submitter"))))
+    trace = _trace_id(_get(run, "trace", "traceparent"))
+    if trace:  # API 4.0 (deviation d3): the run's W3C trace context
+        rows.insert(-1, ("trace id", trace))
     lines = [f"{k}: {v}" for k, v in rows]
     for question in _items(_get(run, "pending_questions")):
         lines.extend(question_lines(question, "pending question"))
     return Rendered(run, "\n".join(lines))
+
+
+def _trace_id(traceparent: Any) -> str | None:
+    """``<trace id> (exported)`` from a ``traceparent``; None when there is none to show."""
+    if not isinstance(traceparent, str) or traceparent.count("-") != 3:
+        return None
+    _, trace_id, _, flags = traceparent.split("-")
+    try:
+        sampled = int(flags, 16) & 1 == 1  # the W3C sampled flag: the run's core exports traces
+    except ValueError:
+        return None
+    return f"{_val(trace_id)} ({'exported' if sampled else 'not exported'})"
 
 
 def _submitter(sub: Any) -> str:
@@ -296,6 +311,8 @@ def _action(action: Any) -> str:
         f"{_val(_get(action, 'kind'))} {_val(_get(action, 'outcome'))} "
         f"for {_val(_get(action, 'run_id'))} (action {_val(_get(action, 'id'))})"
     )
+    if _get(action, "without_token") is True:  # a cancel the socket's owner made (deviation d1)
+        text += " (without the run token)"
     error = _get(action, "error")
     return f"{text}: {_error(error)}" if error else text
 

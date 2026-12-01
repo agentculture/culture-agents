@@ -48,6 +48,7 @@ TARGETS: dict[str, str] = {
     "alias_list": "remote.json#/$defs/alias_list",
     "unreadable_list": "unreadable.json",
     "run_view": "reachability.json",
+    "caller_ref": "common.json#/$defs/caller_ref",
 }
 
 _PACKAGE = Path(__file__).resolve().parent.parent

@@ -20,6 +20,7 @@ import { checkLiveness } from "../../src/store/liveness.js";
 import { listRunIds } from "../../src/store/run-store.js";
 import { pollUntil } from "../../src/util/sequence.js";
 import type { FakeStep } from "../../src/worker/fake-driver.js";
+import { rememberToken, withToken } from "../daemon/run-tokens.js";
 import { GIT } from "../harness/helpers.js";
 import { letExitForCoverage } from "../worker/helpers.js";
 
@@ -135,12 +136,16 @@ export interface Reply {
 function send(socket: string, method: string, path: string, body?: unknown): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const headers: Record<string, string> = { "Agents-Api-Version": apiVersion };
-    const payload = body === undefined ? undefined : JSON.stringify(body);
+    const payload = body === undefined ? undefined : JSON.stringify(withToken(method, path, body));
     if (payload !== undefined) headers["Content-Type"] = "application/json";
     const req = request({ socketPath: socket, method, path, headers }, (res) => {
       const chunks: Buffer[] = [];
       res.on("data", (c: Buffer) => chunks.push(c));
-      res.on("end", () => resolve({ status: res.statusCode ?? 0, json: JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown }));
+      res.on("end", () => {
+        const json = JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+        rememberToken(json);
+        resolve({ status: res.statusCode ?? 0, json });
+      });
     });
     req.on("error", reject);
     if (payload !== undefined) req.write(payload);

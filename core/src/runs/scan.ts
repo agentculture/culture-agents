@@ -20,6 +20,7 @@ import { readLog } from "../store/event-log.js";
 import { runDir, runFile } from "../store/files.js";
 import { checkLiveness } from "../store/liveness.js";
 import { listRunIds, newestFirst, showRunAt } from "../store/run-store.js";
+import { traceparentOf } from "../trace/otlp.js";
 
 export interface ScanOptions {
   stateDir: string;
@@ -29,6 +30,16 @@ export interface ScanOptions {
   warn: (line: string) => void;
   /** How store files are read; tests inject a counting reader. Default `fs.readFileSync`. */
   readFile?: (path: string) => Buffer;
+  /** Whether this core's trace exporter runs now: the sampled flag of each run's trace context. Default: it does not. */
+  exporting?: () => boolean;
+}
+
+/**
+ * The run as the core serves it: with its trace context (contract 4.0, deviation d3), from the same
+ * functions the trace exporter names the run's spans with. Computed on each read, never stored.
+ */
+export function withTrace(run: Run, exporting: boolean): Run {
+  return { ...run, trace: { traceparent: traceparentOf(run.id, exporting) } };
 }
 
 /** A run directory exists but its record or log cannot be read. The run is not "absent": it is unreadable. */
@@ -53,7 +64,8 @@ export function readRun(options: ScanOptions, runId: string, strict = false): Ru
   if (!existsSync(dir)) return null;
   try {
     // A live worker whose control socket does not answer keeps its logged state with `live_control: false`; it is never `unknown`.
-    return showRunAt(dir, { controllable: options.controllable(runId), settle: true, ...(options.readFile && { readFile: options.readFile }) })?.run ?? null;
+    const run = showRunAt(dir, { controllable: options.controllable(runId), settle: true, ...(options.readFile && { readFile: options.readFile }) })?.run ?? null;
+    return run && withTrace(run, options.exporting?.() ?? false);
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     if (strict) throw new UnreadableRunError(runId, detail);

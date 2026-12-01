@@ -52,6 +52,7 @@ function record(run: Run, kind: ActionKind, request: SteerRequest | CancelReques
     idempotency_key: request.idempotency_key ?? null,
     outcome: "accepted",
     error: null,
+    ...("without_token" in request && request.without_token === true && { without_token: true as const }), // deviation d1
   };
 }
 

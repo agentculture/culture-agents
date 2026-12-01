@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { apiVersion, type Allowlist } from "../../src/contract/index.js";
 import { pollUntil } from "../../src/util/sequence.js";
+import { rememberToken, withToken } from "./run-tokens.js";
 
 export interface Env {
   root: string;
@@ -44,7 +45,7 @@ export function call(socket: string, method: string, path: string, opts: { body?
   return new Promise((resolve, reject) => {
     const headers: Record<string, string> = { ...opts.headers };
     if (opts.version !== null) headers["Agents-Api-Version"] = opts.version ?? apiVersion;
-    const payload = opts.rawBody ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body));
+    const payload = opts.rawBody ?? (opts.body === undefined ? undefined : JSON.stringify(withToken(method, path, opts.body)));
     if (payload !== undefined) headers["Content-Type"] = "application/json";
     const req = request({ socketPath: socket, method, path, headers }, (res) => {
       const chunks: Buffer[] = [];
@@ -54,6 +55,7 @@ export function call(socket: string, method: string, path: string, opts: { body?
         let json: unknown = null;
         try {
           json = JSON.parse(text);
+          rememberToken(json);
         } catch {
           /* not JSON (SSE) */
         }

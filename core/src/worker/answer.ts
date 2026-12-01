@@ -5,10 +5,10 @@
  * with `conflict` and a question gets exactly one. A failed delivery leaves the question pending and
  * is logged as a non-fatal `run.error`; a driver without an ask path answers `unsupported`.
  */
-import type { ActionRecord, AnswerRequest, ErrorBody, RunEvent, RunId, RunState } from "../contract/index.js";
+import type { ActionRecord, ErrorBody, RunEvent, RunId, RunState } from "../contract/index.js";
 import type { EventInput } from "../store/event-log.js";
 import { answerFields } from "../store/questions.js";
-import type { ControlReply } from "./control.js";
+import type { ControlReply, DeliveredAnswer } from "./control.js";
 import type { Driver } from "./driver.js";
 import type { QuestionDesk } from "./questions.js";
 
@@ -49,7 +49,7 @@ export const UNSUPPORTED_ANSWER: ErrorBody = {
 };
 
 /** Deliver and record one answer. Null when it was recorded; otherwise the refusal to reply with. */
-export async function deliverAnswer(host: AnswerHost, action: ActionRecord, request: AnswerRequest): Promise<ControlReply | null> {
+export async function deliverAnswer(host: AnswerHost, action: ActionRecord, request: DeliveredAnswer): Promise<ControlReply | null> {
   const qid = request.question_id;
   const fields = answerFields(request);
   const refusal = host.desk.check(qid, fields, host.clock(), host.runId);

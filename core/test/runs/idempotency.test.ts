@@ -167,7 +167,9 @@ for (const step of ["after-key", "after-run-dir", "after-spawn"] as const) {
     assert.equal(third.replayed, true);
     assert.equal(third.run.id, repeat.run.id);
     assert.deepEqual(readdirSync(join(env.stateDir, "keys")).length, 1);
-    await post(env, `/v1/runs/${repeat.run.id}/cancel`, 202, "control-action#accepted_response", { caller: CALLER });
+    // After a lost first response no token is held: a replay issues none, so the socket owner cancels without it.
+    if (established) assert.equal("run_token" in repeat, false, "a replay carries no token");
+    await post(env, `/v1/runs/${repeat.run.id}/cancel`, 202, "control-action#accepted_response", { caller: CALLER, ...(established && { without_token: true }) });
     await waitRun(env, repeat.run.id, (r) => r.terminal, "terminal");
   });
 }

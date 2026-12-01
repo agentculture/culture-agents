@@ -69,7 +69,7 @@ def test_submit_by_alias_goes_to_the_fleet_route_with_the_checkout_head_as_base(
     assert lines[1] == f"base commit: {fixture('remote', 'root.queued')['base_commit']}"
     assert remote.seen("POST", "/v1/runs") == []
     sent = remote.seen("POST", "/v1/fleet/runs")[0]
-    assert sent["version_header"] == "3.3"
+    assert sent["version_header"] == "4.0"
     body = sent["body"]
     assert_valid("remote.json#/$defs/submit_request", body)
     assert body["alias"] == "culture-agents"
@@ -100,10 +100,9 @@ def test_base_can_be_named_or_left_out(remote, capsys, tmp_path, monkeypatch) ->
 def test_submit_json_is_the_remote_payload_and_names_the_key(remote, capsys) -> None:
     j = run(capsys, *SUBMIT, "--no-base", "--idempotency-key", "ticket-1234", "--json")
     assert j.rc == 0, j.err
-    assert j.json() == {
-        **fixture("remote", "submit_response.queued"),
-        "idempotency_key": "ticket-1234",
-    }
+    expected = {**fixture("remote", "submit_response.queued"), "idempotency_key": "ticket-1234"}
+    del expected["run_token"]  # the token is a secret: left out unless --print-token asks
+    assert j.json() == expected
 
 
 @pytest.mark.parametrize(

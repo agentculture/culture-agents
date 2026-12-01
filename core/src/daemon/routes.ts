@@ -265,7 +265,8 @@ async function steerOrCancel({ ctx, req, res, p }: RouteCall, steer: boolean): P
     return sendJson(res, 202, "control-action#accepted_response", await ctx.service.steer(runId, body as never));
   }
   checkBody("control-action#cancel_request", body);
-  return sendJson(res, 202, "control-action#accepted_response", await ctx.service.cancel(runId, body as never));
+  // This route is served only on the control socket (daemon.ts): its caller is the socket's owner (deviation d1).
+  return sendJson(res, 202, "control-action#accepted_response", await ctx.service.cancel(runId, body as never, { ownerSocket: true }));
 }
 
 /** Answer one pending question of a run; the service runs steps 5 to 9 (runs/answer.ts). */

@@ -31,7 +31,7 @@ function rawGet(socket: string, path: string): Promise<{ status: number; headers
   return import("node:http").then(
     ({ request }) =>
       new Promise((resolve, reject) => {
-        const req = request({ socketPath: socket, path, method: "GET", headers: { "Agents-Api-Version": "3.3" } }, (res) => {
+        const req = request({ socketPath: socket, path, method: "GET", headers: { "Agents-Api-Version": "4.0" } }, (res) => {
           const chunks: Buffer[] = [];
           res.on("data", (c: Buffer) => chunks.push(c));
           res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }));
@@ -143,7 +143,7 @@ test("only the member that submitted a run may read its result, bundle and logs 
   const other = await startCore(OTHER_NODE, otherKey, [["thor", f.exec.key]]);
   try {
     const asOther = (path: string) =>
-      fleetCall({ key: otherKey, trust: loadTrust(join(other.fleetDir, "trust.json")), host: LOOPBACK, port: f.exec.port(), method: "GET", path, headers: { "Agents-Api-Version": "3.3" }, expectNode: "thor" });
+      fleetCall({ key: otherKey, trust: loadTrust(join(other.fleetDir, "trust.json")), host: LOOPBACK, port: f.exec.port(), method: "GET", path, headers: { "Agents-Api-Version": "4.0" }, expectNode: "thor" });
     const answers = await Promise.all(["/result", "/bundle", "/events"].map((rest) => asOther(`/v1/fleet/runs/${f.runId}${rest}`)));
     assert.deepEqual(answers.map((r) => r.status), [403, 403, 403], answers.map((r) => r.body.toString()).join("; "));
     assert.ok(answers.every((r) => errorOf(JSON.parse(r.body.toString())).code === "denied"));
@@ -153,7 +153,7 @@ test("only the member that submitted a run may read its result, bundle and logs 
   }
 });
 
-test("a bundle of an active run is a conflict, of a run with no commits not_found, and a 3.2 member is refused without a call", async () => {
+test("a bundle of an active run is a conflict, and of a run with no commits not_found", async () => {
   const f = await finishedRun();
   try {
     f.exec.service.results.set(f.runId, { branch: null, commits: [] });
@@ -169,16 +169,8 @@ test("a bundle of an active run is a conflict, of a run with no commits not_foun
   } finally {
     await stopAll(f.caller, f.exec);
   }
-  const old = await pair({ execOptions: { apiVersion: "3.2" } });
-  try {
-    const sent = await call(old.caller.env.socket, "POST", "/v1/fleet/runs", { body: submitBody() });
-    const runId = (sent.json as RemoteSubmitResponse).run.id;
-    const replies = await Promise.all(["/bundle", "/result", "/events"].map((rest) => call(old.caller.env.socket, "GET", `/v1/fleet/runs/${runId}${rest}`)));
-    assert.deepEqual(replies.map((r) => [errorOf(r.json).code, errorOf(r.json).capability]), Array(3).fill(["unsupported", "placement"]));
-    assert.ok(replies.every((r) => /3\.3/.test(errorOf(r.json).message)));
-  } finally {
-    await stopAll(old.caller, old.exec);
-  }
+  // Every 4.0 member serves the result, logs and bundle; a member still on 3.x is not listed at all
+  // (remote-version.test.ts), so no member is asked for a route it lacks.
 });
 
 test("a member is its key: the node name moved to a new key does not inherit the runs the old key submitted", async () => {
@@ -190,7 +182,7 @@ test("a member is its key: the node name moved to a new key does not inherit the
     // thor's operator points the caller's node name at another key (a reinstalled host, say).
     writeFileSync(join(f.exec.fleetDir, "trust.json"), JSON.stringify([{ node: CALLER_NODE, cert: certificateFor(newKey).text }]));
     const trustThor = join(f.caller.fleetDir, "trust.json");
-    const asNewKey = await fleetCall({ key: newKey, trust: loadTrust(trustThor), host: LOOPBACK, port: f.exec.port(), method: "GET", path: `/v1/fleet/runs/${f.runId}/result`, headers: { "Agents-Api-Version": "3.3" }, expectNode: "thor" });
+    const asNewKey = await fleetCall({ key: newKey, trust: loadTrust(trustThor), host: LOOPBACK, port: f.exec.port(), method: "GET", path: `/v1/fleet/runs/${f.runId}/result`, headers: { "Agents-Api-Version": "4.0" }, expectNode: "thor" });
     assert.equal(asNewKey.status, 403, asNewKey.body.toString());
     assert.equal(errorOf(JSON.parse(asNewKey.body.toString())).code, "denied");
   } finally {

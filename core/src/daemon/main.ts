@@ -184,10 +184,10 @@ async function startOrReport(options: MainOptions, service: RunService, node: st
 /** The built-in run service over the store in `stateDir`. */
 function builtInRuns(
   options: MainOptions,
-  o: { stateDir: string; node: string; allowlistPath: string; env: Env; limits: Limits | undefined; questionLimitMs: number | undefined },
+  o: { stateDir: string; node: string; allowlistPath: string; env: Env; limits: Limits | undefined; questionLimitMs: number | undefined; exporting: () => boolean },
 ): ReturnType<typeof createRunService> {
-  const { stateDir, node, allowlistPath, env, limits, questionLimitMs } = o;
-  return createRunService({ stateDir, node, catalog: (options.harnessCatalog ?? emptyCatalog)(), allowlist: () => loadAllowlist(allowlistPath), ...(limits && { limits }), ...(questionLimitMs !== undefined && { worker: { questionLimitMs } }), env, ...(options.submitFault && { submitFault: options.submitFault }) });
+  const { stateDir, node, allowlistPath, env, limits, questionLimitMs, exporting } = o;
+  return createRunService({ stateDir, node, catalog: (options.harnessCatalog ?? emptyCatalog)(), allowlist: () => loadAllowlist(allowlistPath), ...(limits && { limits }), ...(questionLimitMs !== undefined && { worker: { questionLimitMs } }), env, exporting, ...(options.submitFault && { submitFault: options.submitFault }) });
 }
 
 function reconcileRuns(runs: ReturnType<typeof createRunService> | null, err: Log): void {
@@ -281,7 +281,8 @@ async function serveUntilStopped(
     stateLock = await claimStore(stateDir, err);
     if (stateLock === null) return 2;
   }
-  const runs = service ? null : builtInRuns(options, { stateDir, node, allowlistPath, env, limits, questionLimitMs });
+  let exporting = false; // set once the trace exporter runs: the sampled flag of each run's trace context
+  const runs = service ? null : builtInRuns(options, { stateDir, node, allowlistPath, env, limits, questionLimitMs, exporting: () => exporting });
   // The member list exists before the socket listens, so the local route reads it; nothing is announced or heard until `start`.
   const runService = service ?? (runs as RunService);
   const fleet = fleetConfig ? createFleet(fleetConfig, node, err, {}, { service: runService, allowlist: () => loadAllowlist(allowlistPath), now: options.now ?? (() => new Date()) }) : null;
@@ -297,6 +298,7 @@ async function serveUntilStopped(
   const publishing = runs ? await startPublishing({ stateDir, node, env, log: err }) : null;
   // Run traces go to Langfuse when an endpoint is configured; same rules: never awaited by a request, never needed by a run.
   const tracing = runs ? startTracing({ stateDir, node, env, log: err, config: traceConfig }) : null;
+  exporting = tracing !== null;
   const stopHousekeeping = startHousekeeping(runs, stateDir, env, options.reclaimIntervalMs ?? 300_000, err);
   const state = daemon.allowlistState();
   err(`culture-agents core: listening on ${daemon.paths.socket} (pid ${process.pid}); allow-list ${state.status}, ${state.entries.length} entries`);

@@ -25,8 +25,11 @@ import type { PeerAddress } from "./peers.js";
 import { FLEET_TIMEOUT_MS, FleetCallError, MAX_RESPONSE_BYTES, fleetCall, type FleetCallOptions, type FleetResponse } from "./transport.js";
 import type { TrustList } from "./trust.js";
 
-/** The MINOR that added remote runs: a member that announced less does not serve them. */
-export const REMOTE_RUNS_SINCE = "3.2";
+/**
+ * The version from which a member serves remote runs. 4.0 (a MAJOR) carries every remote route of
+ * 3.2 and 3.3 with the run token; a member of another MAJOR is refused `incompatible_version`.
+ */
+export const REMOTE_RUNS_SINCE = "4.0";
 
 type Call = (o: FleetCallOptions) => Promise<FleetResponse>;
 

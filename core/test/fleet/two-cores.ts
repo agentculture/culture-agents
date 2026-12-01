@@ -27,7 +27,8 @@ function portOf(daemon: Daemon): number {
   return Number(m[1]);
 }
 
-export async function twoCores(t: TestContext): Promise<{ thor: Env; caller: Env; thorDaemon: Daemon }> {
+/** `thorVars`: more environment for thor's core only (for example a trace endpoint). */
+export async function twoCores(t: TestContext, thorVars: Record<string, string> = {}): Promise<{ thor: Env; caller: Env; thorDaemon: Daemon }> {
   const thorKey = newFleetKey();
   const callerKey = newFleetKey();
   const thor = makeEnv(t, [HANG]);
@@ -36,6 +37,7 @@ export async function twoCores(t: TestContext): Promise<{ thor: Env; caller: Env
   const heat = join(thorFleet, "heat.json");
   writeFileSync(heat, JSON.stringify({ at: Date.now() / 1000, stale_after_s: 3600, level: "normal", admit: true }));
   thor.vars["HEAT_GOVERNOR_STATE"] = heat;
+  Object.assign(thor.vars, thorVars);
   writeFileSync(join(thorFleet, "aliases.json"), JSON.stringify({ version: 1, aliases: [{ alias: ALIAS, repo: thor.repoA }] }));
   const thorDaemon = await startDaemon(t, thor);
   await waitFor(() => /fleet transport listening/.test(thorDaemon.stderr()), 10_000, "thor's fleet transport");

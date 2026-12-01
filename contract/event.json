@@ -50,6 +50,10 @@
           "$ref": "#/$defs/answer_data"
         }
       ]
+    },
+    "caller_ref": {
+      "description": "The run's caller reference (4.0), on every event of a run whose submit carried one, exactly as sent; absent on every event of a run without one. The core never acts on it.",
+      "$ref": "common.json#/$defs/caller_ref"
     }
   },
   "allOf": [

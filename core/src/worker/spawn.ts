@@ -15,13 +15,13 @@ import { workerEnv } from "../trace/config.js";
 import { closeSync, openSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import type { ActionRecord, AnswerRequest, Run, RunId } from "../contract/index.js";
+import type { ActionRecord, Run, RunId } from "../contract/index.js";
 import { readCursorFile, readLog } from "../store/event-log.js";
 import { FILE_MODE, runDir, runFile, type RunFile } from "../store/files.js";
 import { checkLiveness, readWorkerIdentity, type Liveness } from "../store/liveness.js";
 import { createRun } from "../store/run-store.js";
 import { again, finish, stepUntil, type Step } from "../util/sequence.js";
-import { ControlUnavailableError, controlRequest, type ControlReply, type ControlRequest } from "./control.js";
+import { ControlUnavailableError, controlRequest, type ControlReply, type ControlRequest, type DeliveredAnswer } from "./control.js";
 import { settleFromLog } from "./delivery.js";
 import type { DriverSelection } from "./driver.js";
 
@@ -51,7 +51,7 @@ export class WorkerControl {
     return this.deliver(req, "run.control");
   }
   /** An answer is accepted only once the harness took it, like a steer. */
-  answer(action: ActionRecord, request: AnswerRequest): Promise<ControlReply> {
+  answer(action: ActionRecord, request: DeliveredAnswer): Promise<ControlReply> {
     return this.deliver({ op: "answer", action, request }, "run.answer", this.steerTimeoutMs);
   }
   /** Have the worker record a refusal the core decided (`run.refused`). */

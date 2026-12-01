@@ -6,6 +6,7 @@ import json
 
 import pytest
 
+from culture_agents.cli import _tokens
 from tests.cli_support import assert_valid, run
 from tests.fake_core import RUN_ID, fixture, stream_events
 
@@ -30,7 +31,7 @@ def test_submit_text_and_request_matches_the_contract(
     key = sent["body"].pop("idempotency_key")  # the CLI generates one when the user gives none
     assert key.startswith("cli-")
     assert sent["body"] == fixture("control-action", "submit_request.minimal")
-    assert sent["version_header"] == "3.3"
+    assert sent["version_header"] == "4.0"
 
 
 def test_submit_json_with_every_optional_field(core, capsys: pytest.CaptureFixture[str]) -> None:
@@ -39,10 +40,12 @@ def test_submit_json_with_every_optional_field(core, capsys: pytest.CaptureFixtu
         "--caller", "thor-planner", "--caller-kind", "agent", "--json",
     )  # fmt: skip
     assert r.rc == 0
-    assert r.json() == {
+    expected = {
         **fixture("control-action", "submit_response.queued"),
         "idempotency_key": "ticket-1234",
     }
+    del expected["run_token"]  # the token is a secret: left out unless --print-token asks
+    assert r.json() == expected
     body = core.seen("POST", "/v1/runs")[0]["body"]
     assert_valid("control-action.json#/$defs/submit_request", body)
     assert body["caller"] == {"kind": "agent", "id": "thor-planner"}
@@ -280,6 +283,8 @@ VERBS = [
 @pytest.mark.parametrize("verb", VERBS, ids=[v[1] for v in VERBS])
 @pytest.mark.parametrize("flags", [[], ["--json"]], ids=["text", "json"])
 def test_stopped_core_exits_2_with_a_hint_and_no_traceback(no_core, capsys, verb, flags) -> None:
+    if verb[1] in ("steer", "cancel"):  # these need the token of a run this user submitted
+        _tokens.save(RUN_ID, "x" * 43)
     r = run(capsys, *verb, *flags)
     assert r.rc == 2
     assert r.out == ""
@@ -310,7 +315,7 @@ def test_refused_connection_is_the_same(tmp_path, monkeypatch, capsys) -> None:
 # --- incompatible core -------------------------------------------------------
 
 
-@pytest.mark.parametrize("server", ["4.0", "2.9", "3.0", "3.1", "3.2"])
+@pytest.mark.parametrize("server", ["3.3", "2.9", "3.0", "3.1", "3.2"])
 def test_incompatible_core_is_refused_naming_both_versions(core, capsys, server) -> None:
     core.respond(
         "GET /v1/version", 200, {**fixture("version", "root.current"), "api_version": server}
@@ -318,18 +323,18 @@ def test_incompatible_core_is_refused_naming_both_versions(core, capsys, server)
     r = run(capsys, "runs", "list")
     assert r.rc == 2
     assert r.out == ""
-    assert "this client speaks 3.3" in r.err
+    assert "this client speaks 4.0" in r.err
     assert f"the core speaks {server}" in r.err
     assert [q["path"] for q in core.requests] == ["/v1/version"]  # never reached the route
     j = run(capsys, "runs", "list", "--json")
     assert j.rc == 2
     detail = j.err_json()
-    assert (detail["client_api_version"], detail["server_api_version"]) == ("3.3", server)
+    assert (detail["client_api_version"], detail["server_api_version"]) == ("4.0", server)
 
 
 def test_older_minor_is_refused_newer_minor_is_accepted(core, capsys) -> None:
     core.respond(
-        "GET /v1/version", 200, {**fixture("version", "root.current"), "api_version": "3.7"}
+        "GET /v1/version", 200, {**fixture("version", "root.current"), "api_version": "4.7"}
     )
     assert run(capsys, "runs", "list").rc == 0
 

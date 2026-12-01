@@ -96,6 +96,7 @@ def test_cancel_reaches_cancelled_in_under_10_seconds(core: Core) -> None:
     repo = core.add_repo()
     run, _ = core.submit("stub", repo, "hang")
     core.wait_run(run["id"], lambda r: r["state"] == "running", "running", 10)
+    kept = core.keep_token(run["id"])
     start = time.monotonic()
     cancel = core.ok("runs", "cancel", run["id"], "--reason", "acceptance")
     done = core.wait_run(run["id"], lambda r: r["state"] == "cancelled", "cancelled", 10)
@@ -106,9 +107,12 @@ def test_cancel_reaches_cancelled_in_under_10_seconds(core: Core) -> None:
     assert states(core.events(run["id"])) == ["queued", "running", "cancelling", "cancelled"]
     assert core.ok("runs", "result", run["id"])["state"] == "cancelled"
     assert branch_files(repo, run["id"]) == [], "a cancelled run leaves no branch"
+    # The CLI dropped the run's token when it learned the run had ended (API 4.0); put it back so
+    # the second cancel reaches the core, whose answer is the one under test.
+    core.restore_token(run["id"], kept)
     again = core.cli("runs", "cancel", run["id"], "--json")
     assert again.rc == 1, "a finished run cannot be cancelled"
-    assert again.error_code() == "conflict", "a finished run cannot be cancelled"
+    assert again.error_code() == "conflict"
     record("mock.cancel", seconds=round(seconds, 3))
 
 
@@ -244,11 +248,11 @@ def test_without_a_core_the_cli_exits_2_and_guesses_nothing() -> None:
     assert "unavailable" in res.stderr
 
 
-def test_a_2_0_client_is_refused_by_the_3_3_core_with_exit_2_naming_both_versions(
+def test_a_2_0_client_is_refused_by_the_4_0_core_with_exit_2_naming_both_versions(
     core: Core,
 ) -> None:
     """The real core and the real CLI code, with the client's version set back to 2.0."""
-    # this client and this core agree on 3.3
+    # this client and this core agree on 4.0
     assert core.ok("runs", "list") == {"runs": [], "unreadable_count": 0}
     old_client = (
         "import sys; from culture_agents.cli import _client, main; "
@@ -266,8 +270,8 @@ def test_a_2_0_client_is_refused_by_the_3_3_core_with_exit_2_naming_both_version
         assert res.returncode == 2, res.stderr
         assert res.stdout == ""
         assert "2.0" in res.stderr, res.stderr
-        assert "3.3" in res.stderr, res.stderr
+        assert "4.0" in res.stderr, res.stderr
     detail = json.loads(res.stderr)  # the last one ran with --json
-    assert (detail["client_api_version"], detail["server_api_version"]) == ("2.0", "3.3")
-    assert core.show_version_refusal("2.0") == ("incompatible_version", "2.0", "3.3", 412)
-    record("mock.version_refusal", client="2.0", core="3.3", exit_code=2)
+    assert (detail["client_api_version"], detail["server_api_version"]) == ("2.0", "4.0")
+    assert core.show_version_refusal("2.0") == ("incompatible_version", "2.0", "4.0", 412)
+    record("mock.version_refusal", client="2.0", core="4.0", exit_code=2)

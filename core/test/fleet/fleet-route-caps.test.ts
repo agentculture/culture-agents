@@ -19,7 +19,7 @@ test("a remote run's result is read under the page cap, not the transport's 1 Mi
   const asked: RemoteRequest[] = [];
   const big = { ...result, summary: "x".repeat(MAX_RESPONSE_BYTES + 1000) };
   const remote: Remote = {
-    apiVersion: "3.3",
+    apiVersion: "4.0",
     request: (_node, r) => {
       asked.push(r);
       return Promise.resolve(big);

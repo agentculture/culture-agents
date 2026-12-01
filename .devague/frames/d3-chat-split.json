@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-11-30T18:27:06Z",
-  "updated": "2026-11-30T21:36:08Z",
+  "updated": "2026-11-30T23:09:51Z",
   "claims": [
     {
       "id": "c1",
@@ -1708,6 +1708,50 @@
       ],
       "origin": "llm",
       "status": "approved"
+    },
+    {
+      "id": "l5",
+      "code": "control-absent",
+      "what": "The t10 agent wrote the bridge modules and their tests in the same pass and never saw those tests fail first; only the validator change was test-first. The brief required test-first work.",
+      "skipped_check": "a failing test before the implementation, for culture_chat/bridge/",
+      "refs": [
+        "t10"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    },
+    {
+      "id": "l6",
+      "code": "control-absent",
+      "what": "I committed a documentation change on culture-chat's integration branch in the same command that printed a failing suite (1 failed of 676), without reading the exit status first. The failure was an intermittent bridge test unrelated to the edit, found only because I looked afterwards; the commit should have waited.",
+      "skipped_check": "reading pytest's exit status before committing",
+      "refs": [
+        "culture-chat d3/part-one"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    },
+    {
+      "id": "l7",
+      "code": "assumption-for-measurement",
+      "what": "I told the owner that the account watcher 'closes any session that has connected but not yet signed in', as a defect found by reading. It was wrong: a session joins the server's list only after sign-in succeeds, so the watcher never sees one. I had read the session's default field and not where sessions are registered.",
+      "skipped_check": "reading where a session is added to Server.sessions, or a test, before stating the defect",
+      "refs": [
+        "culture-chat server/main.py _inactive"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l8",
+      "code": "control-absent",
+      "what": "I merged the flake branch into culture-chat's integration branch in one command chain although the suite's exit status before the merge was 1. The two failures were the expected schema-drift tests (I had just moved the API snapshot), and I read that only afterwards.",
+      "skipped_check": "stopping the chain on the before-merge exit status",
+      "refs": [
+        "culture-chat d3/part-one 4f3edfb"
+      ],
+      "origin": "llm",
+      "status": "proposed"
     }
   ],
   "obligations": []

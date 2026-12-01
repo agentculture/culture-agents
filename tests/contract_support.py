@@ -28,7 +28,8 @@ DRAFT = "https://json-schema.org/draft/2020-12/schema"
 EXTENSION_DEF = ("common.json", "extension")
 
 #: Names that must never appear in a schema or in api.json (case-insensitive
-#: substring match). AI-SDK, OpenShell and vendor-SDK type and package names.
+#: substring match). AI-SDK, OpenShell and vendor-SDK type and package names, and
+#: the trace receiver's (the contract carries W3C Trace Context, never a receiver's types).
 DENY_LIST = (
     "HarnessV1",
     "HarnessAgent",
@@ -54,6 +55,7 @@ DENY_LIST = (
     "doSuspendTurn",
     "doContinueTurn",
     "opencode-ai",
+    "langfuse",
 )
 
 #: Keys whose objects are constraints layered on an already-closed object.

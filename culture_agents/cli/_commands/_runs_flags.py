@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from agentfront import Flag
 
-from culture_agents.cli._remote import OneDeadline
+from culture_agents.cli._remote import ExtraOption, OneDeadline
 
 _STATES = (
     "queued",
@@ -73,8 +73,32 @@ SUBMIT_FLAGS = (
         action="store_true",
         help="with --alias: name no commit; the run starts from the member's HEAD",
     ),
-    Flag(names=("--session-id",), dest="session_id", help="continue a session (core: unsupported)"),
-    Flag(names=("--parent-run-id",), dest="parent_run_id", help="delegate (core: unsupported)"),
+    Flag(
+        names=("--caller-ref",),
+        dest="extra",
+        action=ExtraOption,
+        nargs="+",
+        help="caller reference (API 4.0): SCHEME NAME=VALUE [NAME=VALUE ...] (1 to 8 values)",
+    ),
+    Flag(
+        names=("--print-token",),
+        dest="extra",
+        action=ExtraOption,
+        nargs=0,
+        help="also print the run's token (a secret; by default only the CLI's store keeps it)",
+    ),
+    Flag(
+        names=("--session-id",),
+        dest="extra",
+        action=ExtraOption,
+        help="continue a session (core: unsupported)",
+    ),
+    Flag(
+        names=("--parent-run-id",),
+        dest="extra",
+        action=ExtraOption,
+        help="delegate (core: unsupported)",
+    ),
     *CALLER_FLAGS,
 )
 LIST_FLAGS = (
@@ -109,6 +133,12 @@ ATTACH_FLAGS = (
 )
 CANCEL_FLAGS = (
     Flag(names=("--reason",), dest="reason", help="why, recorded with the action"),
+    Flag(
+        names=("--without-token",),
+        dest="without_token",
+        action="store_true",
+        help="cancel without the run's token (only the core's socket owner; recorded as such)",
+    ),
     *CALLER_FLAGS,
 )
 
