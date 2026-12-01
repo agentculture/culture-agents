@@ -74,7 +74,8 @@ REMOTE_ANSWER_GAP = (
     "the run (API 4.1): `agents runs show` there lists it and `agents runs answer` sends the "
     "answer with the run's token; the executing member's operator holds no token for the run "
     "and cannot answer it. Under API 4.0 nobody could answer such a question. The remote "
-    "answer is NOT VERIFIED on real machines.\n"
+    "answer was run on 3 real machines with the stub harness "
+    "(`docs/d3/part-one-acceptance.md`).\n"
 )
 
 

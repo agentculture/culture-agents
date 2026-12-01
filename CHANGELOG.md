@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.1] - 2026-12-01
+
+### Added
+
+- `docs/d3/part-one-acceptance.md`, "The remote answer and the upgrade, run afterwards": the remote answer of API 4.1 run on the 3 acceptance machines with the stub harness (4.1 to 4.1 in both directions, a 4.0 caller with a 4.1 member, a 4.1 caller with a 4.0 member), the bridge beside a 4.1 core, and `service upgrade` with its roll back after a failed start, seen on one machine. Two local models were used as live testers; what they reported was checked against the cores.
+
+### Changed
+
+- The five prompt files and `docs/d3/part-one.md`: the remote answer is no longer NOT VERIFIED on real machines, and `service upgrade` is no longer in the list of things not run. No behaviour of the core or the CLI changes.
+
 ## [0.19.0] - 2026-12-01
 
 ### Added

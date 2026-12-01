@@ -14,6 +14,27 @@ This is working state, not a design document. The authoritative records are:
 
 ## D3 (chat split): planned, first wave running (written 2026-11-30)
 
+### Live state after API 4.1 (2026-12-01, evening; newer than every block below)
+
+- Merged and released today: culture-agents 0.18.3 (pull request 25, `t14`),
+  0.19.0 (pull request 26, the remote answer, API 4.1, deviation `d7`);
+  culture-chat 0.12.1 (docs), 0.12.2 (the bridge serves an equal or newer
+  MINOR, deviation `d8`, and CI fails on open SonarCloud issues), 0.12.3 (the
+  bridge waits for its node; a start also checks the node's socket). culture
+  issue 535 holds the workspace map correction.
+- Installed: all three roles run the released culture-agents 0.19.0 (roles B
+  and C: own directory, unit `culture-agents-core`, started, not enabled).
+  Role A's chat node and bridge run a build of culture-chat 0.12.3 from its
+  pull request; move it to the released wheel with `service upgrade` once
+  PyPI serves 0.12.3. Roles B and C still run chat node 0.12.0, no bridge.
+- Live tests: the owner wants OpenCode `cortex` and `worker` used as live
+  testers (one run at a time, 45 minutes each). Their reports are in the
+  session scratchpad; the results are in `docs/d3/part-one-acceptance.md`.
+- Lapses `l10` and `l11` approved. Next plan task: `t15`, the part two design
+  record, which should propose the order that gives the owner a page to open
+  from a phone first (`t16`, then a minimal `t18`), and take the open findings
+  listed in the acceptance record.
+
 ### Fleet state (2026-12-01, after pull request 24 merged; newer than every block below)
 
 - Pull request 24 merged (`9202b3d`, 0.18.2, published).
