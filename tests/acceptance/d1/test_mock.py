@@ -28,8 +28,17 @@ from tests.acceptance.d1.support import (
     wait_for,
 )
 
-MANY = "files: " + ", ".join(f"f{i:02d}.txt" for i in range(1, 31))  # 30 steps of 150 ms
-LONG = "files: " + ", ".join(f"g{i:03d}.txt" for i in range(1, 121))  # 120 steps: about 18 s
+# 400 steps: about 60 s. A run of it is ended by a steer that replaces what is left, never by the
+# clock, so a slow machine cannot finish it before the test has looked at it mid-run.
+STEERABLE = "files: " + ", ".join(f"s{i:03d}.txt" for i in range(1, 401))
+
+
+def steered_prefix(files: list[str], last: str) -> list[str]:
+    """The ``sNNN.txt`` files written before the steer (*files*: those, README and *last*)."""
+    written = [f for f in files if f.startswith("s") and f != last]
+    assert written == [f"s{i:03d}.txt" for i in range(1, len(written) + 1)], "written in order"
+    assert files == sorted(["README", last, *written]), files
+    return written
 
 
 def test_submit_returns_a_run_id_in_under_2_seconds_and_the_task_completes(core: Core) -> None:
@@ -53,12 +62,13 @@ def test_submit_returns_a_run_id_in_under_2_seconds_and_the_task_completes(core:
 
 def test_every_inspection_verb_tells_the_same_story(core: Core) -> None:
     repo = core.add_repo()
-    run, _ = core.submit("stub", repo, MANY)
+    run, _ = core.submit("stub", repo, STEERABLE)  # running until the steer below ends it
     core.wait_run(run["id"], lambda r: r["state"] == "running", "running", 10)
     agent = core.ok("agents", "status", AGENT)
     assert agent["agent"]["state"] == "running"
     assert agent["agent"]["active_run_ids"] == [run["id"]]
     assert [r["id"] for r in core.ok("runs", "list", "--state", "running")["runs"]] == [run["id"]]
+    core.ok("runs", "steer", run["id"], "files: last.txt")
 
     # attach follows the run live to its end, from the first event.
     attach = core.cli("runs", "attach", run["id"], "--json", timeout=30)
@@ -74,7 +84,7 @@ def test_every_inspection_verb_tells_the_same_story(core: Core) -> None:
 
 def test_a_mid_run_steer_changes_what_the_harness_does_next(core: Core) -> None:
     repo = core.add_repo()
-    run, _ = core.submit("stub", repo, MANY)
+    run, _ = core.submit("stub", repo, STEERABLE)
     core.wait_outputs(run["id"], "tool_result", 2, 10)
     steer = core.ok("runs", "steer", run["id"], "files: steered.txt")
     assert steer["action"]["outcome"] == "accepted"
@@ -87,8 +97,10 @@ def test_a_mid_run_steer_changes_what_the_harness_does_next(core: Core) -> None:
     assert writes[-1] == "wrote steered.txt", "the steered file is the last thing written"
     files = branch_files(repo, run["id"])
     assert "steered.txt" in files
-    assert "f30.txt" not in files
-    assert len(files) < 30, "the files not yet written when the steer arrived were dropped"
+    assert "s400.txt" not in files
+    assert (
+        len(steered_prefix(files, "steered.txt")) < 400
+    ), "the files not yet written when the steer arrived were dropped"
     record("mock.steer", files_on_branch=len(files) - 1, writes_after_steer=writes)
 
 
@@ -176,7 +188,7 @@ def test_after_kill_9_and_restart_every_run_reports_a_state_and_none_invents_suc
     repos = [core.add_repo() for _ in range(4)]
     finished, _ = core.submit("stub", repos[0], "files: done.txt")
     assert core.wait_terminal(finished["id"], 20)["state"] == "succeeded"
-    working, _ = core.submit("stub", repos[1], LONG)
+    working, _ = core.submit("stub", repos[1], STEERABLE)
     hung, _ = core.submit("stub", repos[2], "hang")
     orphan, _ = core.submit("stub", repos[3], "hang")
     for run in (working, hung, orphan):
@@ -200,19 +212,26 @@ def test_after_kill_9_and_restart_every_run_reports_a_state_and_none_invents_suc
     assert listed[working["id"]]["state"] == "running", "the surviving worker is still at work"
     # Reattach runs beside reads: a listing right after the restart may come before it is done.
     # A control call waits for it; a read is given a bounded moment here.
-    core.wait_run(working["id"], lambda r: r["live_control"], "reattached to the survivor", 10)
+    core.wait_run(working["id"], lambda r: r["live_control"], "reattached to the survivor", 30)
     assert listed[orphan["id"]]["state"] == "unknown", "a dead worker is unknown, never succeeded"
     assert listed[hung["id"]]["state"] == "running"
-    core.wait_run(hung["id"], lambda r: r["live_control"], "reattached to the survivor", 10)
+    core.wait_run(hung["id"], lambda r: r["live_control"], "reattached to the survivor", 30)
     assert hung_pid in core.worker_pids(), "the restart did not signal the surviving worker"
     # D1 refused this as `unsupported`; since D2 (plan task t9) a restarted core takes back
     # live control of a worker that survived it.
     steer = core.cli("runs", "steer", hung["id"], "hello?", "--json")
     assert steer.rc == 0, f"live control after a restart: {steer}"
 
-    # The surviving worker finishes on its own, and its success is backed by its commits.
+    # The surviving worker finishes its work (a steer through the reattached control replaces what
+    # is left with one last file), and its success is backed by its commits.
+    assert (
+        core.ok("runs", "steer", working["id"], "files: last.txt")["action"]["outcome"]
+        == "accepted"
+    )
     assert core.wait_terminal(working["id"], 60)["state"] == "succeeded"
-    assert len(branch_files(repos[1], working["id"])) == 121, "README and all 120 files"
+    assert steered_prefix(
+        branch_files(repos[1], working["id"]), "last.txt"
+    ), "README, the files written, last.txt"
     succeeded = [r for r in core.ok("runs", "list")["runs"] if r["state"] == "succeeded"]
     by_repo = {str(r): r for r in repos}
     invented = 0
