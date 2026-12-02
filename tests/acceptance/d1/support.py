@@ -11,6 +11,7 @@ import subprocess  # nosec B404 - the suite's job is to run the real binaries
 import sys
 import tempfile
 import time
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -67,6 +68,29 @@ def record(check: str, **data: Any) -> None:
     )
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(line + "\n")
+
+
+TIMING_ENV = "CULTURE_AGENTS_TEST_SUBMIT_SECONDS"
+#: The real CLI, with a stopwatch around its request to the core (written to TIMING_ENV's file).
+TIMED_SUBMIT = """
+import os, sys, time
+from culture_agents.cli import _client, main
+
+_post = _client.CoreClient.post_keyed
+
+
+def timed(self, route, shape, body):
+    start = time.monotonic()
+    try:
+        return _post(self, route, shape, body)
+    finally:
+        with open(os.environ["CULTURE_AGENTS_TEST_SUBMIT_SECONDS"], "w", encoding="ascii") as out:
+            out.write(repr(time.monotonic() - start))
+
+
+_client.CoreClient.post_keyed = timed
+sys.exit(main(sys.argv[1:]))
+"""
 
 
 class Ran(NamedTuple):
@@ -273,12 +297,23 @@ class Core:
         return ran.json()
 
     def submit(self, harness: str, repo: Path, task: str) -> tuple[dict[str, Any], float]:
-        ran = self.cli(
-            *("runs", "submit", "--agent", AGENT, "--harness", harness),
-            *("--repo", str(repo), "--task", task, "--json"),
+        """Submit through the real CLI code; the seconds are the core's answer to the request.
+
+        The time is taken around the CLI's own request to the core, as a caller on another
+        machine would see it: starting a Python process on a busy test machine is not in it.
+        """
+        timing = self.root / f"submit-{uuid.uuid4().hex}.seconds"
+        res = subprocess.run(  # nosec B603
+            [sys.executable, "-c", TIMED_SUBMIT, "runs", "submit", "--agent", AGENT]
+            + ["--harness", harness, "--repo", str(repo), "--task", task, "--json"],
+            env={**self.env, TIMING_ENV: str(timing)},
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
-        assert ran.rc == 0, f"submit exited {ran.rc}: {ran.err}"
-        return ran.json()["run"], ran.seconds
+        assert res.returncode == 0, f"submit exited {res.returncode}: {res.stderr}"
+        return json.loads(res.stdout)["run"], float(timing.read_text(encoding="ascii"))
 
     def show(self, run_id: str) -> dict[str, Any]:
         return self.ok("runs", "show", run_id)

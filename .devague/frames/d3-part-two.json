@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-02T05:25:44Z",
-  "updated": "2026-12-02T08:32:29Z",
+  "updated": "2026-12-02T10:22:38Z",
   "claims": [
     {
       "id": "c1",
@@ -1382,7 +1382,85 @@
       "seeds": []
     }
   ],
-  "lapses": [],
+  "lapses": [
+    {
+      "id": "l1",
+      "code": "control-absent",
+      "what": "The t3 task agent wrote its new tests after the code, though the brief said test first; the refactor itself was done with the existing tests green",
+      "skipped_check": "a failing test seen before the implementation",
+      "refs": [
+        "plan d3-part-two t3"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l2",
+      "code": "assumption-for-measurement",
+      "what": "The t13 task agent took the released gateway's status shape from the main branch of its source, not from a release tag or a running gateway",
+      "skipped_check": "a read of the running gateway's status",
+      "refs": [
+        "plan d3-part-two t13"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l3",
+      "code": "control-absent",
+      "what": "The t5 task agent wrote two test files after their code (the registry reader's tests and the run-output test), produced 'Postgres stopped' by cutting a proxy rather than stopping a server, and measured its timings on one development host, not on CI",
+      "skipped_check": "a failing test before the reader's code; a real server stop",
+      "refs": [
+        "plan d3-part-two t5"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l4",
+      "code": "control-absent",
+      "what": "The t12 task agent wrote the implementation before its tests, and ran no check that the tests fail against broken code",
+      "skipped_check": "a failing test seen before the implementation",
+      "refs": [
+        "plan d3-part-two t12"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l5",
+      "code": "control-absent",
+      "what": "The t6 task agent: four of its test files first failed only on missing imports, not on behaviour; one test was written after its code; and the member check for the new event types over links rests on reasoning about per-origin order, not on a run across real nodes",
+      "skipped_check": "a behavioural failing run for the rule table, guest and link tests; a multi-node run",
+      "refs": [
+        "plan d3-part-two t6"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l6",
+      "code": "control-absent",
+      "what": "The t7 task agent wrote the peers tests and the store tests after their code, and its cost figures come from one throwaway script that no test asserts",
+      "skipped_check": "a failing test before the peers and store code",
+      "refs": [
+        "plan d3-part-two t7"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l7",
+      "code": "assumption-for-measurement",
+      "what": "The t11 task agent: its unit tests first failed only on an import; the 100,000 kept-event cap and the echo of released events are chosen or assumed, not measured; admitting a room runs on the node's event loop and its cost on a large room was not measured",
+      "skipped_check": "a measurement of admitting a large room on the event loop",
+      "refs": [
+        "plan d3-part-two t11"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    }
+  ],
   "obligations": [
     {
       "id": "o1",

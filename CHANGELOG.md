@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.5] - 2026-12-02
+
+### Fixed
+
+- The core reads the model gateway's admission signal where the gateway writes it: four fields at the top level of its status (`admit`, `at`, `stale_after_s`, `reason`; lobes-cli 0.99.0). It read a nested `admission` object that no gateway release served, so every gateway read as not consulted. A status without the field still reads not consulted, never admit. The gateway on the x86_64 acceptance machine did not serve the field when read on 2026-12-02 (plan `d3-part-two`, task `t13`).
+- The mock acceptance stages no longer fail on a busy test machine: they assert that a submit's answer describes a run still `queued` (the submit does not wait for the run) and record the core's answer time. The 2 second bound is asserted only in the live stage, on a real machine.
+
+### Changed
+
+- Plan `d3-part-two`: deviations `d1` to `d3` (the compact account may join and leave rooms; an approved person may create a room; the import of people resolves room names to ids), and lapses `l1` to `l7` reported by the task agents.
+
 ## [0.19.4] - 2026-12-02
 
 ### Added
