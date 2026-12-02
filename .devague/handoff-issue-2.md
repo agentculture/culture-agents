@@ -30,9 +30,18 @@ to `d15` are approved and task `t22` is confirmed. The web program lives in
 culture-chat as its own package (owner's answer). Next: the two fixes below, then
 `/assign-to-workforce` for `t16` in the record's order of building (the page
 on the owner's phone at step 2), then `/validate-delivery` and
-`/summarize-delivery` after the last merge. Before `t16` is accepted on a real
-node the operator must let the node reach that Postgres (it gives no port to
-its host today), with the owner's go.
+`/summarize-delivery` after the last merge. **Postgres for the chat (done 2026-12-02, owner approved).** In the
+running pgvector instance of culture-library on role A: database
+`culture_chat`, role `culture_chat` (no rights on the library's database;
+other roles cannot connect to this one), extension `vector` 0.8.7. The role's
+password is in a 0600 file under the user's culture-chat config directory;
+never print it. **Not done:** the instance still publishes no port, so only a
+process inside its container can reach it. Publishing it means recreating
+culture-library's live Postgres container from a compose override (seconds of
+downtime for that product) and, for the two other nodes, binding on the mesh
+address. Ask the owner for the moment to do it; needed before `t16` is
+accepted on a real node, not before it is built (tests use a throwaway
+Postgres).
 
 **Two fixes the record names as prerequisites** (not started; each is a small
 change of its own): culture-agents reads the gateway's admission under an
