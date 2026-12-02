@@ -1,4 +1,4 @@
-/** t31: the capability report reads the model gateway's admission object. */
+/** t31: the capability report reads the model gateway's admission fields, at the top level of /status as lobes-cli 0.99.0 serves them. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -6,11 +6,11 @@ import { gatewayFromPayload, readGateway, type GatewaySource } from "../../src/r
 import { readAdmission, submitWarnings } from "../../src/runs/admission.js";
 
 const NOW = new Date("2026-11-27T12:00:00.000Z");
-const body = (over: Record<string, unknown> = {}) => JSON.stringify({ admission: { admit: true, at: new Date(NOW.getTime() - 1000).toISOString(), stale_after_s: 10, ...over } });
+const body = (over: Record<string, unknown> = {}) => JSON.stringify({ object: "lobes.fleet_status", busy: { running: 0, waiting: 0 }, admit: true, at: new Date(NOW.getTime() - 1000).toISOString(), stale_after_s: 10, ...over });
 const reply = (text: string, status = 200, headers: Record<string, string> = {}) => async () => new Response(text, { status, headers });
 const source = (fetchFn: typeof fetch, extra: Partial<GatewaySource> = {}): GatewaySource => ({ harnesses: ["opencode"], url: "http://127.0.0.1:8001/v1", fetch: fetchFn, timeoutMs: 50, ...extra });
 
-test("admit, hold and unknown come from the admission object", () => {
+test("admit, hold and unknown come from the top-level admission fields", () => {
   assert.deepEqual([gatewayFromPayload(body(), NOW).state, gatewayFromPayload(body(), NOW).consulted], ["admit", true]);
   const hold = gatewayFromPayload(body({ admit: false, reason: "queue full" }), NOW);
   assert.equal(hold.state, "hold");
@@ -20,15 +20,27 @@ test("admit, hold and unknown come from the admission object", () => {
 
 test("a missing field, a stale or future sample, or bad JSON reads unknown, never admit", () => {
   const bads = [
-    "not json", "[]", JSON.stringify({ admission: null }),
-    body({ admit: undefined }), body({ admit: "yes" }), body({ at: undefined }), body({ at: "yesterday" }), body({ at: 12345 }),
+    "not json", "[]", JSON.stringify({ admit: null }),
+    body({ admit: "yes" }), body({ at: undefined }), body({ at: "yesterday" }), body({ at: 12345 }),
     body({ stale_after_s: undefined }), body({ stale_after_s: 0 }),
     body({ at: new Date(NOW.getTime() - 11_000).toISOString() }),
     body({ at: new Date(NOW.getTime() + 60_000).toISOString() }),
   ];
   for (const bad of bads) assert.equal(gatewayFromPayload(bad, NOW).state, "unknown", bad);
+  const documented = gatewayFromPayload(JSON.stringify({ admit: false, at: "2026-11-27T11:59:59Z", stale_after_s: 10.0, reason: "shed:swap" }), NOW);
+  assert.deepEqual([documented.state, documented.consulted], ["hold", true], "the documented shape: a hold with a reason, an RFC 3339 at to the second");
+  assert.match(documented.reason ?? "", /shed:swap/);
+  assert.equal(gatewayFromPayload(JSON.stringify({ admit: true, at: "2026-11-27T11:59:59Z", stale_after_s: 10.0 }), NOW).state, "admit");
   assert.match(gatewayFromPayload(body({ at: new Date(NOW.getTime() - 11_000).toISOString() }), NOW).reason ?? "", /stale/);
   assert.match(gatewayFromPayload(body({ at: new Date(NOW.getTime() + 60_000).toISOString() }), NOW).reason ?? "", /future/);
+});
+
+test("no admit key is not consulted, never admit: an old gateway, no pressure sample, or the nested shape the gateway never served", () => {
+  const nested = JSON.stringify({ admission: { admit: true, at: new Date(NOW.getTime() - 1000).toISOString(), stale_after_s: 10 } });
+  for (const text of ["{}", JSON.stringify({ busy: { running: 0, waiting: 0 } }), body({ admit: undefined }), nested]) {
+    const s = gatewayFromPayload(text, NOW);
+    assert.deepEqual([s.state, s.consulted], ["unknown", false], text);
+  }
 });
 
 test("the reader asks /status at the configured gateway's origin", async () => {
@@ -70,10 +82,10 @@ test("a harness that does not use the gateway stays not consulted; one that does
 test("an unknown gateway warns; a hold does not refuse or warn", async () => {
   const env = { HEAT_GOVERNOR_STATE: "/x" };
   const heat = JSON.stringify({ at: NOW.getTime() / 1000 - 1, stale_after_s: 10, level: "normal", admit: true });
-  const unknown = await readAdmission(env, NOW, () => heat, source(reply(JSON.stringify({ admission: { admit: "yes" } }))), "opencode");
+  const unknown = await readAdmission(env, NOW, () => heat, source(reply(JSON.stringify({ admit: "yes" }))), "opencode");
   assert.deepEqual(submitWarnings(unknown).map((w) => [w.code, w.signal]), [["signal_unknown", "gateway"]]);
   const absent = await readAdmission(env, NOW, () => heat, source(reply("{}")), "opencode");
-  assert.deepEqual([absent.gateway.consulted, submitWarnings(absent)], [false, []], "no admission field: not consulted, no warning");
+  assert.deepEqual([absent.gateway.consulted, submitWarnings(absent)], [false, []], "no admit field: not consulted, no warning");
   const hold = await readAdmission(env, NOW, () => heat, source(reply(body({ admit: false }))), "opencode");
   assert.equal(hold.gateway.state, "hold");
   assert.deepEqual(submitWarnings(hold), []);
@@ -89,7 +101,7 @@ test("through the daemon: capability and submit read the gateway; unknown warns,
     if (mode === "hang") return; // never answers
     const at = new Date().toISOString();
     res.setHeader("content-type", "application/json");
-    res.end(mode === "missing" ? "{}" : mode === "malformed" ? JSON.stringify({ admission: { admit: "yes" } }) : JSON.stringify({ admission: { admit: mode === "admit", at, stale_after_s: 30, reason: "busy" } }));
+    res.end(mode === "missing" ? "{}" : mode === "malformed" ? JSON.stringify({ admit: "yes" }) : JSON.stringify({ admit: mode === "admit", at, stale_after_s: 30, reason: "waiting" }));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
@@ -106,7 +118,7 @@ test("through the daemon: capability and submit read the gateway; unknown warns,
   assert.deepEqual(held.warnings?.map((w) => w.signal), ["heat"], "a hold is admitted in part one, with no gateway warning");
   mode = "missing";
   const absent = await ok<Sub>(env, "POST", "/v1/runs", 201, "control-action#submit_response", submitBody("fake", env.repoB));
-  assert.deepEqual(absent.warnings?.map((w) => w.signal), ["heat"], "no admission field: the gateway is not consulted, so it does not warn");
+  assert.deepEqual(absent.warnings?.map((w) => w.signal), ["heat"], "no admit field: the gateway is not consulted, so it does not warn");
   mode = "malformed";
   const unknown = await ok<Sub>(env, "POST", "/v1/runs", 201, "control-action#submit_response", submitBody("fake", env.repoB));
   assert.deepEqual(unknown.warnings?.map((w) => w.signal).sort(), ["gateway", "heat"]);
