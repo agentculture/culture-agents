@@ -223,6 +223,16 @@ slug: `d3-chat-split` · status: `exported` · from frame: `d3-chat-split`
   - each of the 4 access rules has at least 1 passing test and the import reports equal counts, on a real node
   - the owner's approval of the running UI on a real node is recorded with the date
 
+### t22 — Part two: a resident agent the owner names is present in culture-chat (a culture-chat transport in cultureagent)
+
+- instruction: Design record docs/d3/part-two-design.md, Decisions 11 and 12 and deviation d10. The change is in cultureagent, tracked there as an issue and built as part of this project (owner approved cross-repo work). Build after the page is on the owner's phone. Version 1 has no direct messages: an agent is reached by a mention.
+- depends on: t15, t16, t20
+- acceptance:
+  - cultureagent's daemon can be configured per agent for one network, IRC or culture-chat, never both; an agent configured for culture-chat joins its rooms through culture-chat's Python client, shows presence, and answers a mention in a room
+  - No agent moves by default: with no configuration change every resident agent stays on IRC, and a test fails if an agent could be started on both networks
+  - An agent in culture-chat is given a room's context as its compactions followed by the messages after the last one, and may ask for a compaction of a room it is a member of and may write in; a test shows the request refused for a room it is not a member of
+  - On a real node, one agent the owner names is present in a room and answers a mention from the owner's page; the record states which agent and the date, and anything not run reads NOT VERIFIED
+
 ## Deferred targets
 
 - `h12` (honesty): On a host with the chat server stopped, an agent started this way accepts and completes a run. — deferred: Owner, 2026-11-30: h12's wording ('accepts and completes a run' with chat down) was shown wrong by the challenge pass; c53 and h38 replace it and task t11 covers those.

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.3] - 2026-12-02
+
+### Changed
+
+- `docs/d3/part-two-design.md`: the owner approved the D3 part two design record on 2026-12-02, with changes now written into its decisions. Vectors and the registry of people, grants and sessions are stored in Postgres with pgvector (`psycopg` approved for culture-chat); the node's message log stays in its present store. Message text may be embedded on another machine of the owner's mesh. A compaction is asked for by the operator, the program itself or an agent in the room. Resident agents join culture-chat one at a time on the owner's word, which adds a task (`t22`, a culture-chat transport in cultureagent). Imported people set a new password through a mailed link. The web program stays in culture-chat as its own package. The plan gains task `t22` and deviations `d9` to `d15`. No code.
+
 ## [0.19.2] - 2026-12-02
 
 ### Added

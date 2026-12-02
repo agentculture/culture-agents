@@ -2,7 +2,7 @@
   "plan_slug": "d3-chat-split",
   "schema_version": 2,
   "created": "2026-11-30T21:27:41Z",
-  "updated": "2026-12-01T16:27:49Z",
+  "updated": "2026-12-02T05:11:07Z",
   "deviations": [
     {
       "id": "d1",
@@ -113,6 +113,103 @@
       "status": "approved",
       "classification": "needs-follow-up",
       "seq": 8
+    },
+    {
+      "id": "d9",
+      "what": "Part two stores the registry of people, grants and sessions, and the message vectors, in Postgres with pgvector, shared by the nodes over the owner's mesh; culture-chat gains the psycopg dependency. The spec's c43 says embedding reaches the server as ordinary events and the spec gives each node its own store. The node's signed message log stays in its present store.",
+      "task_ref": "t15",
+      "reason": "The owner's answer to questions 5 and 6 of the design record on 2026-12-02: the mesh is one system; Postgres with pgvector holds the embeddings and Postgres holds the rest.",
+      "affects": [
+        "t16",
+        "t17",
+        "t19",
+        "t21"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "risky",
+      "seq": 9
+    },
+    {
+      "id": "d10",
+      "what": "Resident agents are approved for culture-chat one at a time by the owner; a new task t22 builds a culture-chat transport in cultureagent after the page is on the owner's phone, and an approved agent is given the room's context with its compactions. Compaction may be asked for by the operator, the program itself and an agent in the room, not by every person who may write. The plan had no such task and the design record first recommended that agents stay on IRC.",
+      "task_ref": "t15",
+      "reason": "The owner's answers to questions 8 and 10 of the design record on 2026-12-02: people in chat, a few agents in chat, most repository agents as workers.",
+      "affects": [
+        "t20",
+        "t21"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "needs-follow-up",
+      "seq": 10
+    },
+    {
+      "id": "d11",
+      "what": "The protocol's one version number becomes two: the client protocol moves to 2 for part two's new frames and the link protocol stays at 1, taking only new event types.",
+      "task_ref": "t15",
+      "reason": "Under version 1's one-number rule, part two's client frames would stop every link until all nodes were upgraded together. Design record Decision 1, question 1.",
+      "affects": [
+        "t16"
+      ],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 11
+    },
+    {
+      "id": "d12",
+      "what": "Message text may be embedded on another machine of the owner's mesh where the gateway forwards the embedding lane, never outside the mesh. The spec's h14 says text is embedded on the node.",
+      "task_ref": "t15",
+      "reason": "On the x86_64 acceptance machine the embedding model is served by another machine of the mesh. Design record Decision 10, question 6.",
+      "affects": [
+        "t19"
+      ],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "risky",
+      "seq": 12
+    },
+    {
+      "id": "d13",
+      "what": "The personal-agent access rule (c8 rule 3) is built for mentions only, because protocol version 1 has no direct messages.",
+      "task_ref": "t15",
+      "reason": "Direct messages stay on the IRC stack until D6. Design record Decision 4.",
+      "affects": [
+        "t16",
+        "t21"
+      ],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "needs-follow-up",
+      "seq": 13
+    },
+    {
+      "id": "d14",
+      "what": "Per-room narrowing of a link is not built in part two and its promise is taken out of the protocol text; a link's rewind points are kept on disk.",
+      "task_ref": "t15",
+      "reason": "One owner runs every node, and narrowing on top of a room's scope can leave a hole in a room's history. Design record Decision 8, question 11.",
+      "affects": [
+        "t16"
+      ],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 14
+    },
+    {
+      "id": "d15",
+      "what": "Guests stay off in part two: the guest rule and its test are built in the node, and turning guests on and the sandbox itself wait for D6.",
+      "task_ref": "t15",
+      "reason": "irc-lens stays the public entry point until D6. Design record Decision 4, question 9.",
+      "affects": [
+        "t16",
+        "t21"
+      ],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "needs-follow-up",
+      "seq": 15
     }
   ],
   "evidence": [],
