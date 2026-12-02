@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-02T05:25:44Z",
-  "updated": "2026-12-02T13:27:38Z",
+  "updated": "2026-12-02T13:57:35Z",
   "claims": [
     {
       "id": "c1",
@@ -1533,6 +1533,17 @@
       "skipped_check": "",
       "refs": [
         "culture-chat t14, migration 0005"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l15",
+      "code": "control-absent",
+      "what": "t15: most compaction tests were written after or alongside the code and not seen failing first; the budget (400 messages, 120,000 characters), keep 10, request caps and model request shape were chosen, not measured or sent to a real gateway; a message arriving late inside a compacted stretch lands in neither the compaction nor the later context",
+      "skipped_check": "",
+      "refs": [
+        "culture-chat t15"
       ],
       "origin": "llm",
       "status": "proposed"
