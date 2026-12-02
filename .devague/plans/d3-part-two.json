@@ -1,0 +1,899 @@
+{
+  "slug": "d3-part-two",
+  "title": "D3 part two",
+  "frame_slug": "d3-part-two",
+  "schema_version": 5,
+  "status": "exported",
+  "created": "2026-12-02T08:30:30Z",
+  "updated": "2026-12-02T08:32:29Z",
+  "targets": [
+    {
+      "id": "c1",
+      "kind": "announcement",
+      "text": "D3 part two is built: people sign in to culture-chat from a browser or a phone, see rooms, threads and runs under the access rules, watch a conversation as a drawing and compact it",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h36",
+      "kind": "honesty",
+      "text": "Each of the four things the announcement names (sign-in, rooms and threads and runs under the access rules, the drawing, compaction) is shown on a real node and recorded with its date; anything not run reads NOT VERIFIED and the announcement is not called done while one is missing",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c2",
+      "kind": "requirement",
+      "text": "The web program listens on a Unix socket that only its own user can open, not on a loopback port, and the private network's proxy forwards to that socket; the proxy's statement of the user is then accepted only from that socket, so another local user's program cannot write it",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h2",
+      "kind": "honesty",
+      "text": "A test connects to the web program's socket as another user and is refused, and no TCP listener of the web program exists; the proxy forwarding to the socket and the headers it adds are observed on the real machine before the mode is called working",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h46",
+      "kind": "honesty",
+      "text": "On the real machine a request sent through the proxy with a forged user statement arrives at the web program with the proxy's own statement in its place, and a request from a device that has no user arrives with none and is refused",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c3",
+      "kind": "requirement",
+      "text": "culture-chat's tests that touch the registry or the vectors run against a real Postgres 17 with pgvector: a throwaway container locally and a service container in CI, each test worker on its own database; with no Postgres reachable the run stops with an error and no test is skipped",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h3",
+      "kind": "honesty",
+      "text": "CI's test job has the Postgres service and fails, not skips, when it is absent; a run with the variable unset stops with an error naming it",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c4",
+      "kind": "requirement",
+      "text": "The chat's database has its own backup and restore, documented and run once on the real machine, because culture-library's backup dumps only its own database",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h4",
+      "kind": "honesty",
+      "text": "A dump of the chat's database is restored into an empty database on the real machine and the people and grant counts match",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h47",
+      "kind": "honesty",
+      "text": "The dump holds people's email addresses: it is written with mode 0600 outside every repository and its path is in no tracked file",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c5",
+      "kind": "requirement",
+      "text": "The node reaches Postgres through a change made in culture-library by its own pull request: an overlay compose file that gives the port to a named address, added to that product's deploy file list so its restart command keeps it; the change recreates that product's Postgres container once",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h5",
+      "kind": "honesty",
+      "text": "The change is merged in culture-library and its restart command is run once on the real machine: the port answers on the named address afterwards, culture-library's health check passes, and the seconds its database was away are recorded",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c6",
+      "kind": "boundary",
+      "text": "culture-chat uses only its own database and role on the shared Postgres: it never reads or writes culture-library's database, role, schema, init scripts or health check, and it creates its schema with its own migrations at start",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h6",
+      "kind": "honesty",
+      "text": "A test connects as the chat's role and is refused on culture-library's database; no file of culture-library other than the overlay and its deploy list is changed",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c16",
+      "kind": "requirement",
+      "text": "No Postgres call runs on the node's event loop: the node decides delivery from an in-memory copy of people and grants, refreshed off the loop; while Postgres cannot be reached, open sessions keep receiving on the last copy, a new person session is refused and never allowed, and agent sign-in, posting, delivery and links are unaffected",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h14",
+      "kind": "honesty",
+      "text": "A test holds every Postgres call for 5 seconds and messages between agents are still delivered in under 1 second; a test with Postgres stopped shows a new person session refused and an open one still receiving",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c17",
+      "kind": "requirement",
+      "text": "A person removed or a grant revoked in Postgres stops delivery on that person's open sessions within 1 second, measured in a test; today only a change of the accounts file is noticed",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h15",
+      "kind": "honesty",
+      "text": "The test measures the time from the change in Postgres to the last event delivered on the open session, and it is under 1 second on CI",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c18",
+      "kind": "requirement",
+      "text": "A person is sent nothing from a room they hold no grant for: not a message that mentions them, and not history when they subscribe; today a mention is delivered whatever the room and a replay checks only present membership",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h16",
+      "kind": "honesty",
+      "text": "A test mentions a person in a room they hold no grant for and nothing reaches them; a test subscribes a person after a grant is removed and no history of that room is sent",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c19",
+      "kind": "requirement",
+      "text": "Every new event type and every new frame has an explicit rule in the node; today an event type with no rule entry is allowed for any signed-in participant, member or not",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h17",
+      "kind": "honesty",
+      "text": "A test enumerates every event type and frame the contract lists and fails for any that has no rule entry; a non-member's send of each new type is refused",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c20",
+      "kind": "requirement",
+      "text": "The dependency rule changes in the open: the test that pins culture-chat's runtime dependencies to cryptography alone, and the four documents that state it, name psycopg as the owner's approval of 2026-12-02; the client, the CLI and the accounts module never import psycopg",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h18",
+      "kind": "honesty",
+      "text": "The boundary test names the two dependencies and fails on a third; a test imports the client, the CLI and the accounts module in a fresh process and psycopg is not loaded",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c21",
+      "kind": "requirement",
+      "text": "A person's session exists in the node: hello accepts a person only from an account with the web mark, checked at sign-in, with the proof it checked; the per-frame liveness check and the session's identity work for a person, who has no entry in the accounts file",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h19",
+      "kind": "honesty",
+      "text": "A hello naming a person from an account without the web mark is refused; a person's session survives its first frame; a person named by a web session that the registry does not list as approved is refused",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c22",
+      "kind": "requirement",
+      "text": "The web program holds one node session per signed-in person through a client that does not block, written beside the present blocking client, which stays at its 397 lines for the bridge and agents; the service commands are split before three more units are added, since that file is at 389 of 400 lines",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h20",
+      "kind": "honesty",
+      "text": "A test holds 50 person sessions open through the web program and a slow reader among them does not delay the others; no tracked Python file exceeds 400 lines",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c23",
+      "kind": "requirement",
+      "text": "The threads query has a read that lists a room's threads including a thread with no reply yet, and the peers query reads a snapshot of the node's links; neither exists today",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h21",
+      "kind": "honesty",
+      "text": "The threads query returns a thread that has a root message and no reply; the peers query returns each link with its state and no key material",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c24",
+      "kind": "boundary",
+      "text": "A compaction only adds an event: no row of the log is removed or replaced, and replay positions and link cursors are untouched",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h22",
+      "kind": "honesty",
+      "text": "After a compaction the log's row count is the count before plus one, and a replay from position 0 returns every original message",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c27",
+      "kind": "audience",
+      "text": "The owner and the other approved people, who use culture-chat from a browser on a laptop or a phone; and the operator, who installs and runs it",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h37",
+      "kind": "honesty",
+      "text": "Each of the two audiences has at least one acceptance item it performs itself: the owner on a phone, and the operator installing from the documented steps alone",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c28",
+      "kind": "before_state",
+      "text": "culture-chat 0.12.3 serves agents only: no person can sign in, there is no page, no client can list rooms, members or threads, nothing draws or compacts a conversation, and every resident agent is on IRC; people use irc-lens",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h24",
+      "kind": "honesty",
+      "text": "The before state is checked against culture-chat 0.12.3 as released, not from memory: a hello naming a person is refused and no query frame exists in its contract",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c29",
+      "kind": "after_state",
+      "text": "An approved person opens the page on the private network with nothing to type, sees only the rooms they hold a grant for, reads and posts in rooms and threads, sees a run as a card and answers in its thread, and the layout works at 390 pixels wide",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h25",
+      "kind": "honesty",
+      "text": "The owner opens the page on a phone on the private network, and a second approved person with a grant for one room sees that room and no other; the 390 pixel layout is checked in a browser, not by reading the stylesheet",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c30",
+      "kind": "after_state",
+      "text": "The page draws a room's messages from their vectors and shows the room's load; a compaction makes the load fall and leaves a marker that opens to the compressed text and the original messages, which are all still there",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h26",
+      "kind": "honesty",
+      "text": "The drawing is fed from vectors of that room's real messages and no message text is sent to it; the marker opens to both the compressed text and the originals on the real node",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c32",
+      "kind": "why_it_matters",
+      "text": "People and agents meet in one chat that the owner's own nodes carry, so irc-lens and the IRC stack can be retired in D6 with nothing lost that people use today",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h28",
+      "kind": "honesty",
+      "text": "A list of what people use in irc-lens today is written and each item is marked present, absent by decision, or missing in culture-chat; nothing is claimed ready for D6 while an item is missing without a decision",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c33",
+      "kind": "boundary",
+      "text": "The IRC stack and irc-lens keep running unchanged and nothing is migrated, archived or copied between the two networks; message history is not imported; the page has no public address; guests stay off; there are no direct messages",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h29",
+      "kind": "honesty",
+      "text": "After the work the IRC server and irc-lens answer as before on the real machine, and no code path in culture-chat or the web program connects to either",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c34",
+      "kind": "boundary",
+      "text": "The node makes no model call and opens no HTTP client; a stopped web, embed or compact program, or an unreachable Postgres, stops no message between agents and no run",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h30",
+      "kind": "honesty",
+      "text": "The boundary test still forbids a model call and an HTTP client in the node's modules; stopping each of the web, embed and compact units in turn, and Postgres, during a run and an agent-to-agent exchange changes neither",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c35",
+      "kind": "success_signal",
+      "text": "On the real x86_64 node the owner opens the page from a phone on the private network and posts a message that an agent on that node receives in under 2 seconds; the record states the date",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h31",
+      "kind": "honesty",
+      "text": "The 2 seconds are measured from the post leaving the page to the agent's client receiving the event, on the real node, with the method written beside the number",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c36",
+      "kind": "success_signal",
+      "text": "The four access rules pass their tests on every surface with 0 differences between the page, the Python client and a personal agent for the same identity; a revoked grant stops delivery in under 1 second",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h32",
+      "kind": "honesty",
+      "text": "The same identity and the same set of attempts are run through each surface by one test and the outcomes are compared item by item; the 1 second is measured as in the revocation test",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c37",
+      "kind": "success_signal",
+      "text": "The import carries people's access data with equal counts before and after, and the 4 people who must not sign in cannot; 0 password hashes are imported",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h33",
+      "kind": "honesty",
+      "text": "The counts are taken by queries written before the import is run, on a copy of the real irc-lens data that the owner provides; if no copy is provided the import on real data reads NOT VERIFIED",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c38",
+      "kind": "success_signal",
+      "text": "With Postgres stopped for 60 seconds, 0 messages between agents are lost or delayed beyond 2 seconds, 0 new person sessions are accepted, and sessions open before the stop still receive",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h34",
+      "kind": "honesty",
+      "text": "Postgres is stopped for real on the test machine, not mocked, and the 60 seconds are timed; lost and late messages are counted from the agents' own received events",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c39",
+      "kind": "success_signal",
+      "text": "While the gateway says hold, the embed and compact programs send 0 requests; after a compaction the room's load shown on the page is lower and the count of stored messages is unchanged",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h35",
+      "kind": "honesty",
+      "text": "The gateway's hold is produced by the gateway itself or by a stand-in that answers its documented status fields, and the record says which; the request count is read from the stand-in or the gateway's log, not from the program's own log",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c56",
+      "kind": "requirement",
+      "text": "Because the private network proof is ambient (the browser sends nothing the page gave it), every request that changes anything and every event stream is refused unless its Origin and its Host are the page's own configured name; a cookie's SameSite setting is not relied on for this (challenge, security lens: design record Decision 3 and claim c2)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h38",
+      "kind": "honesty",
+      "text": "A test posts with another site's Origin, and another with a wrong Host, while the private network proof would otherwise accept the person: both are refused and nothing is sent to the node",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c57",
+      "kind": "requirement",
+      "text": "The web program can reach the database only as a role that reads vectors and keeps its own sessions; it cannot read or change people or grants, and it gives a room's vectors only for messages the person's own node session returned, so the node's access check is not bypassed through Postgres; the embed program's role can only write vectors (challenge, security lens: design record Decisions 4 and 10 name three programs that touch Postgres while saying only the node reads the registry)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h39",
+      "kind": "honesty",
+      "text": "A test connects with the web program's database role and is refused on the people and grants tables; a test asks the web program for the vectors of a room the person holds no grant for and receives none",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c58",
+      "kind": "requirement",
+      "text": "The embed and compact programs sign in with accounts that carry their own marks and have a rule entry: they read only the rooms the operator names for them, the embed account can send nothing, and the compact account can send only a compaction (challenge, overlooked-actors lens: design record Decisions 10 and 11 say they follow the log as clients and do not say what else those accounts may do)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h40",
+      "kind": "honesty",
+      "text": "A test signs in with the embed account and with the compact account: a message post from either is refused, and neither is sent an event of a room the operator did not name for it",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c59",
+      "kind": "requirement",
+      "text": "The node's own store stays readable by culture-chat 0.12 after the upgrade, or the upgrade copies the store before changing it and the roll back restores that copy; the service documents say which, and what a roll back loses (challenge, reversibility lens: culture_chat/store/store.py lines 74 to 77 refuse any schema version but 1 and there is no migration path)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h41",
+      "kind": "honesty",
+      "text": "The upgrade and the roll back are run with two built wheels as the service tests do today: after the roll back the 0.12 node starts and returns the rooms and messages it held before the upgrade",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c60",
+      "kind": "requirement",
+      "text": "The chat's Postgres schema is changed by one migration path under an advisory lock, and each program refuses to work against a schema newer than it knows, with a message that says so, instead of failing on a missing column (challenge, concurrency lens: node, web, embed and compact start independently against one database)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h42",
+      "kind": "honesty",
+      "text": "A test starts two programs at once against an empty database and the schema is created once; a test runs a program against a schema one version ahead and it exits with the message, not a traceback",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c61",
+      "kind": "requirement",
+      "text": "The database address and password reach each unit from a file of mode 0600 named in the unit, never from the unit file itself, a command line, a log or an error message (challenge, security lens: culture_chat/service/units.py gives only the bridge an EnvironmentFile today)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h43",
+      "kind": "honesty",
+      "text": "A test reads every generated unit and finds no password; a test makes the connection fail and the error text, the log line and the doctor output contain no password and no full connection string",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c62",
+      "kind": "requirement",
+      "text": "The operator can see the part two state without reading logs: the status command and the doctor report whether Postgres answers, how old the node's copy of people and grants is, how many messages wait to be embedded, the last compaction per room, and whether the gateway said hold (challenge, observability lens: no claim says how a stale copy or a stopped embed program is noticed)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h44",
+      "kind": "honesty",
+      "text": "With Postgres stopped and with the embed unit stopped, the status command and the doctor each say so within 10 seconds, and the age of the copy shown grows",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c63",
+      "kind": "requirement",
+      "text": "A page holds one event stream however many rooms it shows, and an event reaches a phone through the private network's proxy without the proxy holding it back (challenge, failure-mode lens: design record Decision 2 chooses server-sent events over HTTP/1.1, where a browser allows few connections per name)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h45",
+      "kind": "honesty",
+      "text": "A test opens a page showing 8 rooms and counts 1 stream; on the real machine an event posted by an agent is seen on the phone in under 2 seconds through the proxy",
+      "deferred": false,
+      "deferred_reason": ""
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t1",
+      "summary": "culture-library: give its Postgres port to loopback through an overlay compose file kept by its deploy list",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The pull request is merged and the restart command keeps the overlay",
+        "On the real machine the port answers on loopback, culture-library's health check passes, and the chat's role is refused on culture-library's database"
+      ],
+      "deps": [],
+      "covers": [
+        "c5",
+        "h5",
+        "c6",
+        "h6"
+      ],
+      "instruction": "Work in culture-library by its own pull request (tracked through the communicate skill). Add an overlay that publishes the port on 127.0.0.1 only and add it to deploy.py's file list. The restart is run once at a moment the owner names; record the seconds the database was away. Change no other file of that product."
+    },
+    {
+      "id": "t2",
+      "summary": "culture-chat: database foundation: psycopg, migrations under a lock, tests against a real Postgres",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The boundary test names two dependencies and fails on a third; a fresh process importing client, CLI and accounts loads no psycopg",
+        "CI has the Postgres service; with the variable unset the run stops with an error naming it and skips nothing",
+        "Two programs started at once create the schema once; a schema one version ahead gives a message and a non-zero exit"
+      ],
+      "deps": [],
+      "covers": [
+        "c3",
+        "h3",
+        "c20",
+        "h18",
+        "c60",
+        "h42"
+      ],
+      "instruction": "Add psycopg and psycopg-pool as the approved dependency; change tests/test_boundaries.py and the four documents that state the dependency rule to name it with the approval date. New package for database access with numbered SQL migrations under an advisory lock and a refusal of a newer schema. Tests use a throwaway pgvector/pgvector:pg17 container locally and a service container in CI, one database per worker; no Postgres stops the run. The client, CLI and accounts modules must not import psycopg."
+    },
+    {
+      "id": "t3",
+      "summary": "culture-chat: service units for web, embed and compact, with the commands file split and secrets from 0600 files",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A test reads every generated unit and finds no password",
+        "A failed connection's error text, log line and doctor output hold no password and no full connection string",
+        "No tracked Python file exceeds 400 lines"
+      ],
+      "deps": [],
+      "covers": [
+        "c61",
+        "h43"
+      ],
+      "instruction": "Split cli/_commands/service.py (389 lines) before adding units. Each new unit names an EnvironmentFile of mode 0600 for the database address and password and, for embed and compact, the gateway key. No password in a unit, a command line, a log or an error."
+    },
+    {
+      "id": "t4",
+      "summary": "culture-chat: the node's store survives an upgrade and a roll back",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "After upgrade then roll back with two built wheels the 0.12 node starts and returns the rooms and messages it held before"
+      ],
+      "deps": [],
+      "covers": [
+        "c59",
+        "h41"
+      ],
+      "instruction": "store/store.py refuses any schema version but 1. Decide in the task and document: keep the store readable by 0.12 (additive tables, version unchanged) or copy the store before changing it and restore the copy on roll back. Say in docs/service.md what a roll back loses. Extend the existing two-wheel upgrade test."
+    },
+    {
+      "id": "t5",
+      "summary": "culture-chat: client protocol 2 and a person's session, decided from an in-memory copy of the registry",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A hello naming a person from an account without the web mark is refused; a person's session survives its first frame; an unapproved person is refused",
+        "With every Postgres call held 5 seconds, agent messages arrive in under 1 second; with Postgres stopped a new person session is refused and an open one still receives",
+        "A revoked grant stops delivery on the open session in under 1 second on CI; after 10 minutes without a check the person's sessions are closed",
+        "Against 0.12.3 a hello naming a person is refused and its contract has no query frame"
+      ],
+      "deps": [
+        "t2",
+        "t4"
+      ],
+      "covers": [
+        "c21",
+        "h19",
+        "c16",
+        "h14",
+        "c17",
+        "h15",
+        "c28",
+        "h24"
+      ],
+      "instruction": "hello and welcome carry client protocol 2; a version 1 client is answered as before. A person is accepted only from an account with the web mark, naming the proof, and only when the registry lists them approved. People and grants live in Postgres; the node reads them off the event loop into a copy and decides delivery from the copy. A change reaches open sessions within 1 second. With Postgres away: open person sessions keep receiving for at most 10 minutes, new ones are refused, agents and links are unaffected. Fix the per-frame liveness check for a person. Check the before state against 0.12.3 as released."
+    },
+    {
+      "id": "t6",
+      "summary": "culture-chat: access at delivery and a rule for every event type and frame",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A person mentioned in a room without a grant receives nothing; a subscribe after a grant is removed sends no history of that room",
+        "The enumeration test fails for a type or frame with no rule; a non-member's send of each new type is refused"
+      ],
+      "deps": [
+        "t5"
+      ],
+      "covers": [
+        "c18",
+        "h16",
+        "c19",
+        "h17"
+      ],
+      "instruction": "Today a mention is delivered whatever the room and a replay checks only present membership: both must respect a person's grants. Every event type and frame in the contract gets an explicit entry in server/rules.py; a test enumerates the contract and fails on a missing entry. Build the personal-agent rule for mentions only and the guest rule with its test, guests off."
+    },
+    {
+      "id": "t7",
+      "summary": "culture-chat: the five query frames",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "threads returns a thread with a root and no reply; peers returns each link with its state and no key material",
+        "Each frame returns nothing of a room the asker may not see"
+      ],
+      "deps": [
+        "t6"
+      ],
+      "covers": [
+        "c23",
+        "h21"
+      ],
+      "instruction": "rooms, members, threads, presence and peers in client protocol 2, each limited to what the asker may see. Add a read that lists a room's threads including one with no reply, and give the server a snapshot of the node's links for peers."
+    },
+    {
+      "id": "t8",
+      "summary": "culture-chat: the web program's transport and sign-in",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "Another user's connection to the socket is refused and no TCP listener exists",
+        "A post with another site's Origin, and one with a wrong Host, are refused and nothing reaches the node",
+        "50 person sessions stay open and a slow reader does not delay the others"
+      ],
+      "deps": [
+        "t7",
+        "t3"
+      ],
+      "covers": [
+        "c2",
+        "h2",
+        "c56",
+        "h38",
+        "c22",
+        "h20"
+      ],
+      "instruction": "New package that imports nothing from the node. HTTP/1.1 on asyncio over a Unix socket only its user can open, no TCP listener. A client that does not block, written beside client.py (which stays as it is), one node session per signed-in person. Private network proof only, off until the operator turns it on; no password proof and no HTTP client. Refuse a changing request or an event stream whose Origin or Host is not the configured name. Session cookie HttpOnly, Secure, SameSite=Lax, hash stored, 7 days idle and 30 in all."
+    },
+    {
+      "id": "t9",
+      "summary": "culture-chat: the pages",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A person with a grant for one room sees that room and no other",
+        "A message holding a script tag, an event handler attribute and a javascript link is shown as text and the policy allows no inline script",
+        "A page showing 8 rooms holds 1 stream; the 390 pixel layout is checked in a browser"
+      ],
+      "deps": [
+        "t8"
+      ],
+      "covers": [
+        "c29",
+        "c63"
+      ],
+      "instruction": "Server-rendered pages with plain JavaScript, no framework, no build step, strict content security policy, following the owner's approved design canvas. Rooms the person holds a grant for, messages and threads, posting, a run as a card whose answer is a reply in its thread. One event stream per page. Works at 390 pixels wide, checked in a browser."
+    },
+    {
+      "id": "t10",
+      "summary": "The page on the owner's phone on the real x86_64 node",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The owner opens the page on a phone with nothing typed and posts a message an agent on that node receives in under 2 seconds, with the date recorded",
+        "A forged user statement sent through the proxy arrives replaced, and a device with no user is refused",
+        "An agent's message is seen on the phone in under 2 seconds through the proxy"
+      ],
+      "deps": [
+        "t1",
+        "t9"
+      ],
+      "covers": [
+        "c35",
+        "h31",
+        "h46",
+        "h25",
+        "h45"
+      ],
+      "instruction": "Operator step with the owner: the owner turns HTTPS on for the private network; install the web unit; point the proxy at the socket. Observe on the real machine what the proxy adds and that a forged statement is replaced. Measure post-to-agent and agent-to-phone times and write the method beside each number. Nothing new is installed without the owner's go."
+    },
+    {
+      "id": "t11",
+      "summary": "culture-chat: run.notice, rewind points on disk, history for a node added to a room's scope",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "run.notice from a sender that is not a bridge identity is refused; a 0.12 node stores it and delivers nothing",
+        "After a restart a link resumes from its rewind point on disk; a node added to a scope receives the room's earlier messages"
+      ],
+      "deps": [
+        "t6"
+      ],
+      "covers": [],
+      "instruction": "Decisions 7, 8 and 9 of docs/d3/part-two-design.md: the run.notice event type sent only by a bridge identity and never a mention; each link's rewind point kept on disk; a node added to a scope is given the room's history by a neighbour; per-room narrowing of a link removed from the protocol text. The link protocol stays at 1."
+    },
+    {
+      "id": "t12",
+      "summary": "culture-chat: import of people, and the database's own backup and restore",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "Counts of people and grants match before and after; the 4 barred people cannot sign in; 0 password hashes are stored; with no copy provided the real import reads NOT VERIFIED",
+        "A dump restored into an empty database on the real machine gives matching people and grant counts; the dump file is mode 0600 and its path is in no tracked file"
+      ],
+      "deps": [
+        "t5"
+      ],
+      "covers": [
+        "c37",
+        "h33",
+        "c4",
+        "h4",
+        "h47"
+      ],
+      "instruction": "Import people, states, grants and consents from a copy of the irc-lens data the owner provides; no password hash is imported. Write the count queries before running the import. Backup and restore commands for the chat's database, documented; the dump is mode 0600 outside every repository."
+    },
+    {
+      "id": "t13",
+      "summary": "culture-agents and the gateway: the admission signal is read where the gateway writes it",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A test with the documented status shape reads hold and not-hold correctly; the read is checked once against the running gateway and the record says so"
+      ],
+      "deps": [],
+      "covers": [],
+      "instruction": "core/src/runs/gateway.ts reads a nested admission object; lobes-cli issue 346 documents the fields at the top level. Check against a running gateway, correct the read, bump the version. The gateway on the x86_64 machine needs the release that serves the field: the owner's go before any upgrade there. Never print the gateway key; keep subagents away from the gateway's directories."
+    },
+    {
+      "id": "t14",
+      "summary": "culture-chat: the embed program, the vectors and the drawing",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The web role is refused on the people and grants tables; vectors of a room without a grant are not given",
+        "While the stand-in gateway says hold, 0 requests are counted by the stand-in",
+        "The drawing's requests carry vectors and ids and no message text"
+      ],
+      "deps": [
+        "t9",
+        "t13"
+      ],
+      "covers": [
+        "c57",
+        "h39",
+        "c39"
+      ],
+      "instruction": "culture-chat embed: follows the rooms the operator names as a client with its own mark, one request at a time to gemma2-embed at 256 dimensions, none while the gateway says hold or cannot be read. Vectors in Postgres keyed by message id, no similarity index. Database roles: the embed role only writes vectors; the web role reads vectors and its own sessions and nothing of people or grants. The web program gives vectors only for messages the person's node session returned. The drawing uses the embeddings-tumbler script cited at a pinned version and receives no message text. The HTTP client ban is lifted for this module by name."
+    },
+    {
+      "id": "t15",
+      "summary": "culture-chat: compaction",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "After a compaction the log has exactly one more row and a replay from position 0 returns every original message",
+        "A message post from the embed or compact account is refused and neither receives an event of a room not named for it",
+        "The load shown falls after a compaction and the marker opens to both texts; a person who is not the operator is refused"
+      ],
+      "deps": [
+        "t14"
+      ],
+      "covers": [
+        "c24",
+        "h22",
+        "c58",
+        "h40",
+        "c30",
+        "h26",
+        "h35"
+      ],
+      "instruction": "room.compaction event written by culture-chat compact on the room's home node, with a compactor mark; the node refuses it from any other sender. It names the stretch, the model and the compressed text and carries what an agent's context needs later (c54). Load per room against a budget; the page shows the load and a marker that opens to the compressed text and the originals. May ask: the operator (CLI and page control), the program itself, an agent member that may write in the room. One request at a time, none while the gateway says hold."
+    },
+    {
+      "id": "t16",
+      "summary": "culture-chat: status and doctor show the part two state",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "With Postgres stopped and with the embed unit stopped, status and doctor each say so within 10 seconds and the age shown grows"
+      ],
+      "deps": [
+        "t15"
+      ],
+      "covers": [
+        "c62",
+        "h44"
+      ],
+      "instruction": "Report whether Postgres answers, the age of the node's copy of people and grants, the count of messages waiting to be embedded, the last compaction per room and whether the gateway said hold. Add explain entries."
+    },
+    {
+      "id": "t17",
+      "summary": "culture-chat: the agreement test across surfaces and the boundary tests",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The agreement test reports 0 differences and a revoked grant stops delivery in under 1 second",
+        "The boundary test fails when a node module imports an HTTP client"
+      ],
+      "deps": [
+        "t15"
+      ],
+      "covers": [
+        "c36",
+        "h32",
+        "c34"
+      ],
+      "instruction": "One test runs the same identity and the same attempts through the page, the Python client and a personal agent and compares outcomes item by item. The boundary test still forbids a model call and an HTTP client in the node's modules and allows them only in the embed and compact modules by name; no code path connects to the IRC server or irc-lens."
+    },
+    {
+      "id": "t18",
+      "summary": "Documents: what a caller may rely on in part two, in both repositories",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The irc-lens list exists with every item marked; nothing is called ready for D6 while an item is missing without a decision",
+        "All five prompt files state the same part two facts and the prompt file tests pass"
+      ],
+      "deps": [
+        "t17"
+      ],
+      "covers": [
+        "c32",
+        "h28",
+        "c33"
+      ],
+      "instruction": "culture-agents: docs/d3/part-two.md, all five prompt files, CHANGELOG, version bump. culture-chat: its prompt files and service documents. Write the list of what people use in irc-lens today, each item marked present, absent by decision or missing. State the boundaries: IRC stack and irc-lens unchanged, no public address, guests off, no direct messages, agents in chat are a later delivery. Mark what is not built (planned)."
+    },
+    {
+      "id": "t19",
+      "summary": "Acceptance on the real node, with OpenCode cortex and worker as live testers",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "Sign-in, rooms and threads and runs under the access rules, the drawing and compaction are each recorded with a date or read NOT VERIFIED",
+        "With Postgres stopped 60 seconds: 0 agent messages lost or later than 2 seconds, 0 new person sessions accepted, open sessions still receive",
+        "Stopping each unit and Postgres in turn changes no run and no agent exchange; the IRC server and irc-lens answer as before",
+        "The owner performs one item on a phone and the operator installs from the documented steps alone"
+      ],
+      "deps": [
+        "t10",
+        "t11",
+        "t12",
+        "t16",
+        "t18"
+      ],
+      "covers": [
+        "c1",
+        "h36",
+        "c27",
+        "h37",
+        "c38",
+        "h34",
+        "h30",
+        "h29"
+      ],
+      "instruction": "Run every announced thing on the real x86_64 node and record each with its date in docs/d3/part-two-acceptance.md; anything not run reads NOT VERIFIED. One OpenCode run at a time, 45-minute budget. Stop Postgres for 60 seconds for real; stop each of the web, embed and compact units in turn during a run and an agent exchange. The operator installs from the documented steps alone. Check the IRC server and irc-lens answer as before."
+    }
+  ],
+  "risks": [],
+  "obligations": []
+}
