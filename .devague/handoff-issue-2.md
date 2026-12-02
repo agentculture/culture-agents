@@ -12,6 +12,32 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
+## D3 part two: built, not accepted (written 2026-12-02)
+
+What a caller may rely on, the irc-lens list and the gaps are in `docs/d3/part-two.md`; this
+block is only the state of the work.
+
+- **Merged:** culture-chat 0.13.0 (client protocol 2, the registry of people and grants in
+  Postgres, access rules, five query frames, the web program with private-network sign-in and its
+  pages, run notices, rewind points and scope-added replay, the people import and backup, service
+  units). In this repository the gateway admission read fix (0.19.5, PR 31). In culture-library
+  the Postgres overlay (PR 56); its restart on the real machine has not been run.
+- **On culture-chat's 0.14.0 branch, not merged or released:** the embed program and vectors,
+  the drawing, compaction, status and doctor's part two state, the agreement and boundary tests.
+  This repository's 0.19.6 (the part two documents) is on `runs/d3-part-two-b`.
+- **Not done:** nothing of part two has run on a real machine, so `docs/d3/part-two-acceptance.md`
+  does not exist (planned) and `t19` is open. The page was never opened on a phone; HTTPS on the
+  private network is not on; the Postgres port is not published; no real gateway was called by
+  the embed or compact programs; the import ran on made-up data only.
+- **The irc-lens list** has 35 items: 14 present, 7 absent by decision, 14 missing. Part two is
+  not ready for D6 until each missing one is built, dropped or deferred by a decision.
+- **Waiting on the owner:** HTTPS for the private network (MagicDNS and "Enable HTTPS" in its
+  admin console); the Postgres port (the culture-library restart); who the operator is on the
+  page (an `operators` list, empty by default, chosen by the builder); the compact program's
+  model name; whether the drawing being a page of its own is right; a copy of the irc-lens data
+  for the import; lapses `l1` to `l15` to confirm or reject; and the gateway key rotation at the
+  end of all phases.
+
 ## D3 part two: build in progress (written 2026-12-02, late)
 
 Plan `d3-part-two` (19 tasks). Devague commands for this plan and frame are run from the

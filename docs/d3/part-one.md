@@ -1,9 +1,9 @@
 # D3 part one: what exists, who it is for
 
 Part one of D3 (the chat split) is the server, federation and agents side. Part two (person
-sign-in, the four access rules, the import of people's access data, the UI, the conversation
-view and compaction; tasks `t15` to `t21`) is **(planned)**: no code for it is on disk. The spec
-is `docs/specs/2026-11-30-d3-chat-split.md` and the plan is
+sign-in, the four access rules, the import of people's access data, the page, the drawing and
+compaction) is built in culture-chat and not accepted: `docs/d3/part-two.md` says what exists and
+what is missing. The spec of part one is `docs/specs/2026-11-30-d3-chat-split.md` and the plan is
 `docs/plans/2026-11-30-d3-chat-split.md`. The measured results are in
 `docs/d3/part-one-acceptance.md`. Most of part one is built in the sibling repository
 culture-chat (0.12.0); this repository holds control API 4.0, the chat independence tests and
@@ -99,7 +99,7 @@ their state; the run bridge; and systemd user units with upgrade and rollback ve
   relays them: on a line A-B-C, a room whose scope is A and C only does not reach C.
 
 It may **not** rely on: a question through chat from Claude Code or OpenCode, a person as a
-run's owner, the bridge for a run on another member, or anything of part two (below). Answering a
+run's owner, the bridge for a run on another member, or anything of part two (`docs/d3/part-two.md`). Answering a
 question of a run on another member is API 4.1 (`docs/d2/remote-runs.md`, "Answering a remote
 run's question"), built after part one was accepted and then run on the same 3 machines with
 the stub harness.
@@ -109,22 +109,24 @@ the stub harness.
 These sentences are the same in the five prompt files.
 
 - Questions work end to end only with the stub harness: Claude Code and OpenCode have no ask path and report `answer` unsupported.
-- A person cannot own a run through the bridge until person sign-in exists in part two (deviation d6); only an agent owner can answer through chat.
+- A person cannot own a run through the bridge: person sign-in exists since culture-chat 0.13.0, but the bridge still accepts only an agent as a run's owner (planned), so only an agent owner can answer through chat and a person's reply in a run's thread on the page is not passed to the run.
 - The bridge serves runs on its own host only, never a run on another member.
 - A question asked by a run on another member is answered from the member that submitted the run (API 4.1): `agents runs show` there lists it and `agents runs answer` sends the answer with the run's token; the executing member's operator holds no token for the run and cannot answer it. Under API 4.0 nobody could answer such a question. The remote answer was run on 3 real machines with the stub harness (`docs/d3/part-one-acceptance.md`).
 - A real harness on aarch64 is NOT VERIFIED.
 - No real network cut, reboot or import of real agentirc accounts was run on the machines (NOT VERIFIED); `service upgrade`, and the roll back after a failed start, were seen on one machine.
-- Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and whether they join culture-chat is part two's design (planned).
+- Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and joining culture-chat is its own later delivery, after part two is accepted (owner decision, planned).
 - The IRC stack and irc-lens still run beside culture-chat: nothing is migrated or archived, and message history is not carried over (owner decision).
 
 Also open, from the sources:
 
-- culture-chat's node accepts clients on its own host only (a Unix socket); remote clients over
-  TLS, person sign-in, room, member, thread and presence queries (deviation `d2`) and any UI are
-  (planned).
-- Three protocol gaps go to part two's design (deviation `d4`): a node added to a room's scope
-  later cannot take the room's history, a link cannot be narrowed locally, and a "not passed on"
-  notice cannot carry the run marker.
+- At 0.12.0 culture-chat's node accepted clients on its own host only (a Unix socket). Person
+  sign-in, the room, member, thread and presence queries (deviation `d2`) and a page are built
+  since 0.13.0 (`docs/d3/part-two.md`); remote clients over TLS are (planned).
+- Three protocol gaps went to part two's design (deviation `d4`): a node added to a room's scope
+  later could not take the room's history, a link could not be narrowed locally, and a "not
+  passed on" notice could not carry the run marker. Part two (culture-chat 0.13.0) gives the
+  history to a node added later, takes the narrowing out of the protocol text and adds
+  `run.notice`.
 - The run-output check is made only by the node where a post is created; a node that is not
   honest can put run output into rooms of other nodes (culture-chat `docs/bridge.md`, "Stated
   limit across nodes").

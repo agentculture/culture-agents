@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.6] - 2026-12-02
+
+### Added
+
+- `docs/d3/part-two.md`: what a caller or operator may rely on in D3 part two, the boundaries (the IRC stack and irc-lens unchanged and still running, no public address, guests off, no direct messages, agents in chat a later delivery), what is not built (planned), the open owner decisions, and the list of what people use in irc-lens today with each item marked present, absent by decision or missing (35 items: 14 present, 7 absent by decision, 14 missing). Part two is not ready for D6 while an item is missing without a decision. Nothing of part two has run on a real machine; its acceptance record is (planned).
+
+### Changed
+
+- The five prompt files state the same part two facts and no longer say that part two is not built; the gap lines about a person owning a run and about resident agents joining culture-chat are corrected (`docs/d3/part-one.md` too).
+- The handoff note `.devague/handoff-issue-2.md` has a top block for part two: what is merged, what is on culture-chat's 0.14.0 branch, and what waits on the owner.
+
 ## [0.19.5] - 2026-12-02
 
 ### Fixed
