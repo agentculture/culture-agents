@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-02T05:25:44Z",
-  "updated": "2026-12-02T12:42:25Z",
+  "updated": "2026-12-02T13:27:38Z",
   "claims": [
     {
       "id": "c1",
@@ -1511,6 +1511,28 @@
       "skipped_check": "",
       "refs": [
         "culture-chat PR 8, federation"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l13",
+      "code": "control-absent",
+      "what": "t14: the tests for the embed gateway, program, CLI, web vectors and the drawing were not run before their code existed; the queue size, intervals, row caps and timeouts were chosen, not measured; no large room was measured though the program and the vectors route replay a room's whole log",
+      "skipped_check": "",
+      "refs": [
+        "culture-chat t14"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l14",
+      "code": "assumption-for-measurement",
+      "what": "t14: the embedding request's shape (prompt_name document, bearer key) was taken from documents and never sent to a running gateway; whether the chat's database role on the real machine may create the two program roles was not checked",
+      "skipped_check": "",
+      "refs": [
+        "culture-chat t14, migration 0005"
       ],
       "origin": "llm",
       "status": "proposed"
