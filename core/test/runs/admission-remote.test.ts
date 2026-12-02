@@ -51,7 +51,7 @@ test("a missing or stale heat reading reads unknown and never throws out of the 
   }
 });
 
-const status = (admission?: unknown) => JSON.stringify(admission === undefined ? { version: "0.99.0" } : { admission });
+const status = (admission?: Record<string, unknown>) => JSON.stringify({ object: "lobes.fleet_status", busy: { running: 0, waiting: 0 }, ...admission });
 
 test("the gateway is read only from the admit field with a timestamp; with the field absent it is not consulted", async () => {
   const absent = gatewayFromPayload(status(), NOW);
@@ -59,11 +59,11 @@ test("the gateway is read only from the admit field with a timestamp; with the f
   assert.equal(gatewayFromPayload("{}", NOW).consulted, false);
   assert.deepEqual(admitSubmit(adm(sig("admit"), absent), "remote"), [], "an absent field never refuses a remote submit");
   assert.deepEqual(admitSubmit(adm(sig("admit"), absent), "local"), [], "nor warns a local one");
-  // Something that looks like admission elsewhere in the body is not read.
-  assert.equal(gatewayFromPayload(JSON.stringify({ admit: false, at: NOW.toISOString(), stale_after_s: 10, status: { admit: false } }), NOW).consulted, false);
+  // Something that looks like admission anywhere but the top level is not read.
+  assert.equal(gatewayFromPayload(JSON.stringify({ status: { admit: false }, admission: { admit: false, at: NOW.toISOString(), stale_after_s: 10 } }), NOW).consulted, false);
   // With the field: read; a hold refuses remote, a broken one is consulted-unknown.
   const at = new Date(NOW.getTime() - 1000).toISOString();
-  const present = gatewayFromPayload(status({ admit: false, at, stale_after_s: 10, reason: "busy" }), NOW);
+  const present = gatewayFromPayload(status({ admit: false, at, stale_after_s: 10, reason: "waiting" }), NOW);
   assert.deepEqual([present.consulted, present.state], [true, "hold"]);
   assert.equal(heldBy(() => admitSubmit(adm(sig("admit"), present), "remote")).signal?.name, "gateway");
   const broken = gatewayFromPayload(status({ admit: "yes" }), NOW);

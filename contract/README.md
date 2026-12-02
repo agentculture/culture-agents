@@ -1215,8 +1215,9 @@ The heat signal is read from heat-governor's `state.json` as it publishes it
 in epoch seconds, `stale_after_s`, `admit`). The gateway signal is consulted for a
 harness that uses the model gateway (OpenCode). The core asks `GET /status` at the origin of the
 gateway URL the harness is configured with (`opencode.baseUrl`), with a 1 second timeout, and reads
-its `admission` object (`admit`, `at` as RFC 3339, `stale_after_s`, optional `reason`; lobes-cli
-0.99.0). A missing field, a stale or future-stamped sample, a timeout, a refused connection, an
+the top-level `admit`, `at` (RFC 3339), `stale_after_s` and optional `reason` of its status
+(lobes-cli 0.99.0; there is no nested object). A status with no `admit` is not consulted; a
+malformed field, a stale or future-stamped sample, a timeout, a refused connection, an
 error status or a redirect away from loopback reads `unknown`. For any other harness the signal is
 `consulted: false`. A `hold` does not refuse a local submit in part one.
 
@@ -1229,9 +1230,9 @@ Its `signal` names the signal (`heat` or `gateway`), the `state` that held the
 submit and the `observed_at` of the reading (null when there is none). It is
 retryable, and nothing is queued: the caller retries later or submits to
 another host. The shape is in 3.0 (t30); the remote submit route returns it (t24). A signal that
-was not consulted never refuses: the gateway is read only from the `admission` object (with
-`admit` and a timestamp) that lobes-cli issue 346 asks for, and a status without that field leaves
-the gateway `consulted: false`.
+was not consulted never refuses: the gateway is read only from the top-level `admit` (with
+`at` and `stale_after_s`) that lobes-cli 0.99.0 serves (issue 346), and a status without `admit`
+leaves the gateway `consulted: false`.
 
 ## Retention of finished runs
 
