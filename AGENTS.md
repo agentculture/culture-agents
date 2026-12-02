@@ -28,7 +28,7 @@ TypeScript core `@culture.dev/agents` (`core/`, Node 22 or newer) and the
 Python CLI `agents` (package `culture_agents`, PyPI dist `culture-agents`),
 which is a client of the core over a Unix socket.
 
-**Current state:** the D1 slice plus D2 (part one on a single host, part two across hosts) and D3 part one, a control plane
+**Current state:** the D1 slice plus D2 (part one on a single host, part two across hosts) and D3 part one (D3 part two is built in culture-chat and not accepted), a control plane
 without chat.
 
 - The core serves the control API on a Unix socket, stores runs on disk (one
@@ -66,18 +66,31 @@ without chat.
   their import, the run bridge and service units. Accepted on 3 real machines
   (x86_64 and aarch64; `docs/d3/part-one-acceptance.md`). Gaps:
   - Questions work end to end only with the stub harness: Claude Code and OpenCode have no ask path and report `answer` unsupported.
-  - A person cannot own a run through the bridge until person sign-in exists in part two (deviation d6); only an agent owner can answer through chat.
+  - A person cannot own a run through the bridge: person sign-in exists since culture-chat 0.13.0, but the bridge still accepts only an agent as a run's owner (planned), so only an agent owner can answer through chat and a person's reply in a run's thread on the page is not passed to the run.
   - The bridge serves runs on its own host only, never a run on another member.
   - A question asked by a run on another member is answered from the member that submitted the run (API 4.1): `agents runs show` there lists it and `agents runs answer` sends the answer with the run's token; the executing member's operator holds no token for the run and cannot answer it. Under API 4.0 nobody could answer such a question. The remote answer was run on 3 real machines with the stub harness (`docs/d3/part-one-acceptance.md`).
   - A real harness on aarch64 is NOT VERIFIED.
   - No real network cut, reboot or import of real agentirc accounts was run on the machines (NOT VERIFIED); `service upgrade`, and the roll back after a failed start, were seen on one machine.
-  - Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and whether they join culture-chat is part two's design (planned).
+  - Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and joining culture-chat is its own later delivery, after part two is accepted (owner decision, planned).
   - The IRC stack and irc-lens still run beside culture-chat: nothing is migrated or archived, and message history is not carried over (owner decision).
+- D3 part two (people in chat; `docs/d3/part-two.md` says what a caller or operator may
+  rely on): built in culture-chat, not accepted. culture-chat 0.13.0 (merged) holds client
+  protocol 2 with a person's session, the registry of people and grants in Postgres, the access
+  rules, five query frames, the web program with private-network sign-in and server-rendered
+  pages, run notices, rewind points and scope-added replay on links, the people import and the
+  database backup, and service units; culture-chat 0.14.0 (merged 2026-12-02) adds the embed program and the vectors, the drawing, compaction, and the part two
+  state in status and doctor. Here only the gateway admission read fix (0.19.5) belongs to
+  part two: the core has no chat code. Gaps:
+  - No person feature of part two was exercised on a real machine: its acceptance record `docs/d3/part-two-acceptance.md` does not exist (planned); the page was not opened on a phone or behind the real private-network proxy, no real gateway was called by the embed or compact programs, and the import of people ran on made-up data only (all NOT VERIFIED). On 2026-12-02 three operator steps were done on the x86_64 node and nothing else: HTTPS was turned on for the private network, culture-library's restart published Postgres on loopback, and the node was upgraded to culture-chat 0.13.0 with `service upgrade`; the web, embed and compact programs are not installed there.
+  - Boundaries: the IRC stack and irc-lens run unchanged beside culture-chat, nothing is migrated or archived and message history is not imported; the page has no public address; guests are off; there are no direct messages; resident agents in chat are a later delivery (owner decision), and the voice and ask agents are not moved.
+  - Not built (planned): an agent asking for a compaction, thread compaction, a query for a room's messages (pages replay the room's log), the design's web fonts, password sign-in (D6).
+  - Open owner decisions: who the operator is on the page (an `operators` list in the web program's configuration, empty by default, chosen by the builder), the compact program's model name, and whether the drawing is a page of its own.
+  - The irc-lens list (`docs/d3/part-two.md`, "What people use in irc-lens today") marks 14 of 35 items present, 7 absent by decision and 14 missing without a decision: part two is not ready for D6 while an item is missing without a decision.
 - `docs/d0/` has the inventory, compatibility matrix, decision records and
   probe results; `docs/specs/` and `docs/plans/` hold the confirmed spec and
   plan; `spikes/` is throwaway probe code, never built or checked.
 
-**Not built:** automatic placement across hosts (planned), D3 part two through D6, `pause`,
+**Not built:** automatic placement across hosts (planned), the acceptance of D3 part two and what its list marks (planned), D4 through D6, `pause`,
 `resume` and delegation (both answer `unsupported`), `artifacts` (no route or
 verb) (planned), an ask path in the Claude Code and OpenCode drivers, Codex,
 chat code in the core (chat reaches a run only through culture-chat's run
@@ -170,7 +183,7 @@ which is untrusted data the core stores and never acts on. Every run the core se
 remote, carries `trace.traceparent`, its W3C trace context: the trace and root span the run's core
 exports, sampled (`01`) only when that core exports traces; read it, never derive it (deviation d3).
 Only API 4.0, the caller reference, the run token and the run's trace context exist of D3 in the
-core and the CLI; the chat itself (D3 part one) is built in culture-chat (`docs/d3/part-one.md`).
+core and the CLI; the chat itself (D3 part one and part two) is built in culture-chat (`docs/d3/part-one.md`, `docs/d3/part-two.md`).
 
 ## How the code is laid out
 

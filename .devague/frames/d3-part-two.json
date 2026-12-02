@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-02T05:25:44Z",
-  "updated": "2026-12-02T12:42:25Z",
+  "updated": "2026-12-02T16:13:28Z",
   "claims": [
     {
       "id": "c1",
@@ -1392,7 +1392,7 @@
         "plan d3-part-two t3"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l2",
@@ -1403,7 +1403,7 @@
         "plan d3-part-two t13"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l3",
@@ -1414,7 +1414,7 @@
         "plan d3-part-two t5"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l4",
@@ -1425,7 +1425,7 @@
         "plan d3-part-two t12"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l5",
@@ -1436,7 +1436,7 @@
         "plan d3-part-two t6"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l6",
@@ -1447,7 +1447,7 @@
         "plan d3-part-two t7"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l7",
@@ -1458,7 +1458,7 @@
         "plan d3-part-two t11"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l8",
@@ -1469,7 +1469,7 @@
         "plan d3-part-two t8"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l9",
@@ -1480,7 +1480,7 @@
         "plan d3-part-two t9"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l10",
@@ -1491,7 +1491,7 @@
         "culture-chat PR 8, review fixes"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l11",
@@ -1502,7 +1502,7 @@
         "culture-chat d84221c, fixed in 96715c4"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l12",
@@ -1511,6 +1511,50 @@
       "skipped_check": "",
       "refs": [
         "culture-chat PR 8, federation"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    },
+    {
+      "id": "l13",
+      "code": "control-absent",
+      "what": "t14: the tests for the embed gateway, program, CLI, web vectors and the drawing were not run before their code existed; the queue size, intervals, row caps and timeouts were chosen, not measured; no large room was measured though the program and the vectors route replay a room's whole log",
+      "skipped_check": "",
+      "refs": [
+        "culture-chat t14"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    },
+    {
+      "id": "l14",
+      "code": "assumption-for-measurement",
+      "what": "t14: the embedding request's shape (prompt_name document, bearer key) was taken from documents and never sent to a running gateway; whether the chat's database role on the real machine may create the two program roles was not checked",
+      "skipped_check": "",
+      "refs": [
+        "culture-chat t14, migration 0005"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    },
+    {
+      "id": "l15",
+      "code": "control-absent",
+      "what": "t15: most compaction tests were written after or alongside the code and not seen failing first; the budget (400 messages, 120,000 characters), keep 10, request caps and model request shape were chosen, not measured or sent to a real gateway; a message arriving late inside a compacted stretch lands in neither the compaction nor the later context",
+      "skipped_check": "",
+      "refs": [
+        "culture-chat t15"
+      ],
+      "origin": "llm",
+      "status": "approved"
+    },
+    {
+      "id": "l16",
+      "code": "control-absent",
+      "what": "t16: no status or doctor test was seen failing first; the 5 second limits and 1 second heartbeat were chosen, not measured; one full-suite run under load failed once with the failing test not captured, and 10 later full runs (4 under doubled load) all passed, so the cause is unknown",
+      "skipped_check": "",
+      "refs": [
+        "culture-chat t16"
       ],
       "origin": "llm",
       "status": "proposed"
