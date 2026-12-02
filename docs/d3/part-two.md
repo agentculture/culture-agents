@@ -14,7 +14,7 @@ the design record the owner approved is `docs/d3/part-two-design.md`. Part one i
 This repository holds almost none of it: the core has no chat code and the control API is
 unchanged at 4.1. What belongs to part two here is the gateway admission read fix (0.19.5), these
 records and the prompt files. Everything else is in the sibling repository culture-chat:
-0.13.0 is merged; 0.14.0 is on its branch `chat/d3-part-two-b`, not merged or released.
+0.13.0 and 0.14.0 are merged (both on 2026-12-02).
 
 ## Who it is for
 
@@ -53,7 +53,7 @@ In culture-chat 0.13.0 (merged; its `CHANGELOG.md`, `docs/`):
 - **Service units** for the web, embed and compact programs, off unless asked for, with secrets
   from files of mode 0600 (`docs/service.md`).
 
-In culture-chat 0.14.0 (on its branch, not merged or released):
+In culture-chat 0.14.0 (merged; it went through a code review whose findings were fixed before the merge):
 
 - **`culture-chat embed`** (`docs/embed.md`): follows the rooms its account's `embed` mark names,
   embeds each message at 256 dimensions through the model gateway, one request at a time and
@@ -64,8 +64,8 @@ In culture-chat 0.14.0 (on its branch, not merged or released):
 - **`culture-chat compact`** (`docs/compact.md`): on a room's home node, writes one
   `room.compaction` event for a stretch of a room its account's `compactor` mark names, when the
   room is over its budget or the operator asks. No message is removed: the log gets one more row
-  and a replay returns every original. The page shows a room's load and a marker that opens to
-  the compressed text and the originals.
+  and a replay returns every original. The page shows a room's load and a marker with the
+  compressed text; the originals are on the compaction's own page, 100 at a time.
 - **`culture-chat service status` and `culture-chat doctor`** report whether Postgres answers, the
   age of the node's copy of people and grants, the messages waiting to be embedded, the last
   compaction per room and whether the gateway said hold, from small state files, without a

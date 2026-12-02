@@ -14,7 +14,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - The five prompt files state the same part two facts and no longer say that part two is not built; the gap lines about a person owning a run and about resident agents joining culture-chat are corrected (`docs/d3/part-one.md` too).
-- The handoff note `.devague/handoff-issue-2.md` has a top block for part two: what is merged, what is on culture-chat's 0.14.0 branch, and what waits on the owner.
+- The handoff note `.devague/handoff-issue-2.md` has a top block for part two: what is merged and what waits on the owner.
 
 ## [0.19.5] - 2026-12-02
 

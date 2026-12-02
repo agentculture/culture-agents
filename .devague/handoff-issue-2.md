@@ -23,8 +23,11 @@ block is only the state of the work.
   units). In this repository the gateway admission read fix (0.19.5, PR 31). In culture-library
   the Postgres overlay (PR 56); its restart was run on 2026-12-02 and Postgres answers on
   loopback port 55433.
-- **On culture-chat's 0.14.0 branch, not merged or released:** the embed program and vectors,
+- **Merged as culture-chat 0.14.0 (PR 9, 2026-12-02):** the embed program and vectors,
   the drawing, compaction, status and doctor's part two state, the agreement and boundary tests.
+  It was merged during a GitHub Actions outage: no CI ran on its last commits or on `main`
+  (locally 2007 passed, 6 skipped on the same tree), so check that the Tests and Publish
+  workflows ran for `main` before relying on a published 0.14.0.
   This repository's 0.19.6 (the part two documents) is on `runs/d3-part-two-b`.
 - **Not done:** nothing of part two has run on a real machine, so `docs/d3/part-two-acceptance.md`
   does not exist (planned) and `t19` is open. The page was never opened on a phone; no real gateway was called by

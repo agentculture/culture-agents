@@ -78,8 +78,7 @@ without chat.
   protocol 2 with a person's session, the registry of people and grants in Postgres, the access
   rules, five query frames, the web program with private-network sign-in and server-rendered
   pages, run notices, rewind points and scope-added replay on links, the people import and the
-  database backup, and service units; culture-chat 0.14.0 (on its branch, not merged or
-  released) adds the embed program and the vectors, the drawing, compaction, and the part two
+  database backup, and service units; culture-chat 0.14.0 (merged 2026-12-02) adds the embed program and the vectors, the drawing, compaction, and the part two
   state in status and doctor. Here only the gateway admission read fix (0.19.5) belongs to
   part two: the core has no chat code. Gaps:
   - No person feature of part two was exercised on a real machine: its acceptance record `docs/d3/part-two-acceptance.md` does not exist (planned); the page was not opened on a phone or behind the real private-network proxy, no real gateway was called by the embed or compact programs, and the import of people ran on made-up data only (all NOT VERIFIED). On 2026-12-02 three operator steps were done on the x86_64 node and nothing else: HTTPS was turned on for the private network, culture-library's restart published Postgres on loopback, and the node was upgraded to culture-chat 0.13.0 with `service upgrade`; the web, embed and compact programs are not installed there.
