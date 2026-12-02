@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-02T05:25:44Z",
-  "updated": "2026-12-02T13:57:35Z",
+  "updated": "2026-12-02T14:23:26Z",
   "claims": [
     {
       "id": "c1",
@@ -1544,6 +1544,17 @@
       "skipped_check": "",
       "refs": [
         "culture-chat t15"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l16",
+      "code": "control-absent",
+      "what": "t16: no status or doctor test was seen failing first; the 5 second limits and 1 second heartbeat were chosen, not measured; one full-suite run under load failed once with the failing test not captured, and 10 later full runs (4 under doubled load) all passed, so the cause is unknown",
+      "skipped_check": "",
+      "refs": [
+        "culture-chat t16"
       ],
       "origin": "llm",
       "status": "proposed"
