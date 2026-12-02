@@ -21,21 +21,26 @@ block is only the state of the work.
   Postgres, access rules, five query frames, the web program with private-network sign-in and its
   pages, run notices, rewind points and scope-added replay, the people import and backup, service
   units). In this repository the gateway admission read fix (0.19.5, PR 31). In culture-library
-  the Postgres overlay (PR 56); its restart on the real machine has not been run.
+  the Postgres overlay (PR 56); its restart was run on 2026-12-02 and Postgres answers on
+  loopback port 55433.
 - **On culture-chat's 0.14.0 branch, not merged or released:** the embed program and vectors,
   the drawing, compaction, status and doctor's part two state, the agreement and boundary tests.
   This repository's 0.19.6 (the part two documents) is on `runs/d3-part-two-b`.
 - **Not done:** nothing of part two has run on a real machine, so `docs/d3/part-two-acceptance.md`
-  does not exist (planned) and `t19` is open. The page was never opened on a phone; HTTPS on the
-  private network is not on; the Postgres port is not published; no real gateway was called by
+  does not exist (planned) and `t19` is open. The page was never opened on a phone; no real gateway was called by
   the embed or compact programs; the import ran on made-up data only.
 - **The irc-lens list** has 35 items: 14 present, 7 absent by decision, 14 missing. Part two is
   not ready for D6 until each missing one is built, dropped or deferred by a decision.
-- **Waiting on the owner:** HTTPS for the private network (MagicDNS and "Enable HTTPS" in its
-  admin console); the Postgres port (the culture-library restart); who the operator is on the
+- **Done on the x86_64 node on 2026-12-02:** HTTPS on for the private network (1 certificate
+  name); the node upgraded to culture-chat 0.13.0; a `web`-marked account, `web.env` and
+  `web.json` written in the state directory; the web unit not installed yet. The install goes on
+  from culture-chat 0.14.0 once merged, with the web program's own database role.
+- **Waiting on the owner:** the database files (`db.env` for the node, and the web and embed
+  programs' own addresses), which hold the chat's Postgres password and which the session may
+  not build from the password file; who the operator is on the
   page (an `operators` list, empty by default, chosen by the builder); the compact program's
   model name; whether the drawing being a page of its own is right; a copy of the irc-lens data
-  for the import; lapses `l1` to `l15` to confirm or reject; and the gateway key rotation at the
+  for the import; lapse `l16` to confirm or reject (`l1` to `l15` acknowledged by the owner on 2026-12-02); and the gateway key rotation at the
   end of all phases.
 
 ## D3 part two: build in progress (written 2026-12-02, late)

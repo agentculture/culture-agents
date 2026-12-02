@@ -3,7 +3,9 @@
 Part two of D3 (the chat split) is the people side: a person signs in to culture-chat from a
 browser, sees the rooms they hold a grant for, reads and posts, watches a room drawn from its
 vectors, and a room's context can be compacted. It is **built in culture-chat and not
-accepted**: nothing of it has run on a real machine, and its acceptance record
+accepted**: no person feature of it was exercised on a real machine (on 2026-12-02 the x86_64
+node was upgraded to culture-chat 0.13.0, HTTPS was turned on for the private network and Postgres
+was published on loopback; the web, embed and compact programs are not installed), and its acceptance record
 `docs/d3/part-two-acceptance.md` does not exist yet (planned). The confirmed spec is
 `docs/specs/2026-12-02-d3-part-two.md`, the plan is `docs/plans/2026-12-02-d3-part-two.md`, and
 the design record the owner approved is `docs/d3/part-two-design.md`. Part one is
@@ -84,7 +86,9 @@ real machine.
   run).
 - **A person sees only what a grant allows.** A person is sent nothing from a room they hold no
   grant for: not a message that mentions them and not history when they subscribe. The refusal for
-  a room they cannot see is the same as for a room that does not exist. A grant at level `read`
+  a room they cannot see is the same as for a room that does not exist, with one documented
+  exception: creating a room under a name a hidden room already holds is refused, which tells the
+  person the name is taken (culture-chat `docs/protocol/client-v2.md`). A grant at level `read`
   sees a room and sends nothing into it.
 - **The node, not the page, decides.** The web program proves who a person is and holds one node
   session per signed-in person; it reads no people and no grants. The same attempts through the
@@ -155,7 +159,7 @@ owner's answers says it; where none does, the item is missing.
 | 4 | Lists the channels a person may see (`/channels`, the sidebar) | `/` lists the rooms the person holds a grant for (the `rooms` query) | present |
 | 5 | Joins a channel (`/join`) | `Join` on a room not yet joined | present |
 | 6 | Leaves a channel (`/part`) | the node accepts `member.leave` and the CLI has `rooms leave`; the page has no control for it | missing |
-| 7 | Shows who is in a channel (`/who`, the roster) | who is here (presence) and the member count on the room's page; a members list is not built | present |
+| 7 | Shows who is in a channel (`/who`, the roster) | who is here (presence) and the member count on the room's page; the names of members who are not here are not shown (the `members` query exists, the page does not list them) | present |
 | 8 | Shows a channel's topic | the room's title or topic is shown in its header | present |
 | 9 | Sets a channel's topic (`/topic`, admin only) | the protocol lets a room's owner update a room; no page control and no CLI verb | missing |
 | 10 | Sends an action line (`/me`) | no such message kind | missing |
@@ -229,14 +233,14 @@ These are open, not settled:
 - **The compact program's model name.** The gateway's chat model is neither named in the design
   record nor checked against a real gateway.
 - **Whether the drawing being a page of its own is right.** The approved design does not place it.
-- Lapses `l1` to `l15` of plan `d3-part-two` to confirm or reject, and the rotation of the gateway
+- Lapse `l16` of plan `d3-part-two` to confirm or reject (the owner acknowledged `l1` to `l15` on 2026-12-02), and the rotation of the gateway
   key at the end of all phases (the handoff note `.devague/handoff-issue-2.md` has the state).
 
 ## Gaps, stated plainly
 
 These sentences are the same in the five prompt files.
 
-- Nothing of part two has run on a real machine: its acceptance record `docs/d3/part-two-acceptance.md` does not exist (planned); the page was not opened on a phone or behind the real private-network proxy, HTTPS on the private network is not on, the Postgres port is not published, no real gateway was called by the embed or compact programs, and the import of people ran on made-up data only (all NOT VERIFIED).
+- No person feature of part two was exercised on a real machine: its acceptance record `docs/d3/part-two-acceptance.md` does not exist (planned); the page was not opened on a phone or behind the real private-network proxy, no real gateway was called by the embed or compact programs, and the import of people ran on made-up data only (all NOT VERIFIED). On 2026-12-02 three operator steps were done on the x86_64 node and nothing else: HTTPS was turned on for the private network, culture-library's restart published Postgres on loopback, and the node was upgraded to culture-chat 0.13.0 with `service upgrade`; the web, embed and compact programs are not installed there.
 - Boundaries: the IRC stack and irc-lens run unchanged beside culture-chat, nothing is migrated or archived and message history is not imported; the page has no public address; guests are off; there are no direct messages; resident agents in chat are a later delivery (owner decision), and the voice and ask agents are not moved.
 - Not built (planned): an agent asking for a compaction, thread compaction, a query for a room's messages (pages replay the room's log), the design's web fonts, password sign-in (D6).
 - Open owner decisions: who the operator is on the page (an `operators` list in the web program's configuration, empty by default, chosen by the builder), the compact program's model name, and whether the drawing is a page of its own.
@@ -245,9 +249,9 @@ These sentences are the same in the five prompt files.
 Also open, from the sources:
 
 - Postgres is shared with culture-library: one connection limit serves it and four chat programs,
-  and pool sizes were not chosen or measured. Publishing the port needs culture-library's
-  deploy overlay (merged there) to be run on the real machine, which recreates its Postgres
-  container once; that restart has not been run, so the port is not published.
+  and pool sizes were not chosen or measured. The port was published on 2026-12-02 by
+  running culture-library's deploy overlay on the real machine, which recreated its Postgres
+  container once; nothing of culture-chat has connected through it yet.
 - How the private network's proxy treats a long-lived event stream to a Unix socket, and whether a
   phone's browser holds a streamed body back, was not seen. The 2-second target from a post to an
   agent's client is not measured on a real node.
@@ -272,8 +276,8 @@ built wheels, and the import on a synthetic copy.
 **NOT VERIFIED**, because it needs the real machine or the real service: the web program behind
 the real private-network proxy (the forwarded user statement, a forged one replaced, a device with
 no user refused); the page on a real phone and the layout and keyboard of a phone's browser; an
-event on a phone within 2 seconds; HTTPS on the private network; the Postgres port and the
-culture-library deploy change; a real gateway's status fields, the `prompt_name` value and a real
+event on a phone within 2 seconds; a certificate served through the proxy; a chat program
+connecting through the published Postgres port; a real gateway's status fields, the `prompt_name` value and a real
 chat model; the roles on the real Postgres; a large room; the import of real irc-lens data and the
 four people who must not sign in; a real stop of Postgres for 60 seconds; stopping each of the web,
 embed and compact units during a run and an agent exchange on the real machine; the operator

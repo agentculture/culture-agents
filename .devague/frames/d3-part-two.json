@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-02T05:25:44Z",
-  "updated": "2026-12-02T14:23:26Z",
+  "updated": "2026-12-02T16:13:28Z",
   "claims": [
     {
       "id": "c1",
@@ -1392,7 +1392,7 @@
         "plan d3-part-two t3"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l2",
@@ -1403,7 +1403,7 @@
         "plan d3-part-two t13"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l3",
@@ -1414,7 +1414,7 @@
         "plan d3-part-two t5"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l4",
@@ -1425,7 +1425,7 @@
         "plan d3-part-two t12"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l5",
@@ -1436,7 +1436,7 @@
         "plan d3-part-two t6"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l6",
@@ -1447,7 +1447,7 @@
         "plan d3-part-two t7"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l7",
@@ -1458,7 +1458,7 @@
         "plan d3-part-two t11"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l8",
@@ -1469,7 +1469,7 @@
         "plan d3-part-two t8"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l9",
@@ -1480,7 +1480,7 @@
         "plan d3-part-two t9"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l10",
@@ -1491,7 +1491,7 @@
         "culture-chat PR 8, review fixes"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l11",
@@ -1502,7 +1502,7 @@
         "culture-chat d84221c, fixed in 96715c4"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l12",
@@ -1513,7 +1513,7 @@
         "culture-chat PR 8, federation"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l13",
@@ -1524,7 +1524,7 @@
         "culture-chat t14"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l14",
@@ -1535,7 +1535,7 @@
         "culture-chat t14, migration 0005"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l15",
@@ -1546,7 +1546,7 @@
         "culture-chat t15"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     },
     {
       "id": "l16",
