@@ -3,7 +3,8 @@
 The stub reads a tiny task language (``files: a.txt, b.txt`` writes those files
 one at a time, ``hang`` runs until interrupted; a steer with ``files: ...``
 replaces the files not yet written), so every control path is exercised without
-a sandbox or a model. Timings are wall time of the CLI process.
+a sandbox or a model. A submit's time is the time of the CLI's request to the core
+(``support.TIMED_SUBMIT``); every other timing is wall time of the CLI process.
 """
 
 from __future__ import annotations
@@ -41,10 +42,15 @@ def steered_prefix(files: list[str], last: str) -> list[str]:
     return written
 
 
-def test_submit_returns_a_run_id_in_under_2_seconds_and_the_task_completes(core: Core) -> None:
+def test_submit_answers_with_a_queued_run_and_the_task_completes(core: Core) -> None:
+    """Submit does not wait for the run: its answer describes a run that has not started.
+
+    The seconds (the core's answer to the request) are recorded, not asserted: how fast a
+    test machine is says nothing about the core. The 2 second bound is asserted where it is
+    a measurement, in the live stage on a real machine.
+    """
     repo = core.add_repo()
     run, seconds = core.submit("stub", repo, "files: hello.txt, world.txt")
-    assert seconds < 2.0, f"submit took {seconds:.2f} s"
     assert run["id"].startswith(f"{AGENT}.run.")
     assert run["state"] == "queued"
 

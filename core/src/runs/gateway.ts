@@ -1,12 +1,14 @@
 /**
- * The model gateway's admission signal (lobes-cli 0.99.0). `GET /status` answers with an
- * `admission` object: `admit` (boolean), `at` (RFC 3339), `stale_after_s` (number) and an optional
- * `reason`. It is read with Node's fetch (injectable), under a short timeout, from the origin of
+ * The model gateway's admission signal (lobes-cli 0.99.0, issue 346). `GET /status` carries four
+ * additive TOP-LEVEL fields beside `busy` and `pressure`: `admit` (boolean), `at` (RFC 3339, UTC),
+ * `stale_after_s` (number) and, only on a hold, `reason`. There is no nested object: the released
+ * gateway never serves one, so none is read. A status with no `admit` key (any gateway older than
+ * 0.99.0, or one built without a pressure sample) is not consulted. It is read with Node's fetch (injectable), under a short timeout, from the origin of
  * the gateway URL the OpenCode harness is configured with. Anything but a fresh, well-formed
  * sample reads unknown, never admit: a missing field, a stale or future-stamped sample, a timeout,
  * a refused connection, a bad status, or a redirect to anywhere but loopback, or a configured host that is not loopback (no request is sent). The body is read
- * with a 64 KiB cap, content-length included. NOT VERIFIED against
- * a live gateway from the build sandbox (no network); the live row is in part-one-acceptance.md.
+ * with a 64 KiB cap, content-length included. The shape was read from the
+ * gateway's released source and docs, NOT from a live gateway (see part-one-acceptance.md).
  */
 import type { Signal } from "../contract/index.js";
 
@@ -24,7 +26,7 @@ export interface GatewaySource {
   timeoutMs?: number;
 }
 
-export const GATEWAY_NO_FIELD = "not consulted: the gateway's status has no admission field (lobes-cli issue 346 not released)";
+export const GATEWAY_NO_FIELD = "not consulted: the gateway's status has no admission field (lobes-cli 0.99.0 not running there)";
 export const GATEWAY_NOT_USED = "not consulted: this harness does not use the model gateway";
 
 const unknown = (reason: string, observedAt: string | null = null): Signal => ({ state: "unknown", consulted: true, reason, observed_at: observedAt });
@@ -39,14 +41,13 @@ export function gatewayFromPayload(text: string, now: Date): Signal {
     return unknown("the gateway's status is not valid JSON");
   }
   const root = doc !== null && typeof doc === "object" && !Array.isArray(doc) ? (doc as Record<string, unknown>) : null;
-  // The admit field of lobes-cli issue 346 is the only source: a status without it is not consulted.
-  if (root !== null && !("admission" in root)) return { state: "unknown", consulted: false, reason: GATEWAY_NO_FIELD, observed_at: null };
-  const a = root?.["admission"];
-  const o = a !== null && typeof a === "object" && !Array.isArray(a) ? (a as Record<string, unknown>) : null;
+  // The top-level admit field of lobes-cli 0.99.0 is the only source: a status without it is not consulted.
+  if (root !== null && !("admit" in root)) return { state: "unknown", consulted: false, reason: GATEWAY_NO_FIELD, observed_at: null };
+  const o = root;
   const at = o?.["at"];
   const window = o?.["stale_after_s"];
   if (o === null || typeof o["admit"] !== "boolean" || typeof at !== "string" || !RFC3339.test(at) || typeof window !== "number" || !Number.isFinite(window) || window <= 0) {
-    return unknown("the gateway's status lacks an admission object with a boolean admit, an RFC 3339 at and a positive stale_after_s");
+    return unknown("the gateway's status lacks a boolean admit, an RFC 3339 at and a positive stale_after_s");
   }
   const observed = new Date(at);
   if (Number.isNaN(observed.getTime())) return unknown("the gateway's admission has an unusable at");

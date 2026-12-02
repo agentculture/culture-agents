@@ -12,6 +12,55 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
+## D3 part two: build in progress (written 2026-12-02, late)
+
+Plan `d3-part-two` (19 tasks). Devague commands for this plan and frame are run from the
+worktree `../.worktrees.culture-agents/d3p2-int` (branch `runs/d3-part-two`, PR 31), where
+the records live until that PR merges.
+
+**Merged on culture-chat's integration branch** `chat/d3-part-two` (worktree
+`../.worktrees.culture-chat/d3p2-int`, PR 8, version 0.13.0): `t2` to `t9`, `t11`, `t12`,
+plus three owner-approved follow-ups (a person may create a room; the import resolves room
+names to ids; grants carry a level, read or write) and the SonarCloud cleanup. Last full
+run: 1369 passed, 6 skipped before `t9` was merged. The merge of `t9` (commit `d84221c`)
+is committed and NOT pushed; its full run and six repeats of the browser tests were cut
+off by a session stop and must be run again before pushing.
+
+**Elsewhere:** `t1` is merged in culture-library (PR 56). `t13` and the fix of the timed
+acceptance tests are in culture-agents PR 31 (0.19.5, all checks passing, not merged).
+
+**Not started:** `t10` (phone), `t14` (embed and drawing), `t15` (compaction), `t16` to
+`t19`.
+
+**Records:** deviations `d1` to `d4` approved; lapses `l1` to `l9` filed, proposed.
+
+**Waiting on the owner:**
+
+- culture-library: the merge of `main` into the deploy branch is prepared locally as
+  `deploy/events-network-with-pg-port` (worktree `../.worktrees.culture-library/deploy-merge`,
+  0.20.6, not pushed). Push it and run the restart, or read it first?
+- PR 8's secrets check is red for three made-up passwords in earlier commits. Either the
+  branch is rewritten and force-pushed, or the three findings are marked in the dashboard.
+- Is it expected that no model lane runs on the x86_64 machine? Its gateway (now 0.99.0,
+  previous image tagged `lobes-gateway:0.94.0`) answers hold, reason `unreachable`.
+- HTTPS for the private network: MagicDNS and "Enable HTTPS" in its admin console (`t10`).
+- A reader joins a room and so appears in its member list: confirm or change.
+- A copy of the irc-lens data (`t12` on real data).
+
+**Open technical items, mine:**
+
+- A page reads a room's history by replaying the room's whole log through a second node
+  session; there is no query for a room's messages. A paged history query is needed before
+  large rooms; it would be a sixth query frame, so it needs the owner's word.
+- The design's fonts are not shipped; the pages omit what later tasks build (drawing,
+  compaction, peers) and several run controls. The owner has not seen the pages yet.
+- One browser layout test failed once under load in the task agent's runs, cause unconfirmed.
+- The gateway's compose project is still invalid with its profile active, and its build
+  still points at a development index; the rebuild was done with both overridden for one
+  command. The next `lobes up gateway --build` fails the same way.
+- Each subagent brief must state the CI gates: one check per assert line, cognitive
+  complexity 15 or less, no literal repeated 3 times, no credential-shaped literal.
+
 ## D3 part two: spec and plan confirmed (written 2026-12-02, evening)
 
 - Frame and plan `d3-part-two`; spec `docs/specs/2026-12-02-d3-part-two.md`,

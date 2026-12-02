@@ -47,7 +47,7 @@ host, part two across hosts) and D3 part one, a control plane without chat. On d
   work end to end only with the stub harness (Claude Code and OpenCode report
   `answer` unsupported; owner decision pending); no hold of 12 hours was
   measured (longest 5 minutes); the model gateway's admission is read for OpenCode
-  (live read NOT VERIFIED); a run directory the core cannot read is skipped by `runs list`, which warns once and counts it, and `agents runs unreadable` names it;
+  (read once against a running gateway, which said hold; an admit NOT VERIFIED); a run directory the core cannot read is skipped by `runs list`, which warns once and counts it, and `agents runs unreadable` names it;
   `succeeded` means the turn ended cleanly, not that the task was done; enabling
   broker publishing on a store with history replays it (loopback URL only); the
   Langfuse endpoint path was not confirmed live. Steer is **not preemption**: it

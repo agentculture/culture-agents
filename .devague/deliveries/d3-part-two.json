@@ -1,0 +1,59 @@
+{
+  "plan_slug": "d3-part-two",
+  "schema_version": 2,
+  "created": "2026-12-02T09:56:58Z",
+  "updated": "2026-12-02T11:12:56Z",
+  "deviations": [
+    {
+      "id": "d1",
+      "what": "The compact account may also join and leave a room, not only send a compaction: the node refuses a compaction from a non-member, so the compactor has to be able to join the rooms the operator names",
+      "task_ref": "t6",
+      "reason": "Claim c58 says the compact account can send only a compaction; t6's acceptance criterion needs a non-member's compaction refused. The account still cannot post a message.",
+      "affects": [
+        "t15"
+      ],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 1
+    },
+    {
+      "id": "d2",
+      "what": "An approved person may create a room; t6 built 'a person cannot create a room or change one'",
+      "task_ref": "t6",
+      "reason": "Owner's answer on 2026-12-02: they may",
+      "affects": [],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 2
+    },
+    {
+      "id": "d3",
+      "what": "The import of people resolves irc-lens room names to the chat's room ids at import, and lists the names it could not resolve; t12 wrote room names, which open nothing",
+      "task_ref": "t12",
+      "reason": "Owner's answer on 2026-12-02: at import",
+      "affects": [],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 3
+    },
+    {
+      "id": "d4",
+      "what": "The chat's grants carry a level, read or write: a read grant lets a person see a room and not send in it; the import carries irc-lens read grants as read and write and ask grants as write",
+      "task_ref": "t6",
+      "reason": "Owner's answer on 2026-12-02 to the question raised by the import (t12 dropped read-level grants because a grant had no level)",
+      "affects": [
+        "t12"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 4
+    }
+  ],
+  "evidence": [],
+  "deltas": [],
+  "supersessions": []
+}
