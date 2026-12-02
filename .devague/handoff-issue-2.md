@@ -14,6 +14,58 @@ This is working state, not a design document. The authoritative records are:
 
 ## D3 (chat split): planned, first wave running (written 2026-11-30)
 
+### Handoff (2026-12-02; newer than every block below; read this first)
+
+**Where the plan stands.** Plan `d3-chat-split`: `t1` to `t14` done and on
+main. `t15` (the part two design record) is written:
+`docs/d3/part-two-design.md`, status **pending**, in the pull request opened
+from branch `runs/d3-part-two-design` (0.19.2). No part two code task (`t16`
+to `t21`) may start until the owner approves the record and its section
+"Owner approval" reads approved with a date. After that: record the answers to
+its 12 open questions in the record, file a deviation for each departure from
+the spec it lists ("Where this record departs from the spec"), then
+`/assign-to-workforce` for `t16` onwards in the record's order of building
+(the owner wants the page on a phone first: step 2), then `/validate-delivery`
+and `/summarize-delivery` after the last merge.
+
+**Two fixes the record names as prerequisites** (not started; each is a small
+change of its own): culture-agents reads the gateway's admission under an
+`admission` object while lobes-cli issue 346 documents the fields at the top
+level of `/status` (read on both sides, not run); and the gateway on role A
+does not serve the field at all.
+
+**Open findings not yet acted on** (listed in
+`docs/d3/part-one-acceptance.md`, "Found, and open"): CLI-local errors carry
+no `error_code` in JSON; after a run ends the CLI tells its submitter they did
+not submit it; a malformed question id gets a pattern error; a steer to a
+queued stub run is accepted; no verb lists the local core's aliases.
+
+**Owner decisions still open, older:** whether the two "submit under 2
+seconds" acceptance tests should measure the core's own response time and not
+the CLI's wall time (recommended: yes).
+
+**Records.** Deviations `d1` to `d8` approved. Lapses `l1` to `l11` approved.
+The recurring lapse class is running the next command without reading the
+previous one's exit status: run each step by itself and read its status.
+
+**How the owner wants the work done** (also in the session memory):
+subagents on sonnet, opus or haiku, never fable without explicit approval;
+the right design over a compatibility workaround; no flaky tests; every pull
+request bumps the version; commit and push only when asked or approved; CI
+fails on any open SonarCloud issue (both repositories now); independent
+review before a pull request is called ready (`/code-review`), with the
+reviewer given the code and not the conclusion; OpenCode `cortex` and
+`worker` as live testers of what is built, one run at a time, 45 minutes
+each, their reports checked before anything is recorded; nothing new
+installed or started on the two remote machines without the owner's word;
+tracked files name only the example node `thor`.
+
+**One thing to tell the owner if not yet settled:** on 2026-12-02 a research
+subagent's search printed the model gateway's API key into its own transcript
+file under this session's scratch area (not into any report or tracked file,
+and nothing left the machine). The owner was told and has not said whether to
+rotate the key or delete the file.
+
 ### Live state after API 4.1 (2026-12-01, evening; newer than every block below)
 
 - Merged and released today: culture-agents 0.18.3 (pull request 25, `t14`),
