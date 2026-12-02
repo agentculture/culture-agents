@@ -78,7 +78,8 @@ created from that image. Submit returned in 0.40 to 0.49 s.
 
 Times are wall time of the CLI process: for submit, the whole `agents runs
 submit` call; for cancel, from the `agents runs cancel` call until `agents
-runs show` reports `cancelled`.
+runs show` reports `cancelled`. From 0.19.5 the suite times a submit as the
+CLI's request to the core instead (the rows above were measured before that).
 
 What each row means in detail:
 

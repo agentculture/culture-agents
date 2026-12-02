@@ -3,7 +3,8 @@
 The stub reads a tiny task language (``files: a.txt, b.txt`` writes those files
 one at a time, ``hang`` runs until interrupted; a steer with ``files: ...``
 replaces the files not yet written), so every control path is exercised without
-a sandbox or a model. Timings are wall time of the CLI process.
+a sandbox or a model. A submit's time is the time of the CLI's request to the core
+(``support.TIMED_SUBMIT``); every other timing is wall time of the CLI process.
 """
 
 from __future__ import annotations

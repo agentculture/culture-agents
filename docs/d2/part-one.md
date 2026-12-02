@@ -96,8 +96,9 @@ is no `artifacts` route or verb at all (planned). A test asserts all four:
 - The capability report reads the heat signal (checked against a real signal file on 1
   host) and, for OpenCode, the model gateway's top-level `admit`, `at`, `stale_after_s` and `reason` of `GET /status` (lobes-cli 0.99.0; 1 s
   timeout, 64 KiB body cap; anything unreadable, oversized, stale or future-stamped reads unknown; the status is read on loopback only, and a gateway URL on another host reads unknown without a request). The gateway read is
-  proven with injected and loopback test servers only; the live read is NOT VERIFIED until
-  filled in (`docs/d2/part-one-acceptance.md`). A hold does not refuse a submit in part one.
+  proven with injected and loopback test servers, and was read once against a running gateway
+  (1 host, 2026-12-02: `hold`); an `admit` from a running gateway is NOT VERIFIED
+  (`docs/d2/part-one-acceptance.md`). A hold does not refuse a submit in part one.
 - A run directory the core cannot read is skipped by listing and not shown over the API.
 - Enabling broker publishing on a store with history replays that history; the broker
   URL is loopback only.

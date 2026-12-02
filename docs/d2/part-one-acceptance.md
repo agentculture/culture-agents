@@ -53,7 +53,7 @@ merge host fills it in.
 
 | Check | Harness | Result | Reason |
 |-------|---------|--------|--------|
-| Live read of the gateway's `GET /status` admission fields through the reader | OpenCode v2 | measured on the merge host, 2026-11-27: reads `unknown` | The gateway running on that host answered `/status` in 35 ms with no admission fields. (That row was read when the core looked for a nested `admission` object, which the gateway never serves; the core now reads the top-level `admit`, and the same gateway would read `not consulted`.) The installed lobes-cli is 0.99.0, which has the field; the running gateway process had not been restarted since the upgrade. An `admit` or `hold` from a real gateway is NOT VERIFIED |
+| Live read of the gateway's `GET /status` admission fields through the reader | OpenCode v2 | measured on the merge host, 2026-11-27: reads `unknown` | The gateway running on that host answered `/status` in 35 ms with no admission fields. (That row was read when the core looked for a nested `admission` object, which the gateway never serves; the core now reads the top-level `admit`, and the same gateway would read `not consulted`.) The installed lobes-cli is 0.99.0, which has the field; the running gateway process had not been restarted since the upgrade. Read again on 2026-12-02 on the x86_64 acceptance machine, after the gateway was restarted on lobes-cli 0.99.0, with the core of 0.19.5: the status reads `hold` (reason `unreachable`, no model backend was running there), the old nested shape reads `not consulted`, and a non-boolean `admit` reads `unknown`. An `admit` from a real gateway is NOT VERIFIED |
 
 The reader is proven in `core/test/runs/gateway.test.ts` with an injected fetch and a loopback test server.
 

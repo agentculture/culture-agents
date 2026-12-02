@@ -9,8 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- The core reads the model gateway's admission signal where the gateway writes it: four fields at the top level of its status (`admit`, `at`, `stale_after_s`, `reason`; lobes-cli 0.99.0). It read a nested `admission` object that no gateway release served, so every gateway read as not consulted. A status without the field still reads not consulted, never admit. The gateway on the x86_64 acceptance machine did not serve the field when read on 2026-12-02 (plan `d3-part-two`, task `t13`).
-- The mock acceptance stages no longer fail on a busy test machine: they assert that a submit's answer describes a run still `queued` (the submit does not wait for the run) and record the core's answer time. The 2 second bound is asserted only in the live stage, on a real machine.
+- The core reads the model gateway's admission signal where the gateway writes it: four fields at the top level of its status (`admit`, `at`, `stale_after_s`, `reason`; lobes-cli 0.99.0). It read a nested `admission` object that no gateway release served, so every gateway read as not consulted. A status without the field still reads not consulted, never admit. Read against a running gateway on the x86_64 acceptance machine on 2026-12-02, after that gateway was restarted on lobes-cli 0.99.0: its status reads `hold` (reason `unreachable`), the old nested shape reads not consulted and a non-boolean `admit` reads unknown. An `admit` from a running gateway is NOT VERIFIED (plan `d3-part-two`, task `t13`).
+- The mock acceptance stages no longer fail on a busy test machine: they assert that a submit's answer describes a run still `queued` (the submit does not wait for the run) and record the core's answer time. The 2 second bound is asserted only in the live stage, on a real machine, and from this version it bounds the time of the CLI's request to the core, not the wall time of the CLI process (rows measured before 0.19.5 are wall time).
 
 ### Changed
 
