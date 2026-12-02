@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-02T05:25:44Z",
-  "updated": "2026-12-02T11:39:18Z",
+  "updated": "2026-12-02T12:42:25Z",
   "claims": [
     {
       "id": "c1",
@@ -1478,6 +1478,39 @@
       "skipped_check": "the captured assertion of the one failing run; a page time on a large room",
       "refs": [
         "plan d3-part-two t9"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l10",
+      "code": "control-absent",
+      "what": "PR 8 review fixes: the tests for the sign-in limits, the env file checks, the scope_added pass bound and the loop yield during admission were written after their code and never seen failing on the old code",
+      "skipped_check": "seeing each new test fail before the fix",
+      "refs": [
+        "culture-chat PR 8, review fixes"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l11",
+      "code": "control-absent",
+      "what": "The merge of the pages (t9) into the integration branch was committed before the suite ran on it; every room page answered 500 (a renamed argument) until the run was read and the line fixed",
+      "skipped_check": "the full suite after the merge, before the commit",
+      "refs": [
+        "culture-chat d84221c, fixed in 96715c4"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l12",
+      "code": "assumption-for-measurement",
+      "what": "The link changes of the review fixes (resync scope_added before every creation, 24 hour expiry of kept events, 50 ms yield while admitting) ran in tests only; the numbers were chosen, not measured, and no real pair of machines ran them",
+      "skipped_check": "",
+      "refs": [
+        "culture-chat PR 8, federation"
       ],
       "origin": "llm",
       "status": "proposed"
