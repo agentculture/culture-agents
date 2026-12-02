@@ -2,7 +2,7 @@
   "plan_slug": "d3-chat-split",
   "schema_version": 2,
   "created": "2026-11-30T21:27:41Z",
-  "updated": "2026-12-02T05:11:07Z",
+  "updated": "2026-12-02T08:32:29Z",
   "deviations": [
     {
       "id": "d1",
@@ -210,6 +210,24 @@
       "status": "approved",
       "classification": "needs-follow-up",
       "seq": 15
+    },
+    {
+      "id": "d16",
+      "what": "Tasks t16 to t22 of this plan are not built from this plan: D3 part two is built from the plan d3-part-two (spec docs/specs/2026-12-02-d3-part-two.md, tasks t1 to t19), and the agent-in-chat work of t22 becomes its own delivery after part two is accepted",
+      "task_ref": "t16",
+      "reason": "The owner asked for a scope and think leg for part two on 2026-12-02; it changed the order (the phone comes at the sixth wave, before the drawing), split the work into 19 tasks, dropped the password proof until D6, put the web program on one node, and moved agents in chat out (owner's answers to q4, q7 and q9 of frame d3-part-two)",
+      "affects": [
+        "t17",
+        "t18",
+        "t19",
+        "t20",
+        "t21",
+        "t22"
+      ],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 16
     }
   ],
   "evidence": [],

@@ -12,6 +12,22 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
+## D3 part two: spec and plan confirmed (written 2026-12-02, evening)
+
+- Frame and plan `d3-part-two`; spec `docs/specs/2026-12-02-d3-part-two.md`,
+  plan `docs/plans/2026-12-02-d3-part-two.md` (tasks `t1` to `t19`, 11 waves),
+  split plan `docs/plans/2026-12-02-d3-part-two-split.md`. Obligations `o1` to
+  `o22` are confirmed. The split plan waits for the owner's go.
+- It replaces tasks `t16` to `t22` of plan `d3-chat-split` (deviation `d16`,
+  approved).
+- The owner's decisions of this leg: embed and compact live in culture-chat;
+  agents in chat are their own delivery after part two; only the private
+  network proof is built (password proof in D6); the web program runs on the
+  x86_64 node only and the Postgres port goes on loopback there; a person's
+  session is closed after 10 minutes without a check against Postgres.
+- Waiting on the owner: HTTPS turned on for the private network, a moment for
+  the culture-library restart (`t1`), a copy of the irc-lens data (`t12`).
+
 ## D3 (chat split): planned, first wave running (written 2026-11-30)
 
 ### Handoff (2026-12-02; newer than every block below; read this first)

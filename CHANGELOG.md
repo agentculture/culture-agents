@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.4] - 2026-12-02
+
+### Added
+
+- The spec and plan for D3 part two, confirmed by the owner: `docs/specs/2026-12-02-d3-part-two.md`, `docs/plans/2026-12-02-d3-part-two.md` (19 tasks) and the split plan beside it. Part two ends at people, the page, the drawing and compaction. Agents in chat become their own delivery afterwards, only the private network sign-in is built, and the web program runs on one node. Plan `d3-chat-split` records this as deviation `d16`. No code.
+
 ## [0.19.3] - 2026-12-02
 
 ### Changed
