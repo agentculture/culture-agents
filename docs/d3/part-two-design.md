@@ -3,8 +3,10 @@
 Task `t15` of the plan `docs/plans/2026-11-30-d3-chat-split.md`. This is a
 decision document for the owner and a human gate: no part two code task
 (`t16` to `t21`) starts until the section [Owner approval](#owner-approval)
-says approved. Nothing here is built. Every behaviour below is **(planned,
-part two)**. No code was written for this record.
+says approved. The owner approved it on 2026-12-02 with changes; the answers
+are in [The owner's answers](#the-owners-answers) and are written into the
+decisions. Nothing here is built. Every behaviour below is **(planned, part
+two)**. No code was written for this record.
 
 It settles what the plan says it must: how a person signs in (parked item
 `v13`), what compaction does to stored messages and who performs it (`v8`),
@@ -33,9 +35,10 @@ name, address or key is written here.
 | 7. A node added to a room's scope later | Build what version 1 already promises: a neighbour in the scope replays the room to the added node, and the receive rules judge each event by the scope at its place in display order. No change on the wire. | `t16` |
 | 8. Narrowing a link | Do not build per-room narrowing in part two. Narrowing is what exists: forget or revoke a neighbour. Correct the protocol text. Keep the rewind points on disk, which the open findings ask for anyway. | `t16` |
 | 9. The run marker on notices | A new event type, `run.notice`, sent only by a bridge identity and never a mention. A new event type is the one addition version 1 allows without a new major version. | `t16` |
-| 10. Embedding | The gateway's `gemma2-embed` lane at 256 dimensions. A separate program on the node, `culture-chat embed`, one request at a time, none while the gateway says hold. Vectors stay in a local table of that node and go only to that node's signed-in clients. | `t19` |
-| 11. Compaction | The originals always stay. A compaction is a new signed event that names a stretch of a conversation and carries what it was compressed to. A separate program on the room's home node writes it. People who may write in the room may ask for it. | `t20` |
-| 12. Resident agents | A resident agent stays on IRC during part two. No resident is present in both networks at once. Moving one is a per-agent operator choice that needs a culture-chat transport in cultureagent, which no part two task builds. | none in part two |
+| 10. Embedding | The gateway's `gemma2-embed` lane at 256 dimensions. A separate program on the node, `culture-chat embed`, one request at a time, none while the gateway says hold. Vectors are stored in Postgres with pgvector and are not events. Message text may go to another machine of the owner's mesh to be embedded. | `t19` |
+| 11. Compaction | The originals always stay. A compaction is a new signed event that names a stretch of a conversation and carries what it was compressed to. A separate program on the room's home node writes it. The operator, the program itself and an agent in the room may ask for it. | `t20` |
+| 12. Resident agents | The owner approves resident agents for culture-chat one at a time. People are in chat, a few agents are in chat, and most repository agents are workers that take runs. An approved agent needs a culture-chat transport in cultureagent, a new part two task. No agent is in both networks at once. | `t22` (new) |
+| 13. Storage | Postgres holds the registry of people, grants and sessions, and the vectors. The node's signed message log stays in its present store. `psycopg` is an approved dependency of culture-chat. | `t16`, `t19` |
 
 ## What was read
 
@@ -114,6 +117,13 @@ The alternative, an HTTP listener inside the node, saves one unit and puts a
 browser-facing parser in the process that holds every message. Not
 recommended.
 
+**Which repository holds it.** The owner asked whether the web program
+belongs in culture-chat or in a new repository, and accepted the
+recommendation: culture-chat, in its own package that imports nothing from
+the node, so that it can be moved out later. It speaks only the client
+protocol, and a page and the frames it reads change together, so one
+repository means one release for both.
+
 ## Decision 3: how a person signs in (`v13`)
 
 The question is what proves who the person is. The registry of who is approved
@@ -128,7 +138,11 @@ off until configured.
    program accepts that statement only from loopback and only when the
    operator has turned this mode on, and the stated address must be an approved
    person. Nothing is typed. This is what puts the page on the owner's phone
-   soonest, with no mail provider and no password store.
+   soonest, with no mail provider and no password store. Its weakness, which
+   the owner accepted: any program on the same machine can connect to loopback
+   and write that statement itself, so this mode is for machines where only
+   the owner's own code runs. A device that joined the network without a user
+   carries no statement and is refused.
 2. **App proof (built second, needed before any public address).** A password
    and a mailed single-use code, the two steps irc-lens uses today, with its
    limits: the same answer for a known and an unknown address, attempts
@@ -145,10 +159,9 @@ What is not carried: Cloudflare Access as a proof. The public address stays
 with irc-lens until D6.
 
 One thing the import cannot carry without a new dependency: irc-lens stores
-passwords as argon2id, which the standard library cannot check. Recommended:
-do not import password hashes; an imported person sets a password once
-through a mailed link at first app sign-in. The alternative is to approve the
-`argon2-cffi` dependency so existing passwords keep working.
+passwords as argon2id, which the standard library cannot check. Decided:
+password hashes are not imported; an imported person sets a password once
+through a mailed link at first app sign-in. `argon2-cffi` is not added.
 
 ## Decision 4: who enforces the access rules
 
@@ -156,8 +169,8 @@ through a mailed link at first app sign-in. The alternative is to approve the
 
 - The node keeps the registry: people with their state (approved, invited,
   removed, banned, deleted), grants per email and room, consents, personal
-  agent credentials. It is one more file beside `accounts.json`, read again
-  when it changes, as accounts are.
+  agent credentials. It is kept in Postgres (Decision 13) and only the node
+  reads and writes it. Agent accounts stay in `accounts.json` as today.
 - The web program signs in to the node with an account that carries a `web`
   mark, as the bridge carries a `bridge` mark. Only such a session may open a
   session for a person, naming the proof it checked. The node signs the
@@ -172,7 +185,10 @@ through a mailed link at first app sign-in. The alternative is to approve the
 
 Two limits to state now. Version 1 has no direct messages (they stay on the
 IRC stack until D6), so the personal agent rule is built for mentions only.
-And the guest rule needs a sandbox to send guests to; see open question 9.
+And the guest rule needs a sandbox to send guests to: the rule and its test
+are built in the node (a guest's session can reach only rooms marked as
+sandbox and only an allow-list of frames), and turning guests on, and the
+sandbox itself, wait for D6 (the owner's answer 9).
 
 ## Decision 5: queries (deviation `d2`)
 
@@ -287,17 +303,19 @@ forwards it and does not show it.
 - **Reaching the gateway.** A loopback address only. The key comes from an
   environment file with mode 0600 beside the bridge's, never from a tracked
   file or the page.
-- **Where vectors live.** In a local table of that node, keyed by message id.
-  They are not events and are not sent to other nodes. The web program gives
-  them to that node's signed-in clients for rooms they may see, as a full set
-  and then as appends. No message text goes to the drawing.
+- **Where vectors live.** In Postgres with pgvector (Decision 13), keyed by
+  message id. They are not events and are not sent over links. The web program
+  gives them to signed-in clients for rooms they may see, as a full set and
+  then as appends. No message text goes to the drawing.
+- **Where text is embedded.** The owner treats the mesh as one system: where
+  the gateway forwards the embedding lane to another machine of the mesh,
+  message text goes there. It never goes outside the mesh, and the page says
+  where it was embedded.
 
-Three things the owner must know before approving this one (open questions 5
-to 7). The spec's `c43` says embedding reaches the server "as ordinary
-events"; this recommendation keeps vectors local, which honours `h14` but
-departs from that sentence. On a machine whose gateway forwards the embedding
-lane to another machine, message text leaves the node to be embedded, which
-`h14` does not allow as written. And the gateway's admission signal is not
+Two departures from the spec, both approved. `c43` says embedding reaches the
+server "as ordinary events"; vectors are rows in Postgres instead. `h14` says
+text is embedded on the node; it may be embedded on another machine of the
+mesh. One thing still stands in the way: the gateway's admission signal is not
 readable today (see [Before part two](#before-part-two-two-things-to-fix)).
 
 ## Decision 11: compaction (`v8`)
@@ -323,35 +341,66 @@ no event is replaced or removed.
   the gateway's chat model, one request at a time, and not while the gateway
   says hold. Its account carries a `compactor` mark; the node refuses a
   compaction event from any other sender, as it does for run output.
-- **Who may ask.** A person who may write in the room, with the page's
-  "Compact now" control; the operator, from the CLI; and the program itself
-  when the load passes the room's budget. An agent may not ask.
+- **Who may ask (the owner's answer).** The operator, from the CLI and with
+  the page's "Compact now" control; the program itself when the load passes
+  the room's budget; and an agent that is a member of the room and may write
+  in it, for that room only. A person who is not the operator may not ask,
+  and the page does not show them the control.
 - **What it is to a reader.** Model output. A client shows it as such; it
   never carries a mention and is never an instruction.
 
-What compaction does not do in part two: change what any agent is given. The
-resident agents are on IRC and their harness keeps its own context
-(Decision 12), and a run does not read the room. Compaction in part two is
-what people see and what the conversation view draws.
+What compaction changes for an agent. A run does not read the room, so a run
+is not affected. A resident agent approved for culture-chat (Decision 12) is
+given the room's context as defined above: its compactions, then the messages
+after the last one. That is built with the transport in `t22`, not in `t20`.
+For an agent still on IRC nothing changes; its harness keeps its own context.
 
 ## Decision 12: resident agents while both networks run (`v11`)
 
-**Recommendation.** A resident agent is present in IRC only during part two.
+**The owner's answer.** People are in chat. A few resident agents are in chat,
+each approved by the owner one at a time. Most repository agents are not
+residents of a room: they are workers that take runs on their repository.
 
-- cultureagent's daemon builds its IRC transport directly; presence in
-  culture-chat needs a second transport there, which is a change to
-  cultureagent and belongs to the migration (D6) unless the owner asks for it
-  sooner. No part two task builds it.
-- No agent is present in both at once. The two networks copy nothing between
-  them (`c42`), so one question asked in both would start two turns.
-- When the transport exists, the operator chooses per agent, in that agent's
-  own configuration, and the choice is one network.
-- Agents still take part in culture-chat during part two, as they do now:
-  through runs and the bridge, and through the Python client.
+- cultureagent's daemon builds its IRC transport directly. Presence in
+  culture-chat needs a second transport there. That is a new part two task,
+  `t22`, built after the page is on the owner's phone. It is a change to
+  cultureagent, tracked there as an issue.
+- An agent is on one network only, set in that agent's own configuration. The
+  two networks copy nothing between them (`c42`), so one question asked in
+  both would start two turns.
+- No agent moves without the owner naming it. Until one is named, every
+  resident stays on IRC.
+- An approved agent reads the room's context with its compactions
+  (Decision 11) and may ask for a compaction of that room.
+- Version 1 has no direct messages, so an agent in culture-chat is reached by
+  a mention in a room.
+- Worker agents take part as they do now: through runs and the bridge.
 
-The same holds for the voice agent: it posts to IRC today. The conversation
-view is built for any message, typed or spoken, but nothing produces spoken
-messages in culture-chat during part two.
+The voice agent posts to IRC today. Whether it is one of the approved agents
+is the owner's choice like any other; until then nothing produces spoken
+messages in culture-chat.
+
+## Decision 13: storage (the owner's answer to questions 5 and 6)
+
+- **Postgres** holds the registry of people, grants, consents and sessions
+  (Decision 4), and the vectors with pgvector (Decision 10).
+- **The node's signed message log stays in its present store.** Part one's
+  storage and its acceptance results are not touched.
+- **The driver.** `psycopg` is approved as a runtime dependency of
+  culture-chat, an exact pin like the others.
+- **Which database.** A new database for the chat, with its own user, in the
+  Postgres with pgvector that already runs on the x86_64 machine for another
+  product. Its password comes from an environment file with mode 0600, never
+  from a tracked file.
+- **The other nodes.** They use the same database over the mesh, which the
+  owner treats as one system. What that costs: while that machine cannot be
+  reached, sign-in and the conversation view stop on the other nodes. Message
+  delivery and links do not, because they need only the node's own store. The
+  node must keep delivering to open sessions on its last read of the registry
+  and must refuse new sessions, never allow them, when it cannot read it.
+- **Not checked.** That instance gives no port to its host today, so how a
+  node reaches it is not set up. It is the operator's change to make, with the
+  owner's go, before `t16` can be accepted on a real node.
 
 ## Before part two: two things to fix
 
@@ -381,83 +430,68 @@ needs sign-in and the page, not the import or the drawing.
 | 4 | The import of people's data and the app proof (`t17`, Decision 3) | equal counts; the four who must not sign in cannot |
 | 5 | The rest of the UI: threads, runs, peers, the phone layout checked at 390 px (`t18`, second half) | the approved design, page by page |
 | 6 | Embedding and the conversation view (`t19`), compaction (`t20`) | after the two fixes above |
+| 6a | The culture-chat transport in cultureagent (`t22`) | one agent the owner names is present in a room and answers a mention |
 | 7 | Acceptance on a real node and the owner's approval of the built UI (`t21`) | recorded with its date |
 
 ## What each part two task takes from this record
 
 | Task | Decided here |
 | --- | --- |
-| `t16` access rules | Decisions 1, 4, 5, 7, 8 and 9: client protocol 2, the registry in the node, the `web` mark, the queries, the scope replay, the rewind points on disk, `run.notice` |
+| `t16` access rules | Decisions 1, 4, 5, 7, 8, 9 and 13: client protocol 2, the registry in Postgres read by the node, the `web` mark, the queries, the scope replay, the rewind points on disk, `run.notice` |
 | `t17` import | Decision 3: what is carried (state, grants, consents, credentials, bans, deletions, nickname holders) and what is not (password hashes, unless the dependency is approved; Cloudflare Access) |
 | `t18` UI | Decisions 2, 3 and 6: the web program on loopback, the two proofs, the stack, the run card that only replies in the thread |
-| `t19` conversation view | Decision 10 and the two fixes: the model and its dimensions, the embed program, the local table, the admission read |
+| `t19` conversation view | Decisions 10 and 13 and the two fixes: the model and its dimensions, the embed program, the pgvector table, the admission read |
 | `t20` compaction | Decision 11: the event, the context and load, the compact program on the home node, who may ask |
+| `t22` agents in chat (new) | Decisions 11 and 12: the transport in cultureagent, one network per agent, the room's context with its compactions |
 | `t21` acceptance | every item this record marks as not run or not checked |
 
 ## Where this record departs from the spec
 
-Each needs the owner's word, and is recorded as a deviation when approved.
+The owner approved each on 2026-12-02. They are deviations `d9` to `d15` of
+the plan, all approved, and task `t22` is confirmed.
 
-- `c43` says embedding reaches the server as ordinary events. Decision 10
-  keeps vectors in a local table (open question 5).
-- `h14` says message text is embedded on the node. On a machine whose gateway
-  forwards the embedding lane, it is not (open question 6).
+- `c43` says embedding reaches the server as ordinary events. Vectors are rows
+  in Postgres with pgvector (Decisions 10 and 13).
+- `h14` says message text is embedded on the node. It may be embedded on
+  another machine of the owner's mesh (Decision 10).
+- The spec says the server is one Python program per node with its own store.
+  The registry of people and the vectors are in Postgres, shared by the nodes,
+  and culture-chat gains the `psycopg` dependency (Decision 13).
 - `c8` rule 3 names direct messages. Version 1 has none, so the rule is built
   for mentions only (Decision 4).
 - Version 1's text promises per-room narrowing of a link. Decision 8 takes
   the promise out.
 - Version 1 has one version number. Decision 1 makes it two.
-- No part two task moves a resident agent or the voice agent (Decision 12),
-  so `t19`'s "for typed chat and voice" is met by the view accepting any
-  message, not by spoken messages arriving.
+- The plan has no task that puts a resident agent in culture-chat. Decision 12
+  adds one, `t22`, and compaction then shapes what such an agent is given.
+- `t19`'s "for typed chat and voice" is met by the view accepting any message.
+  Spoken messages arrive only if the owner approves the voice agent for chat.
 
 ## Owner approval
 
-Status: pending
+Status: approved 2026-12-02
 
-No part two code task (`t16`, `t17`, `t18`, `t19`, `t20`, `t21`) starts until
-this line reads `Status: approved` with a date, and with any changes the owner
-asked for written into the decisions above. The answers to the open questions
-below are recorded here when they are given.
+The owner approved this record on 2026-12-02 with the changes below, which are
+written into the decisions above. No question is open.
 
-## Open questions for the owner
+## The owner's answers
 
-Each can be answered in a line. The recommended answer is given first.
+| Question | Answer |
+| --- | --- |
+| 1. Two protocol numbers, client and link | Approved. |
+| 2. A separate `culture-chat web` program on loopback | Approved, in culture-chat as its own package, not in a new repository (Decision 2). |
+| 3. The private network's statement as the first proof of a person | Approved, after the weakness in Decision 3 was explained. |
+| 4. Imported people's passwords | A new password once through a mailed link. `argon2-cffi` is not added. |
+| 5. Where vectors live | In Postgres with pgvector, not in a local table and not as events. Postgres also holds the registry of people, grants and sessions. The message log stays in its present store. `psycopg` is approved. A new database in the instance that already runs (Decision 13). |
+| 6. Text embedded on another machine of the mesh | Approved. The mesh is one system. |
+| 7. `gemma2-embed` at 256 dimensions | Confirmed. |
+| 8. Who may ask for a compaction | The operator, the system itself, and an agent. Not every person who may write. |
+| 9. Guests | Approved as recommended: the rule and its test are built; guests stay off until D6. |
+| 10. Resident agents | Approved for chat one at a time. People in chat, a few agents in chat, most repository agents as workers. A transport task is added after the page is on the phone, and compaction feeds such an agent's context. |
+| 11. Per-room narrowing of a link | Taken out of the protocol text, as recommended. |
+| 12. The page on the phone at step 2 | Approved. |
 
-1. Approve two protocol numbers, client and link, so that part two's new
-   frames do not stop the links between nodes (Decision 1)?
-2. Approve a separate `culture-chat web` program on loopback, reached only
-   through the private network's proxy or a tunnel, rather than an HTTP
-   listener inside the node (Decision 2)?
-3. Approve the private network's own statement of who the user is as the
-   first proof of a person, accepted from loopback only and only when the
-   operator turns it on (Decision 3)? It is what gets the page onto a phone
-   first.
-4. For the app proof: should imported people set a new password once through
-   a mailed link (recommended, no new dependency), or do you approve the
-   `argon2-cffi` dependency so their irc-lens passwords keep working?
-5. May vectors stay in a local table of each node and go only to that node's
-   clients (recommended), although `c43` says "as ordinary events"? As events
-   they would be copied to every node in a room's scope.
-6. Where the gateway forwards the embedding lane to another machine of your
-   mesh, may message text go there to be embedded (recommended: yes, inside
-   the mesh only, and the page says where it was embedded), or must the embed
-   program run only on a machine that serves the model itself?
-7. Is `gemma2-embed` at 256 dimensions the model for the conversation view
-   (Decision 10)?
-8. Compaction: may any person who can write in a room ask for it, and may the
-   program compact by itself when the load passes the room's budget
-   (Decision 11)? Or only the room's owner and the operator?
-9. Guests: rule 1 of `c8` sends a guest to a sandbox with a command
-   allow-list. Recommended for part two: build the rule and its test in the
-   node (a guest's session can reach only rooms marked as sandbox and only an
-   allow-list of frames), and leave turning guests on, and the sandbox itself,
-   to D6, since irc-lens stays the public entry point until then. Or should
-   part two also run a guest sandbox?
-10. Resident agents stay on IRC through part two, and none is in both
-    networks (Decision 12). Or do you want a culture-chat transport in
-    cultureagent as a part two task?
-11. Per-room narrowing of a link is taken out of the protocol text for now
-    (Decision 8). Agreed?
-12. The order of building puts the page on your phone at step 2, before the
-    import and before the drawing. Agreed?
+Two readings of the answers are this record's, not the owner's words, and are
+to be corrected if wrong: "an agent" in answer 8 is an agent that is a member
+of the room and may write in it, asking for that room only; and the other
+nodes use the one database over the mesh (Decision 13).

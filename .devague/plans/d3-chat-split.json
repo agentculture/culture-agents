@@ -5,7 +5,7 @@
   "schema_version": 5,
   "status": "exported",
   "created": "2026-11-30T20:13:47Z",
-  "updated": "2026-11-30T22:35:36Z",
+  "updated": "2026-12-02T05:11:20Z",
   "targets": [
     {
       "id": "c1",
@@ -1108,6 +1108,25 @@
         "h21"
       ],
       "instruction": "Run the access rule tests and the import counts on a real node, then walk the owner through the running UI against the design. Record the approval with its date in docs/d3/part-two-acceptance.md."
+    },
+    {
+      "id": "t22",
+      "summary": "Part two: a resident agent the owner names is present in culture-chat (a culture-chat transport in cultureagent)",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "cultureagent's daemon can be configured per agent for one network, IRC or culture-chat, never both; an agent configured for culture-chat joins its rooms through culture-chat's Python client, shows presence, and answers a mention in a room",
+        "No agent moves by default: with no configuration change every resident agent stays on IRC, and a test fails if an agent could be started on both networks",
+        "An agent in culture-chat is given a room's context as its compactions followed by the messages after the last one, and may ask for a compaction of a room it is a member of and may write in; a test shows the request refused for a room it is not a member of",
+        "On a real node, one agent the owner names is present in a room and answers a mention from the owner's page; the record states which agent and the date, and anything not run reads NOT VERIFIED"
+      ],
+      "deps": [
+        "t15",
+        "t16",
+        "t20"
+      ],
+      "covers": [],
+      "instruction": "Design record docs/d3/part-two-design.md, Decisions 11 and 12 and deviation d10. The change is in cultureagent, tracked there as an issue and built as part of this project (owner approved cross-repo work). Build after the page is on the owner's phone. Version 1 has no direct messages: an agent is reached by a mention."
     }
   ],
   "risks": [

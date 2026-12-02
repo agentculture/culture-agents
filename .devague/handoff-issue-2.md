@@ -16,17 +16,32 @@ This is working state, not a design document. The authoritative records are:
 
 ### Handoff (2026-12-02; newer than every block below; read this first)
 
-**Where the plan stands.** Plan `d3-chat-split`: `t1` to `t14` done and on
-main. `t15` (the part two design record) is written:
-`docs/d3/part-two-design.md`, status **pending**, in the pull request opened
-from branch `runs/d3-part-two-design` (0.19.2). No part two code task (`t16`
-to `t21`) may start until the owner approves the record and its section
-"Owner approval" reads approved with a date. After that: record the answers to
-its 12 open questions in the record, file a deviation for each departure from
-the spec it lists ("Where this record departs from the spec"), then
-`/assign-to-workforce` for `t16` onwards in the record's order of building
-(the owner wants the page on a phone first: step 2), then `/validate-delivery`
-and `/summarize-delivery` after the last merge.
+**Where the plan stands.** Plan `d3-chat-split`: `t1` to `t15` done. The part
+two design record `docs/d3/part-two-design.md` reads **approved 2026-12-02**;
+the owner's answers are in its section "The owner's answers" and written into
+its decisions. Changes the owner made: vectors and the registry of people in
+Postgres with pgvector (`psycopg` approved; a new database in the instance
+already running on role A; the message log stays where it is); text may be
+embedded on another machine of the mesh; compaction is asked for by the
+operator, the program itself or an agent in the room; resident agents join
+chat one at a time on the owner's word (new task `t22`, a transport
+in cultureagent, after the page is on the phone). Deviations `d9`
+to `d15` are approved and task `t22` is confirmed. The web program lives in
+culture-chat as its own package (owner's answer). Next: the two fixes below, then
+`/assign-to-workforce` for `t16` in the record's order of building (the page
+on the owner's phone at step 2), then `/validate-delivery` and
+`/summarize-delivery` after the last merge. **Postgres for the chat (done 2026-12-02, owner approved).** In the
+running pgvector instance of culture-library on role A: database
+`culture_chat`, role `culture_chat` (no rights on the library's database;
+other roles cannot connect to this one), extension `vector` 0.8.7. The role's
+password is in a 0600 file under the user's culture-chat config directory;
+never print it. **Not done:** the instance still publishes no port, so only a
+process inside its container can reach it. Publishing it means recreating
+culture-library's live Postgres container from a compose override (seconds of
+downtime for that product) and, for the two other nodes, binding on the mesh
+address. Ask the owner for the moment to do it; needed before `t16` is
+accepted on a real node, not before it is built (tests use a throwaway
+Postgres).
 
 **Two fixes the record names as prerequisites** (not started; each is a small
 change of its own): culture-agents reads the gateway's admission under an
@@ -44,7 +59,7 @@ queued stub run is accepted; no verb lists the local core's aliases.
 seconds" acceptance tests should measure the core's own response time and not
 the CLI's wall time (recommended: yes).
 
-**Records.** Deviations `d1` to `d8` approved. Lapses `l1` to `l11` approved.
+**Records.** Deviations `d1` to `d15` approved. Lapses `l1` to `l11` approved.
 The recurring lapse class is running the next command without reading the
 previous one's exit status: run each step by itself and read its status.
 
@@ -60,11 +75,11 @@ each, their reports checked before anything is recorded; nothing new
 installed or started on the two remote machines without the owner's word;
 tracked files name only the example node `thor`.
 
-**One thing to tell the owner if not yet settled:** on 2026-12-02 a research
-subagent's search printed the model gateway's API key into its own transcript
-file under this session's scratch area (not into any report or tracked file,
-and nothing left the machine). The owner was told and has not said whether to
-rotate the key or delete the file.
+**The gateway key.** On 2026-12-02 a research subagent's search printed the
+model gateway's API key into its own transcript file under this session's
+scratch area (not into any report or tracked file, and nothing left the
+machine). The owner's answer: not urgent; rotate it at the end of all phases.
+Remind the owner then. Keep subagents away from the gateway's own directory.
 
 ### Live state after API 4.1 (2026-12-01, evening; newer than every block below)
 
