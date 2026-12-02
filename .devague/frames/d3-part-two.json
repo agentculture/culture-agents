@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-02T05:25:44Z",
-  "updated": "2026-12-02T10:22:38Z",
+  "updated": "2026-12-02T11:39:18Z",
   "claims": [
     {
       "id": "c1",
@@ -1456,6 +1456,28 @@
       "skipped_check": "a measurement of admitting a large room on the event loop",
       "refs": [
         "plan d3-part-two t11"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l8",
+      "code": "control-absent",
+      "what": "The t8 task agent never ran its load test or its slow-client test against the skeleton, so neither was seen failing; the cross-user refusal of the socket rests on the kernel's mode check and no run as a second user",
+      "skipped_check": "a failing run of the 50-session load test; a connection attempt as another user",
+      "refs": [
+        "plan d3-part-two t8"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l9",
+      "code": "assumption-for-measurement",
+      "what": "The t9 task agent: the URL codec's tests were written after it; one browser layout test failed once under load with the assertion not captured and the cause unconfirmed; only Chrome 157 was measured for Origin and referrer behaviour; no large room was measured although each page replays the room's whole log",
+      "skipped_check": "the captured assertion of the one failing run; a page time on a large room",
+      "refs": [
+        "plan d3-part-two t9"
       ],
       "origin": "llm",
       "status": "proposed"

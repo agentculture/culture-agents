@@ -2,7 +2,7 @@
   "plan_slug": "d3-part-two",
   "schema_version": 2,
   "created": "2026-12-02T09:56:58Z",
-  "updated": "2026-12-02T10:34:19Z",
+  "updated": "2026-12-02T11:12:56Z",
   "deviations": [
     {
       "id": "d1",
@@ -38,6 +38,19 @@
       "status": "approved",
       "classification": "acceptable",
       "seq": 3
+    },
+    {
+      "id": "d4",
+      "what": "The chat's grants carry a level, read or write: a read grant lets a person see a room and not send in it; the import carries irc-lens read grants as read and write and ask grants as write",
+      "task_ref": "t6",
+      "reason": "Owner's answer on 2026-12-02 to the question raised by the import (t12 dropped read-level grants because a grant had no level)",
+      "affects": [
+        "t12"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 4
     }
   ],
   "evidence": [],
