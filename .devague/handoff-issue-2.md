@@ -22,16 +22,16 @@ pushed; it says plainly that part two is not accepted).
 
 - **Merged today in culture-chat:** PR 10 (0.14.1, CI fixes), PR 11 (0.14.2: `--proxy-group`
   for a proxy that is another user, the forwarded host in the guard, the web program's log, the
-  drawing's empty message, the linger hint). **Open: PR 12 (0.14.3)**, the fixes for the review
-  of PR 11 plus two install defects (the web program waits for a database that is not ready;
-  `service install` keeps the installed link address). Merge it when green (the owner's
-  standing word: squash merge when green), then upgrade the node from a wheel of `main`.
-- **PR 12 changes the node's configuration:** the page's name is read from `X-Forwarded-Host`
-  only when `web.json` says `"forwarded_host": true`. After upgrading the real node to 0.14.3,
-  add that key to `<state>/web.json` and restart the web unit, or every page answers
-  `wrong_host`. Then check the page through the proxy again.
+  drawing's empty message, the linger hint) and PR 12 (0.14.3: the fixes for the review of
+  PR 11, and two install defects: the web program waits for a database that is not ready, and
+  `service install` keeps the installed link address). Nothing is open in culture-chat.
+- **0.14.3 changed the node's configuration, and it is done on the real node:** the page's
+  name is read from `X-Forwarded-Host` only when `web.json` says `"forwarded_host": true`.
+  The key was added, the node upgraded to 0.14.3 from a wheel of `main`, and the page checked
+  again through the proxy with Playwright in both engines (answers on the page 129 and 144 ms
+  after the send; the drawing says why it is empty).
 - **The real x86_64 node now runs:** the chat node, the bridge and the web program (three user
-  units, active), culture-chat 0.14.2 from `main`, Postgres on loopback with migrations 0 to 5.
+  units, active), culture-chat 0.14.3 from `main`, Postgres on loopback with migrations 0 to 5.
   The web socket is under the private network client's snap data directory (a directory the
   owner made as root: the program's user, group root, mode 2750) with `--proxy-group root`; the
   owner pointed the private network's proxy at it. One approved person (the owner) with a

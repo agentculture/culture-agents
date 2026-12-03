@@ -16,7 +16,8 @@ phone.
 | A | x86_64 | Linux 6.11 | 3.12.3 | 255 | chat node, run bridge, web program; Postgres 17 with pgvector in culture-library's container, published on loopback; the private network's client as a snap (1.102) |
 
 The node ran culture-chat 0.14.1 from a wheel of `main`, then builds of 0.14.2
-while two defects were fixed, then a wheel of `main` at 0.14.2. The units are
+while two defects were fixed, then wheels of `main` at 0.14.2 and at 0.14.3
+(the fixes of the review of those changes). The units are
 systemd user units written by `culture-chat service install --database
 --with-web --apply`. The embed and compact programs are **not installed**: the
 machine has no gateway key file and no model gateway answered on it.
@@ -29,12 +30,13 @@ of culture-chat. Four things were not in the steps or did not work as written:
 | # | Finding | Outcome |
 |---|---------|---------|
 | 1 | The chat's database role may not create roles, so the two program group roles and their logins had to be made by the database's superuser before the node's migration ran | **seen**; the steps say a superuser does it, and it worked once done in that order |
-| 2 | `service start` exited 2 on the first start: the web unit started before the node's migration granted its role the right to connect, was refused and exited; systemd started it again 5 seconds later and it stayed up | **seen**; a defect of start order, not fixed |
-| 3 | `service install --database --with-web` without `--listen` would have removed the node's link address from the server unit (the dry run showed the unit changing) | **seen**; the operator passed `--listen` again; the steps do not warn of it |
+| 2 | `service start` exited 2 on the first start: the web unit started before the node's migration granted its role the right to connect, was refused and exited; systemd started it again 5 seconds later and it stayed up | **seen**; fixed in 0.14.3 (the web program waits up to 30 seconds for a database that is not ready); the fix was not seen on a first install |
+| 3 | `service install --database --with-web` without `--listen` would have removed the node's link address from the server unit (the dry run showed the unit changing) | **seen**; the operator passed `--listen` again; fixed in 0.14.3 (an install keeps the installed address) |
 | 4 | The private network's proxy could not reach the web program, and when it could, the page refused every request | **seen**; two defects, fixed in culture-chat 0.14.2 (below) |
 
 So "the operator installs from the documented steps alone" is **not met**:
-finding 4 needed a code change, and findings 2 and 3 need a fix or a warning.
+findings 2, 3 and 4 each needed a code change (0.14.2 and 0.14.3), and no
+install from the steps alone was run after them.
 
 ## The two defects behind the real proxy
 
@@ -52,7 +54,9 @@ the owner approved the change as deviation `d5`.
    browser's Host in `X-Forwarded-Host`, replacing one the browser sent. The
    guard compared `Host` with the page's name and refused every request with
    `wrong_host`. Fixed: the guard takes the asked name from
-   `X-Forwarded-Host` when the request carries one.
+   `X-Forwarded-Host` when `web.json` says `"forwarded_host": true` (0.14.3;
+   0.14.2 read it whenever sent, which a review found unsafe behind a proxy
+   that passes a browser's own header on).
 
 The web program also logged nothing per request, so nobody could tell from
 the log whether a post or an answer had happened. Since 0.14.2 it logs each
@@ -110,4 +114,5 @@ person's browser session held across each restart.
 - The embed and compact programs against a real gateway, and a drawing with
   points.
 - The OpenCode live testers.
-- Fixes or warnings for findings 2 and 3 of the install.
+- An install from the documented steps alone, on a machine that has none of
+  this yet.
