@@ -2,7 +2,7 @@
   "plan_slug": "d3-part-two",
   "schema_version": 2,
   "created": "2026-12-02T09:56:58Z",
-  "updated": "2026-12-02T11:12:56Z",
+  "updated": "2026-12-03T06:13:54Z",
   "deviations": [
     {
       "id": "d1",
@@ -51,6 +51,19 @@
       "status": "approved",
       "classification": "acceptable",
       "seq": 4
+    },
+    {
+      "id": "d5",
+      "what": "The web program's socket may be opened to one named group (culture-chat web --proxy-group; the socket 0660 in a directory of the user's, of that group, mode 2750 at most), and the page's guard takes the asked name from the proxy's X-Forwarded-Host when present. The spec said only the program's user may write to the socket and that Host must equal the public name.",
+      "task_ref": "t10",
+      "reason": "On the real x86_64 node on 2026-12-03 the private network's proxy (the Tailscale snap, root without the capability to override file modes, confined to its own data directory) could not reach the 0600 socket (502), and with a unix: target it sends Host: localhost with the browser's Host in X-Forwarded-Host, so every request was refused. The spec assumed the proxy runs as the program's user and forwards the original Host; neither holds. Default behaviour is unchanged; culture-chat PR 11 (0.14.2).",
+      "affects": [
+        "t19"
+      ],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 5
     }
   ],
   "evidence": [],
