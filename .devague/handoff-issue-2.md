@@ -12,6 +12,57 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
+## D3 part two: acceptance under way on the real node (written 2026-12-03)
+
+Start here. The governing request is still: deliver gate D3 of issue 2 through the devague
+flow; what is left is tasks `t10` and `t19` of the plan `d3-part-two`, then
+`/validate-delivery` and `/summarize-delivery`. The record of what was run is
+`docs/d3/part-two-acceptance.md` (on branch `runs/d3-part-two-acceptance`, committed, not
+pushed; it says plainly that part two is not accepted).
+
+- **Merged today in culture-chat:** PR 10 (0.14.1, CI fixes), PR 11 (0.14.2: `--proxy-group`
+  for a proxy that is another user, the forwarded host in the guard, the web program's log, the
+  drawing's empty message, the linger hint). **Open: PR 12 (0.14.3)**, the fixes for the review
+  of PR 11 plus two install defects (the web program waits for a database that is not ready;
+  `service install` keeps the installed link address). Merge it when green (the owner's
+  standing word: squash merge when green), then upgrade the node from a wheel of `main`.
+- **PR 12 changes the node's configuration:** the page's name is read from `X-Forwarded-Host`
+  only when `web.json` says `"forwarded_host": true`. After upgrading the real node to 0.14.3,
+  add that key to `<state>/web.json` and restart the web unit, or every page answers
+  `wrong_host`. Then check the page through the proxy again.
+- **The real x86_64 node now runs:** the chat node, the bridge and the web program (three user
+  units, active), culture-chat 0.14.2 from `main`, Postgres on loopback with migrations 0 to 5.
+  The web socket is under the private network client's snap data directory (a directory the
+  owner made as root: the program's user, group root, mode 2750) with `--proxy-group root`; the
+  owner pointed the private network's proxy at it. One approved person (the owner) with a
+  write grant on the room `part-two`; a test agent account joined it. The embed and compact
+  programs are not installed (no gateway key file, no gateway answering on the machine).
+- **Recorded in devague:** deviation `d5` (approved by the owner: the proxy group and the
+  forwarded host), lapses `l16` and `l17` (proposed, the owner has not answered).
+- **Seen or measured so far** (the record has the table): sign-in through the real proxy, a
+  forged user statement replaced, another site's sign-in refused, the owner signed in from a
+  phone and posted twice, Playwright in Chromium and WebKit at a phone's size (an agent's
+  answer on the page 134 and 143 ms after the send), each unit stopped in turn, IRC and
+  irc-lens untouched.
+- **Open with the owner:** an agent's message seen on the real phone without a reload (the
+  log showed the phone's streams ending with nothing written; cause not known); stopping
+  Postgres for 60 seconds (it is culture-library's container, so the owner's word is needed);
+  whether the embed and compact programs are part of this acceptance (they need a
+  `gateway.env` the owner creates, a reachable gateway and the compact model's name); a device
+  with no user for the refusal check; the gateway key to rotate at the end of all phases.
+- **Left for the builder:** the OpenCode cortex and worker live testers against the node (one
+  run at a time, 45 minutes, at most 3 subagents); threads, runs, a room without a grant and a
+  read-only grant on the node; then the pull request here with the record, the five prompt
+  files and `docs/d3/part-two.md` updated (they still say the web program is not installed on
+  the real node and name culture-chat 0.14.0), a version bump, and the two delivery skills.
+- **Test tools** (session scratchpad, not tracked, gone after the session): a Playwright
+  script that signs in, posts and waits for answers through the proxy, and a small responder
+  that answers every person's message in the test room as the test agent. Both are short and
+  can be written again; Playwright 1.65 with its Chromium and WebKit is installed for the
+  user, and WebKit's two system libraries were installed by the owner.
+- **A caution from today:** a commit was pushed with a broken test because the commit was
+  chained after a formatter that had failed. Run the checks, read their result, then commit.
+
 ## D3 part two: built, not accepted (written 2026-12-02)
 
 What a caller may rely on, the irc-lens list and the gaps are in `docs/d3/part-two.md`; this
