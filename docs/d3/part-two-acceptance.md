@@ -174,8 +174,22 @@ by hand on this node and enabled; the bridge came back within seconds, the
 runs from before the restart were all listed, and a stub run submitted through
 the bridge ended `succeeded` with its result posted in the room. That the unit
 brings the core back at the next restart of the machine is NOT VERIFIED: no
-restart was made to try it. A CLI verb that installs the unit is being added
-to culture-agents (planned).
+restart was made to try it.
+
+culture-agents 0.19.7 (merged and published the same day) adds the verb that
+installs the unit, `agents service install`. It was run on this node with
+`--apply` over the unit written by hand, with the core and the CLI at 0.19.7:
+every step passed (the unit replaced, the user manager's loaded file checked,
+the core restarted, the socket answering, the unit active), and
+`agents service status` then read installed, enabled, active and answering,
+exit 0.
+
+A run across that restart: a stub run submitted through the bridge had asked
+its question in the room and was waiting when the install restarted the core.
+Its worker process was the same before and after the restart (the unit carries
+`KillMode=process`), the new core showed the run `running`, the owner's answer
+posted in the run's thread reached it through the bridge, and the run ended
+`succeeded` with its result posted in the room.
 
 The restart also emptied the temporary directory where the testers' account
 secrets, the test scripts and the live testers' reports were kept; the secrets
