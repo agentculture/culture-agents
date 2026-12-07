@@ -31,7 +31,9 @@ host, part two across hosts) and D3 part one (D3 part two is built in culture-ch
   overview`);
 - `agents service install|status|uninstall`: the core as the systemd user
   unit `culture-agents-core.service` (`docs/core-service.md`), so it starts
-  with the machine. A dry run unless `--apply`; `install --apply` writes the
+  with the machine (when the unit is enabled and lingering is on for the user)
+  and a stop or restart of the unit leaves the workers of running runs alone
+  (`KillMode=process`; seen on a real machine with a throwaway unit and a detached child; a real run's worker across a restart of the unit is NOT VERIFIED). A dry run unless `--apply`; `install --apply` writes the
   unit, enables and starts it and waits for the control socket; lingering off
   is reported with `loginctl enable-linger <user>`, which the CLI never runs.
   It installs and upgrades no core: the operator points `--core-main` at a

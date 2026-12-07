@@ -66,19 +66,34 @@ text and the steps are printed.
   exist, be a plain file of this user and have mode 0600 or stricter. Its
   content is never read or printed.
 - `--wait <seconds>` — how long to wait for the socket after the start.
+- `--drop-settings` — replace an installed unit although the new one lacks an
+  `Environment=` or `EnvironmentFile=` line that one carries (else refused).
 - `--apply` — change the machine.
 
-A value with whitespace, quotes, a backslash, `%`, `$` or `;` is refused,
-because systemd would read it differently.
+A value with whitespace, a control character, quotes, a backslash or any of
+`% $ ; # * ? [ ]` is refused, because systemd would read it differently. A
+setting that names a place (a socket, a directory, a binary) must be an
+absolute path.
+
+The unit carries `KillMode=process`: a stop or restart of the unit stops the
+core only, and the workers of running runs are left running for the next core
+to take back. A running core is restarted only when the unit's text changed.
+`--apply` refuses to start the unit while a core that is not the unit answers
+on the socket, checks that the user manager loaded the file it wrote, and
+checks that the unit is active after the socket answers. A failed step is not
+undone.
 
 ## Usage
 
     agents service install --core-main /opt/culture-agents/core/dist/src/daemon/main.js
     agents service install --core-main /opt/culture-agents/core/dist/src/daemon/main.js --apply
-    agents service install --env CULTURE_AGENTS_HARNESS_STUB=1 --json
+    CULTURE_AGENTS_CORE_MAIN=/opt/culture-agents/core/dist/src/daemon/main.js \\
+        agents service install --env CULTURE_AGENTS_HARNESS_STUB=1 --json
 
-Exit codes: 0 done (or dry run), 1 a refused flag value, 2 no Node.js on PATH,
-no systemctl, or a step that failed (the socket that never answered included).
+Exit codes: 0 done (or dry run); 1 a refused flag value, or settings that
+would be dropped without `--drop-settings`; 2 no Node.js on PATH, no
+systemctl, a unit directory that cannot be read, another core on the socket,
+or a step that failed (the socket that never answered included).
 """
 
 _STATUS = f"""\
@@ -88,9 +103,11 @@ Reports whether `{_UNIT}` is installed (its file), what
 `systemctl --user is-enabled` and `is-active` say of it, whether lingering is
 on for the user, and whether the control socket accepts a connection. The
 facts go to stdout (`--json`: `unit_file`, `enabled`, `active`, `linger`,
-`enable_linger`, `socket`, `socket_accepts`, `healthy` and the paths).
+`enable_linger`, `starts_with_machine`, `socket`, `socket_accepts`, `healthy`
+and the paths). The socket probed is the one the installed unit gives its
+core, else this CLI's own.
 
-Exit 0 when the unit is installed, active and the socket answers. Otherwise
+Exit 0 when the unit is installed, enabled, active and the socket answers. Otherwise
 exit 2, with the first problem on stderr and a hint (`{_JOURNAL}` when the
 unit is not active or the socket does not answer). Lingering off is reported
 with the command to run, and does not change the exit code.
@@ -106,8 +123,9 @@ _UNINSTALL = f"""\
 
 With `--apply`: `systemctl --user disable --now {_UNIT}`, remove the unit
 file, `systemctl --user daemon-reload`. Without it, a dry run that prints
-those steps. When the unit is not installed it says so and exits 0. The core,
-its runs and its state are left where they are.
+those steps. When the unit is not installed it says so and exits 0. The core
+stops. The stored runs and the state are left where they are, and the workers
+of running runs are left running, with no core until one is started.
 
 ## Usage
 

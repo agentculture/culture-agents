@@ -24,8 +24,9 @@ def test_install_is_a_dry_run_by_default_and_changes_nothing(capsys, machine: Ma
     report = out.json()
     assert report["dry_run"] is True
     assert not machine.unit_path.exists()
-    assert machine.calls() == []
-    assert report["steps"][-2] == f"systemctl --user enable --now {UNIT}"
+    assert _state_calls(machine) == []  # nothing but read-only queries
+    assert f"systemctl --user enable --now {UNIT}" in report["steps"]
+    assert report["steps"][-1] == f"check {UNIT} is active"
 
 
 def test_the_unit_runs_the_core_with_node_and_restarts_on_failure(capsys, machine) -> None:
@@ -48,27 +49,93 @@ def test_the_dry_run_text_shows_the_unit_and_the_steps(capsys, machine: Machine)
     assert f"  write {machine.unit_path}" in out.out
 
 
-def test_install_apply_writes_enables_starts_and_waits(capsys, machine: Machine) -> None:
-    with listening(machine.socket):
-        out = _install(capsys, machine, "--apply")
+def _state_calls(m: Machine) -> list[str]:
+    """The calls that change something (the read-only queries left out)."""
+    return [c for c in m.calls() if "is-active" not in c and "show" not in c]
+
+
+def test_install_apply_writes_enables_starts_and_waits(capsys, machine, core_starts) -> None:
+    out = _install(capsys, machine, "--apply")
     assert out.rc == 0, out.err
     report = out.json()
     assert report["dry_run"] is False
     assert machine.unit_path.read_text(encoding="utf-8") == report["unit_text"]
-    assert machine.calls() == [RELOAD, ENABLE_NOW]
+    assert _state_calls(machine) == [RELOAD, ENABLE_NOW]
     assert report["socket"] == str(machine.socket)
+
+
+def test_the_unit_leaves_the_workers_of_running_runs_alone(capsys, machine) -> None:
+    """Without KillMode=process a stop or restart of the unit ends every process the core
+    started, the workers of running runs included."""
+    assert "KillMode=process" in _install(capsys, machine).json()["unit_text"].splitlines()
+
+
+def test_a_core_that_is_not_the_unit_and_holds_the_socket_stops_the_install(
+    capsys, machine: Machine
+) -> None:
+    """Started by hand, say: the unit's core would exit at once and be restarted without end,
+    while the socket still answered."""
+    with listening(machine.socket):
+        out = _install(capsys, machine, "--apply")
+    assert out.rc == 2
+    assert f"a core that is not {UNIT} already answers" in out.err_json()["message"]
+    assert not machine.unit_path.exists()
+    assert _state_calls(machine) == []
+
+
+def test_a_unit_that_is_not_active_after_the_wait_fails_the_install(
+    capsys, machine, core_starts, monkeypatch
+) -> None:
+    monkeypatch.setenv("FAKE_ACTIVE", "activating")
+    out = _install(capsys, machine, "--apply")
+    assert out.rc == 2
+    assert f"{UNIT} is activating, not active" in out.err_json()["message"]
+
+
+def test_a_unit_the_manager_did_not_load_from_this_file_fails_the_install(
+    capsys, machine, monkeypatch
+) -> None:
+    """XDG_CONFIG_HOME of the shell is not the manager's: the file is where it never looks."""
+    monkeypatch.setenv("FAKE_FRAGMENT", "/elsewhere/culture-agents-core.service")
+    out = _install(capsys, machine, "--apply")
+    assert out.rc == 2
+    message = out.err_json()["message"]
+    assert "the user manager loaded /elsewhere/culture-agents-core.service" in message
+    assert "are not undone" in out.err_json()["remediation"]
+    assert ENABLE_NOW not in machine.calls()
+
+
+def test_the_same_unit_text_again_does_not_restart_a_running_core(capsys, machine) -> None:
+    text = _install(capsys, machine).json()["unit_text"]
+    machine.unit_path.parent.mkdir(parents=True)
+    machine.unit_path.write_text(text, encoding="utf-8")
+    machine.start()
+    with listening(machine.socket):
+        out = _install(capsys, machine, "--apply")
+    assert out.rc == 0, out.err
+    assert _state_calls(machine) == [RELOAD, f"--user enable {UNIT}"]
+
+
+def test_an_installed_unit_that_is_stopped_is_started(capsys, machine, core_starts) -> None:
+    machine.unit_path.parent.mkdir(parents=True)
+    machine.unit_path.write_text("[Service]\nExecStart=/old\n", encoding="utf-8")
+    out = _install(capsys, machine, "--apply")
+    assert out.rc == 0, out.err
+    assert _state_calls(machine) == [RELOAD, f"--user enable {UNIT}", f"--user start {UNIT}"]
 
 
 def test_install_over_an_installed_unit_replaces_it_and_restarts(capsys, machine) -> None:
     machine.unit_path.parent.mkdir(parents=True)
     machine.unit_path.write_text("[Service]\nExecStart=/old\n", encoding="utf-8")
+    machine.start()
     with listening(machine.socket):
         out = _install(capsys, machine, "--apply")
     assert out.rc == 0, out.err
     assert out.json()["replaces"] is True
-    assert machine.calls() == [RELOAD, f"--user enable {UNIT}", f"--user restart {UNIT}"]
+    assert _state_calls(machine) == [RELOAD, f"--user enable {UNIT}", f"--user restart {UNIT}"]
     assert "ExecStart=/old" not in machine.unit_path.read_text(encoding="utf-8")
     assert any("the core restarts" in step for step in out.json()["steps"])
+    assert any("left running" in step for step in out.json()["steps"])
 
 
 def test_a_socket_that_never_answers_is_exit_2_naming_the_journal(capsys, machine) -> None:
@@ -242,12 +309,13 @@ def test_uninstall_is_a_dry_run_then_removes_with_apply(capsys, machine: Machine
     machine.unit_path.parent.mkdir(parents=True)
     machine.unit_path.write_text("[Service]\n", encoding="utf-8")
     dry = run(capsys, "service", "uninstall", "--json")
-    assert dry.json()["steps"][0] == f"systemctl --user disable --now {UNIT}"
+    assert dry.json()["steps"][0].startswith(f"systemctl --user disable --now {UNIT} (")
+    assert "left running" in dry.json()["steps"][0]
     assert machine.unit_path.exists()
     done = run(capsys, "service", "uninstall", "--apply")
     assert done.rc == 0, done.err
     assert not machine.unit_path.exists()
-    assert machine.calls() == [f"--user disable --now {UNIT}", RELOAD]
+    assert _state_calls(machine) == [f"--user disable --now {UNIT}", RELOAD]
 
 
 def test_an_env_file_that_cannot_be_looked_at_is_refused(capsys, machine: Machine) -> None:

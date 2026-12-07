@@ -11,11 +11,13 @@ import shutil
 import socket
 import tempfile
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+
+from culture_agents.cli import _service_system as system
 
 UNIT = "culture-agents-core.service"
 
@@ -23,11 +25,19 @@ FAKE_SYSTEMCTL = """#!/bin/sh
 echo "systemctl $*" >> "$FAKE_LOG"
 case "$*" in
   *"--user is-enabled"*) echo "${FAKE_ENABLED:-enabled}"; exit 0 ;;
-  *"--user is-active"*) echo "${FAKE_ACTIVE:-active}"; exit 0 ;;
+  *"--user is-active"*)
+    if [ -n "$FAKE_ACTIVE" ]; then echo "$FAKE_ACTIVE"; exit 0; fi
+    if [ -e "$FAKE_STARTED" ]; then echo active; else echo inactive; fi
+    exit 0 ;;
+  *"--user show"*"FragmentPath"*) echo "${FAKE_FRAGMENT-$FAKE_UNIT_PATH}"; exit 0 ;;
 esac
 if [ -n "$FAKE_FAIL" ]; then
   case "$*" in *"$FAKE_FAIL"*) echo "Failed to $FAKE_FAIL: fake" >&2; exit 1 ;; esac
 fi
+case "$*" in
+  *"enable --now"*|*"--user start"*|*"--user restart"*) : > "$FAKE_STARTED" ;;
+  *"disable --now"*) rm -f "$FAKE_STARTED" ;;
+esac
 exit 0
 """
 
@@ -51,6 +61,15 @@ class Machine:
     @property
     def unit_path(self) -> Path:
         return self.config / "systemd" / "user" / UNIT
+
+    @property
+    def started(self) -> Path:
+        """Exists while the fake manager holds the unit started."""
+        return self.base / "started"
+
+    def start(self) -> None:
+        """The unit as already running before the test's command (an installed, active unit)."""
+        self.started.touch()
 
     def calls(self, tool: str = "systemctl") -> list[str]:
         """The arguments each call of ``tool`` got, in order."""
@@ -91,9 +110,12 @@ def machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Machine
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
     monkeypatch.setenv("CULTURE_AGENTS_SOCKET", str(found.socket))
     monkeypatch.setenv("FAKE_LOG", str(found.log))
+    monkeypatch.setenv("FAKE_STARTED", str(found.started))
+    monkeypatch.setenv("FAKE_UNIT_PATH", str(found.unit_path))
     for name in ("CULTURE_AGENTS_CORE_MAIN", "FAKE_FAIL", "FAKE_ENABLED", "FAKE_ACTIVE"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("FAKE_LINGER", raising=False)
+    monkeypatch.delenv("FAKE_FRAGMENT", raising=False)
     try:
         yield found
     finally:
@@ -115,3 +137,20 @@ def listening(path: Path) -> Iterator[None]:
     finally:
         sock.close()
         path.unlink(missing_ok=True)
+
+
+@pytest.fixture
+def core_starts(machine: Machine, monkeypatch) -> None:
+    """The core as the unit starts it: its socket answers from the moment systemctl is asked to
+    start or restart the unit, and not before."""
+    real = system.systemctl
+    with ExitStack() as held:
+
+        def systemctl(*args: str) -> None:
+            real(*args)
+            if {"--now", "start", "restart"} & set(args) and "disable" not in args:
+                machine.socket.unlink(missing_ok=True)
+                held.enter_context(listening(machine.socket))
+
+        monkeypatch.setattr(system, "systemctl", systemctl)
+        yield

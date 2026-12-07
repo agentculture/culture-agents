@@ -9,7 +9,7 @@ import pytest
 
 from culture_agents.cli import _tokens
 from tests.fake_core import RUN_ID
-from tests.service_support import machine  # noqa: F401  (the service tests' fixture)
+from tests.service_support import core_starts, machine  # noqa: F401  (the service tests' fixture)
 from tests.smoke_support import build_fixture
 
 #: The token the fixture run's submit response carries (``submit_response.queued``).

@@ -28,9 +28,16 @@ ENV_PREFIX = "CULTURE_AGENTS_"
 SECRET_WORDS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
 DOC_URL = "https://github.com/agentculture/culture-agents/blob/main/docs/core-service.md"
 
-_UNSAFE = re.compile(r"[\s%$\"'\\;]")
+#: Characters systemd reads as something else, or that hide what a line says: whitespace and
+#: control characters, quotes, a backslash, a specifier, a variable, a separator, a comment
+#: mark, and the wildcards an ``EnvironmentFile=`` path would be expanded by.
+_UNSAFE = re.compile(r"[\s\x00-\x1f\x7f%$\"'\\;#*?\[\]]")
+#: A setting that names a place: a relative value would mean one place to this CLI and another
+#: to the core, which the user manager starts in another directory.
+_PLACES = ("_SOCKET", "_DIR", "_BIN", "_MAIN")
+_SETTING = re.compile(r"^(Environment|EnvironmentFile)=(.*)$", re.MULTILINE)
 _NAME = re.compile(r"CULTURE_AGENTS_[A-Z0-9_]+", re.ASCII)
-_PATH_HINT = "use a path without whitespace, quotes, backslashes, % $ or ;"
+_PATH_HINT = "use a value without whitespace, quotes, backslashes or any of % $ ; # * ? [ ]"
 
 
 def unit_dir(env: dict[str, str] | None = None) -> Path:
@@ -118,8 +125,26 @@ def env_pairs(given: list[str] | None) -> dict[str, str]:
                 message=f"{name} looks like a secret and is not written into the unit",
                 remediation="put it in a file of yours with mode 0600 and pass --env-file <path>",
             )
+        if name.endswith(_PLACES) and not value.startswith("/"):
+            raise CliError(
+                code=EXIT_USER_ERROR,
+                message=f"{name} names a place and must be an absolute path, got {value!r}",
+                remediation="the core runs in the user manager's directory, not this one",
+            )
         pairs[name] = _safe(f"the value of {name}", value)
     return pairs
+
+
+def settings(text: str) -> list[str]:
+    """The ``Environment=`` and ``EnvironmentFile=`` lines of a unit's text, as written."""
+    return [found.group(0) for found in _SETTING.finditer(text)]
+
+
+def socket_setting(text: str) -> str | None:
+    """The control socket a unit's text gives the core with ``Environment=``, if it does."""
+    prefix = "Environment=CULTURE_AGENTS_SOCKET="
+    found = [line[len(prefix) :] for line in settings(text) if line.startswith(prefix)]
+    return found[-1] if found else None
 
 
 def env_files(given: list[str] | None) -> list[Path]:
@@ -135,7 +160,7 @@ def env_files(given: list[str] | None) -> list[Path]:
 def _check_env_file(path: Path) -> None:
     problem = _env_file_problem(path)
     if problem:
-        hint = f"make it a plain file of yours: chmod 600 {path}"
+        hint = f"make it a plain file of yours, in a directory only you may write: chmod 600 {path}"
         raise CliError(EXIT_USER_ERROR, f"the env file {path} {problem}", hint)
 
 
@@ -154,6 +179,19 @@ def _env_file_problem(path: Path) -> str | None:
         return "belongs to another user"
     if mode & 0o077:
         return f"has mode {mode:04o}; it must be 0600 or stricter"
+    return _parent_problem(path)
+
+
+def _parent_problem(path: Path) -> str | None:
+    """A directory others may write lets them put another file under the checked name."""
+    try:
+        parent = path.parent.stat()
+    except OSError as err:
+        return f"is in a directory that cannot be read ({err.strerror})"
+    if parent.st_uid not in (os.getuid(), 0):
+        return "is in a directory that belongs to another user"
+    if stat.S_IMODE(parent.st_mode) & 0o022:
+        return "is in a directory that others may write"
     return None
 
 
@@ -168,6 +206,10 @@ def render(node: Path, main: Path, env: dict[str, str], files: list[Path]) -> st
         "[Service]",
         "Type=simple",
         f"ExecStart={node} {main}",
+        # A run's worker is the core's child and stays in this unit's control group. Without
+        # this line a stop or restart of the unit would end every running run; with it only
+        # the core is stopped, and the next core takes the workers back.
+        "KillMode=process",
     ]
     lines += [f"Environment={name}={value}" for name, value in env.items()]
     lines += [f"EnvironmentFile={path}" for path in files]

@@ -8,7 +8,6 @@ runs them in order and stops at the first that fails.
 from __future__ import annotations
 
 import os
-import pwd
 import shutil
 import socket
 import subprocess  # nosec B404 - systemctl and loginctl with fixed arguments, no shell
@@ -28,6 +27,11 @@ QUERY_TIMEOUT = 5.0
 POLL_INTERVAL = 0.2
 JOURNAL_HINT = (
     f"see why with: journalctl --user -u {UNIT_NAME} (and systemctl --user status {UNIT_NAME})"
+)
+#: Said with a failed step: a plan has no roll back.
+NOT_UNDONE = (
+    "the steps before it were done and are not undone: run the command again once the cause "
+    "is fixed, or remove the unit with 'agents service uninstall --apply'"
 )
 UNKNOWN = "unknown"
 SYSTEMCTL = "systemctl"
@@ -56,7 +60,7 @@ class Plan:
                 raise CliError(
                     code=EXIT_ENV_ERROR,
                     message=f"step failed: {description}: {_why(err)}",
-                    remediation=JOURNAL_HINT,
+                    remediation=f"{NOT_UNDONE}; {JOURNAL_HINT}",
                 ) from None
 
 
@@ -125,11 +129,43 @@ def unit_state(verb: str) -> str:
     return query(SYSTEMCTL, "--user", verb, UNIT_NAME)
 
 
+def show(prop: str) -> str:
+    """One property of the unit as the user manager holds it (``systemctl --user show``); an
+    empty answer, or none, reads ``unknown``."""
+    said = query(SYSTEMCTL, "--user", "show", UNIT_NAME, "-p", prop, "--value")
+    return said or UNKNOWN
+
+
 def user_name() -> str:
+    """The user's name. ``pwd`` exists on Unix only and is imported here, so that the CLI's
+    other verbs start on a platform without it."""
     try:
+        import pwd
+
         return pwd.getpwuid(os.getuid()).pw_name
-    except KeyError:
-        return os.environ.get("USER") or str(os.getuid())
+    except (ImportError, KeyError, AttributeError):
+        return os.environ.get("USER") or os.environ.get("USERNAME") or UNKNOWN
+
+
+def present(path: Path) -> bool:
+    """Whether the unit file is there; a directory that cannot be searched is an environment
+    error (exit 2), not a fault of the program."""
+    try:
+        return path.exists()
+    except OSError as err:
+        raise CliError(
+            code=EXIT_ENV_ERROR,
+            message=f"cannot look for the unit {path}: {_why(err)}",
+            remediation="make the systemd user directory one you may read, or fix XDG_CONFIG_HOME",
+        ) from None
+
+
+def read_unit(path: Path) -> str | None:
+    """The installed unit's text; ``None`` when there is none or it cannot be read."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError:
+        return None
 
 
 def linger(user: str) -> str:
@@ -143,9 +179,19 @@ def write_unit(path: Path, text: str) -> None:
     """Write the unit through a temporary file and a rename, so no half unit is ever read."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.new")
-    tmp.write_text(text, encoding="utf-8")
-    os.chmod(tmp, 0o600)  # the user's own manager reads it; nobody else needs to
-    os.replace(tmp, path)
+    tmp.unlink(missing_ok=True)  # a leftover, or a link someone put there: never written through
+    # Made new, never through a link, and private from its first byte (the user's own manager
+    # reads it; nobody else needs to).
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write(text)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(tmp, path)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def unit_step(path: Path, text: str) -> str:
@@ -159,6 +205,24 @@ def unit_step(path: Path, text: str) -> str:
     else:
         why = "same text" if found == text else "its text differs"
     return f"replace {path} ({why})"
+
+
+def check_loaded(path: Path) -> None:
+    """The user manager must have loaded the file just written. It reads
+    ``$XDG_CONFIG_HOME/systemd/user`` only when that variable is in its own environment; a value
+    set in this shell alone puts the file where the manager never looks."""
+    loaded = show("FragmentPath")
+    if loaded != str(path):
+        raise StepError(
+            f"the user manager loaded {loaded} for {UNIT_NAME}, not {path}: XDG_CONFIG_HOME "
+            "of this shell is not the manager's, or another unit of that name comes first"
+        )
+
+
+def check_active() -> None:
+    state = unit_state("is-active")
+    if state != "active":
+        raise StepError(f"{UNIT_NAME} is {state}, not active: something else answered the socket")
 
 
 def accepts(path: str) -> bool:
