@@ -144,7 +144,7 @@ def write_unit(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.new")
     tmp.write_text(text, encoding="utf-8")
-    os.chmod(tmp, 0o644)  # nosec B103 - a unit file is not secret; systemd reads it
+    os.chmod(tmp, 0o600)  # the user's own manager reads it; nobody else needs to
     os.replace(tmp, path)
 
 
