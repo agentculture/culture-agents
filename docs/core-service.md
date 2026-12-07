@@ -10,7 +10,7 @@ failure.
 ## What the unit is
 
 A user unit in `$XDG_CONFIG_HOME/systemd/user/culture-agents-core.service`
-(else `~/.config/systemd/user/`):
+(else `.config/systemd/user/` under the home directory):
 
 ```ini
 [Unit]
