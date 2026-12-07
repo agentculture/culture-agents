@@ -38,6 +38,43 @@ So "the operator installs from the documented steps alone" is **not met**:
 findings 2, 3 and 4 each needed a code change (0.14.2 and 0.14.3), and no
 install from the steps alone was run after them.
 
+### The install run again on an empty machine
+
+2026-12-07, culture-chat 0.14.6. The machine: a container with systemd as its
+first process, Ubuntu 24.04, x86_64, Python 3.12, one ordinary user, nothing
+of ours; an empty Postgres 17 with pgvector in a second container. It is not a
+separate physical machine, and it has no private-network proxy, no core and no
+model gateway, so sign-in, the bridge, embed and compact were left out. The
+operator was the OpenCode worker model both times (the cortex's machine was
+off), told the goal and where to look and not the steps.
+
+- **First run, the documentation as it was** (22 minutes of 45). The node and
+  the web program were installed as user units and started; the first
+  `service start` passed (finding 2 above, fixed in 0.14.3, did not come
+  back); an agent posted a message and read it back; the web program answered
+  on its socket; the node came back after a kill. Checked afterwards by hand:
+  both units active and enabled, Postgres answering, 6 migrations applied. The
+  operator did not read source code, but had to work out what the
+  documentation did not say: how to make the database, the node's role and the
+  programs' logins; the form of the database address; that a machine without
+  a core installs with `--without-bridge`; that `accounts add` prints the
+  secret on the screen. It also reported that no command posts a message,
+  which is wrong (`rooms` and `messages` do).
+- **The page.** Those steps were written into culture-chat's
+  `docs/first-install.md` (pull request 16).
+- **Second run, that page alone, the machine and the database emptied first**
+  (13 minutes). Every section worked as written or with a change the page now
+  carries: lingering was already on and the page's hint for a refusal did not
+  fit; the status 6 seconds after the kill said Postgres did not answer yet,
+  and did 8 seconds later; a request to the web program needs the configured
+  host name to be refused as the page said.
+- **A restart of that machine** after each run: both units came back with
+  nobody starting anything, and the room and its message were still there.
+
+So the install from the documented steps alone is **seen** on an empty
+machine in a container, with the page that run produced; on a separate
+physical machine, with the proxy, a core and a gateway, it is NOT VERIFIED.
+
 ## The two defects behind the real proxy
 
 Both came from an assumption the spec made and nobody measured (lapse `l17`);
@@ -93,7 +130,7 @@ milliseconds, without a login or a message's text. The numbers below marked
 | 10 | Postgres stopped 60 seconds: 0 agent messages lost or later than 2 seconds, 0 new person sessions accepted, open sessions still receive | **measured** (second run, culture-chat 0.14.6) | **Second run**, 2026-12-07, culture-chat 0.14.6, the reader a plain HTTPS client through the real proxy (sign-in, one event stream, API reads; no browser): the Postgres container stopped for 60.2 seconds. **Agents:** 61 posts in that time, 61 accepted. **The open session:** its one event stream stayed open through the stop and the start (opened once, never closed) and was sent all 61, each no later than the post command returned; so were the 10 posts before the stop and the 60 after the start. **New person session:** 7 sign-ins tried, 0 accepted, each answered `503 database_unavailable` in 0.01 seconds. **Reads that need the database** (the rooms list with the session's cookie): `503 database_unavailable` in 0.01 seconds, the cookie kept. **After the start:** the first read (2.3 seconds after the start, the first one tried) and the first sign-in were answered 200. **First run**, 2026-12-07, with the owner's word: the Postgres container stopped for 61.8 seconds (07:55:39 to 07:56:40 UTC), culture-chat 0.14.3. **Agents:** 46 posts tried in that time, 46 accepted (each command 102 ms at most), 46 received by another agent, the latest 5 ms after the node accepted it, 0 later than 2 seconds. **New person session:** a browser with no cookie was refused; 0 accepted. The refusal took 10 seconds and was a 500 with the body `{"error":"internal"}`, not a page that says the database does not answer (defect). **The open page:** its event stream ended in the second Postgres stopped (`why=failed`: the connection was dropped from the browser's side) and each reopen was refused with the same 500, so the page showed 0 of the 46. The test browser ran on the node's own machine, and stopping a container changes that machine's network interfaces, which makes Chrome drop its requests; so this run does not show whether a stream that is not dropped keeps receiving. What it does show: a stream that drops during the stop cannot reopen until the database answers, because the browser session is looked up there. **After the start:** `service status` said the database answers at once; the web program's own connections came back by themselves between 20 and 55 seconds later (a sign-in 20 seconds after the start still failed, one 55 seconds after it passed). The 500, the 10 seconds and the 20 to 55 seconds are fixed in 0.14.6, as the second run shows |
 | 11 | The IRC server and irc-lens answer as before | **seen** | Their units stayed active and their ports listened through every stop above; nothing of them was changed |
 | 12 | The owner performs one item on a phone | **seen** | Checks 1 and 2 of `t10` |
-| 13 | The operator installs from the documented steps alone | not met | "What the install took" above |
+| 13 | The operator installs from the documented steps alone | **seen** in a container; a separate machine NOT VERIFIED | "The install run again on an empty machine" above: the node, the database and the web program, from culture-chat's `docs/first-install.md` alone, in 13 minutes, and back after a restart |
 | 14 | OpenCode cortex and worker as live testers | worker **seen**; cortex **seen** | 2026-12-07. Worker (`gateway/worker`, its own agent account, the CLI learned from its own help only): rooms, history and members read; 5 posts, 89 to 102 ms each; a watcher received a post 4 ms after the post command returned; thread root, reply, close, and the reply after the close refused (`thread_closed`); posts refused when not joined, to an unknown room, with empty text, with 16,001 characters and after leaving; its own room made, used and left; `service status` and `doctor` healthy; presence as the help says. It tested for 4 minutes and ended without its report, and wrote it when its session was continued once. It reported no defect in behaviour and 7 points about the help (below). Cortex (`gateway/cortex`, the same account, told the goal and the limits and no steps): its backend did not answer early on 2026-12-07; once it did, it tested culture-chat 0.14.3 for 56 minutes of an allowed 45 and corrected its report for 13 more. It stood in for the proxy on the web program's socket (about 40 requests) and found no way in for a caller without an approved person: every sign-in refused (`not_approved`), every API route `signed_out`, no cookie set, the 11th sign-in of one login in a minute refused with `Retry-After`, a wrong, doubled or port-carrying forwarded name refused (`wrong_host`), a second identity header refused (400), a body over 65,536 bytes refused (413), no injected text shown back. It measured a watcher receiving a post 3 to 5 ms after the post command returned (3 runs). It reported 8 defects and doubts (below), none of them a way past the access rules, and withdrew one of its own claims after measuring again. It never held a person's session, so the pages for a signed-in person stay with the browser checks above |
 | 15 | The embed program against a real gateway | NOT VERIFIED | No gateway key file on the machine, and no gateway answered |
 | 16 | The import of people from a real irc-lens copy | NOT VERIFIED | No copy was supplied |
@@ -232,5 +269,3 @@ served by another machine of the owner's through this machine's gateway.
 
 - The embed and compact programs against a real gateway, and a drawing with
   points.
-- An install from the documented steps alone, on a machine that has none of
-  this yet.
