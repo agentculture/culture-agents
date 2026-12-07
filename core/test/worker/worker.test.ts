@@ -11,9 +11,11 @@ import { runFile } from "../../src/store/files.js";
 import { checkLiveness, readWorkerIdentity } from "../../src/store/liveness.js";
 import { followEvents, readRecord, showRunAt } from "../../src/store/run-store.js";
 import type { FakeStep } from "../../src/worker/fake-driver.js";
-import { reconnectWorker, spawnWorker, type SpawnWorkerOptions } from "../../src/worker/spawn.js";
+import { reconnectWorker, spawnWorker, WorkerControl, type SpawnWorkerOptions } from "../../src/worker/spawn.js";
 import { DAEMON_HELPER, action, fakeDriver, killAfter, newRun, processExists, stateDir, waitFor } from "./helpers.js";
 
+/** The steer that moves a waiting run on. */
+const GO_ON = "go on";
 const START: FakeStep[] = [{ op: "started" }, { op: "output", data: { channel: "text", text: "Working" } }];
 
 async function start(t: TestContext, steps: FakeStep[], extra: Partial<SpawnWorkerOptions> = {}) {
@@ -83,7 +85,10 @@ test("a scripted run succeeds and every event and record written validates", asy
 test("with the daemon process SIGKILLed, the worker keeps appending and reaches its terminal event", async (t) => {
   const dir = stateDir(t);
   const run = newRun();
-  const steps: FakeStep[] = [...START, { op: "sleep", ms: 300 }, { op: "output", data: { channel: "text", text: "after" } }, { op: "completed" }];
+  // The run waits for a steer the test sends once the daemon is gone. A sleep here let the run
+  // end by itself before the daemon's exit was seen on a slow machine, and the liveness check
+  // below then failed for a worker that had done everything right.
+  const steps: FakeStep[] = [...START, { op: "await-steer", message: GO_ON }, { op: "output", data: { channel: "text", text: "after" } }, { op: "completed" }];
   const options: SpawnWorkerOptions = { stateDir: dir, run, driver: fakeDriver({ steps }), heartbeatMs: 50 };
   const daemon = spawn(process.execPath, [DAEMON_HELPER, JSON.stringify(options)], { stdio: ["ignore", "pipe", "inherit"] });
   t.after(() => daemon.kill("SIGKILL"));
@@ -94,6 +99,8 @@ test("with the daemon process SIGKILLed, the worker keeps appending and reaches 
   daemon.kill("SIGKILL");
   await once(daemon, "exit");
   assert.equal(checkLiveness(info.runDir).alive, true, "worker survives the daemon");
+  const reply = await new WorkerControl(info.runDir).steer(action(run, "steer"), GO_ON);
+  assert.ok(reply.ok, "the worker takes a steer with no daemon");
   const events = await drain(info.runDir, run.id);
   assert.ok(events.length > cursorAtKill, "events were appended after the daemon died");
   assert.ok(events.some((e) => e.kind === "run.output" && (e.data as { text: string }).text === "after"));

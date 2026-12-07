@@ -16,6 +16,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Refused in a unit: control characters, `#`, the wildcards `* ? [ ]`, a relative path for a setting that names a place, and an env file in a directory others may write. The unit file is written new (never through a link) and readable by its owner only.
 - The CLI's other verbs start on a platform without the `pwd` module.
 
+### Fixed
+
+- A core test that failed once in CI on a slow runner ("with the daemon process SIGKILLed, the worker keeps appending") no longer depends on time: the run waits for a steer the test sends after the daemon is gone, where it slept 300 ms and could end by itself first.
+
 ## [0.19.6] - 2026-12-02
 
 ### Added
