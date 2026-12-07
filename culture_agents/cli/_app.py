@@ -25,6 +25,7 @@ from culture_agents.cli._commands import agents as agents_cmd
 from culture_agents.cli._commands import branches as branches_cmd
 from culture_agents.cli._commands import cli as cli_cmd
 from culture_agents.cli._commands import runs as runs_cmd
+from culture_agents.cli._commands import service as service_cmd
 from culture_agents.cli._commands import whoami as whoami_cmd
 from culture_agents.cli._commands.doctor import cmd_doctor
 from culture_agents.cli._commands.explain import cmd_explain
@@ -57,6 +58,9 @@ _TOOLS: tuple[tuple[tuple[str, ...], str, Callable[..., Any], tuple[Flag, ...]],
     (("runs",), "result", runs_cmd.runs_result, runs_cmd.RESULT_FLAGS),
     (("branches",), "list", branches_cmd.branches_list, branches_cmd.LIST_FLAGS),
     (("branches",), "remove", branches_cmd.branches_remove, branches_cmd.REMOVE_FLAGS),
+    (("service",), "install", service_cmd.service_install, service_cmd.INSTALL_FLAGS),
+    (("service",), "status", service_cmd.service_status, ()),
+    (("service",), "uninstall", service_cmd.service_uninstall, service_cmd.UNINSTALL_FLAGS),
 )
 
 _META_HANDLERS = {

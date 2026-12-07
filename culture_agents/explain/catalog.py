@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from culture_agents.explain.catalog_branches import BRANCH_ENTRIES
 from culture_agents.explain.catalog_control import CONTROL_ENTRIES
+from culture_agents.explain.catalog_service import SERVICE_ENTRIES
 
 _ROOT = """\
 # agents
@@ -37,6 +38,8 @@ The CLI is built on agentfront: one registry of verbs and docs, so `learn`,
   the fleet members and a member's aliases.
 - `agents runs submit|list|show|attach|steer|cancel|answer|logs|result` — runs.
 - `agents branches list|remove` — the runs branches of a repository.
+- `agents service install|status|uninstall` — the core as a systemd user unit,
+  so it starts with the machine.
 
 `agents explain agents` is this root page. For the `agents agents` noun group
 use `agents explain agents list`, `agents explain agents status` and
@@ -156,4 +159,5 @@ ENTRIES: dict[tuple[str, ...], str] = {
     ("cli", "overview"): _CLI,
     **CONTROL_ENTRIES,
     **BRANCH_ENTRIES,
+    **SERVICE_ENTRIES,
 }

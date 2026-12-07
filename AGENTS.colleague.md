@@ -55,6 +55,14 @@ without chat.
   submit|list|show|attach|steer|cancel|logs|result|answer`, `agents branches list|remove`, plus `whoami`, `learn`,
   `explain`, `overview`, `doctor`, `cli overview`. With no core running they
   exit 2 with a hint.
+- `agents service install|status|uninstall` installs the core as the systemd
+  user unit `culture-agents-core.service` (`docs/core-service.md`): a dry run
+  unless `--apply`; it writes the unit, enables and starts it, waits for the
+  control socket, and prints `loginctl enable-linger <user>` when lingering is
+  off (never runs it). The unit starts with the machine when it is enabled and
+  lingering is on; a stop or restart of it leaves the workers of running runs
+  alone (`KillMode=process`; seen on a real machine with a throwaway unit and a detached child; a real run's worker across a restart of the unit is NOT VERIFIED). It installs and upgrades no core: the operator points
+  `--core-main` at a built `dist/src/daemon/main.js`.
 - D2 part one (single host, `docs/d2/part-one.md`): after a restart the core takes
   back live control of surviving workers; several runs may be active in one
   repository (no limit unless the operator configures one, then `limit_reached`);

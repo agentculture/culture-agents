@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.7] - 2026-12-07
+
+### Added
+
+- `agents service install|status|uninstall`: the core as the systemd user unit `culture-agents-core.service`, so it starts with the machine and restarts 5 s after a failure (a core started by hand did not come back after a restart, and culture-chat's run bridge restarted every 5 s until someone started it). `install` is a dry run unless `--apply`; with it, it writes the unit under `$XDG_CONFIG_HOME/systemd/user`, enables and starts it (or restarts it when one was installed) and waits for the control socket (`--wait`, 15 s by default; exit 2 naming `journalctl --user -u culture-agents-core.service` when it does not answer). `--core-main` (or `CULTURE_AGENTS_CORE_MAIN`) names the built daemon entry, `--node` the Node.js binary, `--env` takes `CULTURE_AGENTS_*` names and refuses secret-looking ones, `--env-file` takes only a file of the user with mode 0600 or stricter and never reads it. `install` and `status` report lingering and print `loginctl enable-linger <user>` when it is off, never running it. `status` exits 0 only when the unit is installed, active and the socket answers. No core is installed or upgraded. `docs/core-service.md`, `explain` entries, and the five prompt files say so.
+- The unit carries `KillMode=process`, so a stop or restart of it stops the core only and the workers of running runs are left for the next core to take back (with systemd's default every running run would end); a running core is restarted only when the unit's text changed. Seen with a throwaway unit and a detached child on a real machine; a real run's worker across a restart of the unit is NOT VERIFIED.
+- `install --apply` refuses to start the unit while a core that is not the unit answers on the socket, checks that the user manager loaded the file it wrote (a shell's `XDG_CONFIG_HOME` the manager does not have), checks that the unit is active after the socket answers, and refuses to drop an `Environment=` or `EnvironmentFile=` line of the installed unit without `--drop-settings`. A failed step is exit 2 and is not undone.
+- `status` is healthy only for an enabled unit, says `starts_with_machine`, and probes the socket the installed unit gives its core.
+- Refused in a unit: control characters, `#`, the wildcards `* ? [ ]`, a relative path for a setting that names a place, and an env file in a directory others may write. The unit file is written new (never through a link) and readable by its owner only.
+- The CLI's other verbs start on a platform without the `pwd` module.
+
+### Fixed
+
+- A core test that failed once in CI on a slow runner ("with the daemon process SIGKILLed, the worker keeps appending") no longer depends on time: the run waits for a steer the test sends after the daemon is gone, where it slept 300 ms and could end by itself first.
+
 ## [0.19.6] - 2026-12-02
 
 ### Added
