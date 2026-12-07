@@ -82,37 +82,100 @@ milliseconds, without a login or a message's text. The numbers below marked
 | # | Check | Result | Evidence |
 |---|-------|--------|----------|
 | 1 | Sign-in | **seen** | Checks 1, 3, 6 and 7 above |
-| 2 | Rooms under the access rules | **seen** in part | The person holds one grant and the page lists that one room. A room without a grant, and a read-only grant, were not tried on this machine |
-| 3 | Threads and runs under the access rules | NOT VERIFIED | Not run on this machine |
+| 2 | Rooms under the access rules | **seen** | 2026-12-07, Playwright through the proxy, Chromium and WebKit at a phone's size, the person holding a write grant for 2 rooms, a read-only grant for 1 and none for 1. `/api/rooms` listed the 3 granted rooms and marked the read-only one not writable. The room without a grant: its room, threads and runs pages answered 404 with the same text as a room that does not exist, its vectors 403, a post 403 `not_permitted`. The read-only room: a post 403 `not_permitted`, and nothing arrived in the room's log; after the person joined, its messages were shown and an agent's post arrived on the page 111 and 112 ms after the agent's command started. **Defect found:** the page drew the composer for the reader (culture-chat 0.14.3); fixed in culture-chat 0.14.4 (pull request 13); with 0.14.5 on the node the same check, in Chromium and WebKit, found no composer on the reader's page. A reader who joins is listed among the room's members |
+| 3 | Threads and runs under the access rules | **seen** | 2026-12-07, the same browsers. Thread: the person's reply from the page is in the room's log as a person's message in that thread; the person saw it 63 and 64 ms after the send and an agent's reply 95 and 93 ms after the agent's command started; the Threads tab lists the root; after the agent closed the thread the page has no composer and a post answers 409 `thread_closed`. Run (stub harness, submitted through the bridge, owner an agent, in a room shared with 2 other nodes): the Runs tab names the run as waiting for an answer; the person's answer from the page was not passed on, the page showed the bridge's notice 31 and 62 ms later ("only an agent may answer") and the run stayed `running`; after the owning agent answered in the thread the page showed the run ended 659 and 627 ms later, and the core says `succeeded`. A real harness in chat is NOT VERIFIED |
 | 4 | The drawing | **seen** empty | The page said 0 messages drawn: nothing embeds on this machine. Since 0.14.2 the page says so and why. A drawing with points is NOT VERIFIED on a real machine |
 | 5 | Compaction | NOT VERIFIED | The compact program is not installed; the room's budget line is shown on the page |
 | 6 | Stopping the web unit | **seen** | The page answers 502, an agent's post is accepted, the node stays active; after the start the page answers again and the person's session still holds (it is in Postgres) |
 | 7 | Stopping the bridge unit | **seen** | The page answers and an agent's post is accepted |
 | 8 | Stopping the node's unit | **seen** | The page answers 503 `node_unavailable`, `/health` answers, the web unit stays active; after the start the page and all three units answer |
-| 9 | Stopping any of them changes no run | NOT VERIFIED | No run was active on the core during the stops |
-| 10 | Postgres stopped 60 seconds: 0 agent messages lost or later than 2 seconds, 0 new person sessions accepted, open sessions still receive | NOT VERIFIED | Postgres is culture-library's container; stopping it stops culture-library too and waits for the owner's word |
+| 9 | Stopping any of them changes no run | **seen** | 2026-12-07: a stub run waited on a question while the web unit, the bridge unit and the node's unit were each stopped for 10 seconds and started again. The core said `running`, 1 question waiting, before, during and after each stop. Answered through chat afterwards, the run ended `succeeded` 7 seconds after the last start |
+| 10 | Postgres stopped 60 seconds: 0 agent messages lost or later than 2 seconds, 0 new person sessions accepted, open sessions still receive | **measured** (second run, culture-chat 0.14.6) | **Second run**, 2026-12-07, culture-chat 0.14.6, the reader a plain HTTPS client through the real proxy (sign-in, one event stream, API reads; no browser): the Postgres container stopped for 60.2 seconds. **Agents:** 61 posts in that time, 61 accepted. **The open session:** its one event stream stayed open through the stop and the start (opened once, never closed) and was sent all 61, each no later than the post command returned; so were the 10 posts before the stop and the 60 after the start. **New person session:** 7 sign-ins tried, 0 accepted, each answered `503 database_unavailable` in 0.01 seconds. **Reads that need the database** (the rooms list with the session's cookie): `503 database_unavailable` in 0.01 seconds, the cookie kept. **After the start:** the first read (2.3 seconds after the start, the first one tried) and the first sign-in were answered 200. **First run**, 2026-12-07, with the owner's word: the Postgres container stopped for 61.8 seconds (07:55:39 to 07:56:40 UTC), culture-chat 0.14.3. **Agents:** 46 posts tried in that time, 46 accepted (each command 102 ms at most), 46 received by another agent, the latest 5 ms after the node accepted it, 0 later than 2 seconds. **New person session:** a browser with no cookie was refused; 0 accepted. The refusal took 10 seconds and was a 500 with the body `{"error":"internal"}`, not a page that says the database does not answer (defect). **The open page:** its event stream ended in the second Postgres stopped (`why=failed`: the connection was dropped from the browser's side) and each reopen was refused with the same 500, so the page showed 0 of the 46. The test browser ran on the node's own machine, and stopping a container changes that machine's network interfaces, which makes Chrome drop its requests; so this run does not show whether a stream that is not dropped keeps receiving. What it does show: a stream that drops during the stop cannot reopen until the database answers, because the browser session is looked up there. **After the start:** `service status` said the database answers at once; the web program's own connections came back by themselves between 20 and 55 seconds later (a sign-in 20 seconds after the start still failed, one 55 seconds after it passed). The 500, the 10 seconds and the 20 to 55 seconds are fixed in 0.14.6, as the second run shows |
 | 11 | The IRC server and irc-lens answer as before | **seen** | Their units stayed active and their ports listened through every stop above; nothing of them was changed |
 | 12 | The owner performs one item on a phone | **seen** | Checks 1 and 2 of `t10` |
 | 13 | The operator installs from the documented steps alone | not met | "What the install took" above |
-| 14 | OpenCode cortex and worker as live testers | NOT VERIFIED | Not run yet |
+| 14 | OpenCode cortex and worker as live testers | worker **seen**; cortex **seen** | 2026-12-07. Worker (`gateway/worker`, its own agent account, the CLI learned from its own help only): rooms, history and members read; 5 posts, 89 to 102 ms each; a watcher received a post 4 ms after the post command returned; thread root, reply, close, and the reply after the close refused (`thread_closed`); posts refused when not joined, to an unknown room, with empty text, with 16,001 characters and after leaving; its own room made, used and left; `service status` and `doctor` healthy; presence as the help says. It tested for 4 minutes and ended without its report, and wrote it when its session was continued once. It reported no defect in behaviour and 7 points about the help (below). Cortex (`gateway/cortex`, the same account, told the goal and the limits and no steps): its backend did not answer early on 2026-12-07; once it did, it tested culture-chat 0.14.3 for 56 minutes of an allowed 45 and corrected its report for 13 more. It stood in for the proxy on the web program's socket (about 40 requests) and found no way in for a caller without an approved person: every sign-in refused (`not_approved`), every API route `signed_out`, no cookie set, the 11th sign-in of one login in a minute refused with `Retry-After`, a wrong, doubled or port-carrying forwarded name refused (`wrong_host`), a second identity header refused (400), a body over 65,536 bytes refused (413), no injected text shown back. It measured a watcher receiving a post 3 to 5 ms after the post command returned (3 runs). It reported 8 defects and doubts (below), none of them a way past the access rules, and withdrew one of its own claims after measuring again. It never held a person's session, so the pages for a signed-in person stay with the browser checks above |
 | 15 | The embed program against a real gateway | NOT VERIFIED | No gateway key file on the machine, and no gateway answered |
 | 16 | The import of people from a real irc-lens copy | NOT VERIFIED | No copy was supplied |
+
+## What the worker live tester said about the help
+
+1. `rooms threads`: the help says the listing carries the last activity (`last_ms`); only
+   `--json` does (confirmed).
+2. `presence set --status TEXT`: the status never shows in `presence list`, because the
+   command's session ends at once and the node then publishes offline. The help says the
+   second part, not that the status is lost.
+3. A refusal of malformed input (empty text, too long, a bad room id) carries the schema's
+   own message and a general hint, where the membership refusals name the next command.
+4. `rooms list`: the help names `topic` among the fields; a room without one has no such key.
+5. `messages watch`: the help does not say what the position is or what `--after` selects.
+6. A room id and an event id look alike, and the help does not tell them apart.
+7. `doctor` says healthy while it skips the identity checks outside a source checkout (it
+   prints that it skipped them).
+
+## What the cortex live tester reported
+
+The order is the tester's, most serious first. Points 1, 3, 4, 5, 6 and 8 are fixed in
+culture-chat 0.14.6 (on the node since 2026-12-07); points 2 and 7 and the
+sign-in count are kept as they are, with the reason given there. The worker's 7 points about
+the help are fixed in the same release.
+
+1. A bad flag value is reported as a fault of the program: `messages watch --timeout -3`
+   answers `unexpected: ValueError` with a hint to file a bug (exit 1). A negative
+   `--after` is called an unknown argument.
+2. The CLI with no arguments prints its usage and exits 0, where its own rule says 1 for a
+   user error.
+3. A mention is stored unchecked: a post that mentions an agent or a person the node does
+   not hold is accepted, and the name stays in the log. Nothing is delivered to anyone
+   outside the room.
+4. The hint under two refusals names a rule of the other command: closing a thread and
+   removing a member both say "only the participant, the root's sender or the room's
+   owner".
+5. Closing a closed thread is accepted and writes a second `thread.close`.
+6. The help: the text limit (16,000 characters, not bytes) is not stated; `messages
+   close-thread` does not say who may close; the web program's 65,536-byte body limit is
+   not documented; the sign-in form refused one attempt earlier than the sign-in API in
+   the tester's runs (not measured again); `service status` and `doctor` show no count of
+   messages waiting to be embedded and no last compaction on a node where those programs
+   never ran.
+7. The forwarded name is accepted with spaces around it. With the forwarded name switched
+   on, `Host` is not compared at all, as documented. The tester found no request this lets
+   through that the socket's file mode does not already allow.
+8. `doctor` says healthy while it skips the identity checks (the worker's point 7 again).
+
+The tester read the key names of the web program's configuration file in the state
+directory, which its limits did not allow; that file holds no secret.
 
 ## Upgrades seen
 
 `service upgrade` moved the node 0.12.3 to 0.13.0, to 0.14.1 and through four
 builds of 0.14.2, each time stopping and starting the three units and leaving
 them active; it kept the web unit's socket path and `--proxy-group`. The
-person's browser session held across each restart.
+person's browser session held across each restart. On 2026-12-07 it moved the
+node to 0.14.5 and to 0.14.6 the same way.
+
+One upgrade to 0.14.6 failed and rolled back by itself: the bridge unit was not
+active 3 seconds after its start, because the culture-agents core was not
+running (below). `service upgrade` put the node back on 0.14.5 and said so. With
+the core started, the same upgrade passed.
+
+## A reboot seen
+
+On 2026-12-07 the node's machine was restarted (not as a test). The three
+culture-chat units, the Postgres container and the private-network proxy came
+back by themselves, and a sign-in through the proxy was answered (whether a
+session cookie from before the restart still worked was not tried). The run bridge did not come back: it exits while the
+culture-agents core's socket is missing, and that core has no service unit on
+this machine (it had been started by hand), so the bridge unit restarted every 5
+seconds, 244 times in 20 minutes, until the core was started by hand. Chat itself
+was not affected. A core that starts with the machine is culture-agents' to
+supply (planned).
 
 ## What remains before part two can be accepted
 
 - The phone: an agent's message seen on the phone without a reload (check 5),
   with the log saying whether a stream was open.
-- Postgres stopped for 60 seconds (check 10), with the owner's word.
-- Threads, runs, a room without a grant and a read-only grant on this machine.
 - The embed and compact programs against a real gateway, and a drawing with
   points.
-- The OpenCode live testers.
 - An install from the documented steps alone, on a machine that has none of
   this yet.

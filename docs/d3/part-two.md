@@ -69,7 +69,8 @@ In culture-chat 0.14.0 (merged; it went through a code review whose findings wer
 - **`culture-chat service status` and `culture-chat doctor`** report whether Postgres answers, the
   age of the node's copy of people and grants, the messages waiting to be embedded, the last
   compaction per room and whether the gateway said hold, from small state files, without a
-  connection to Postgres or the gateway.
+  connection to Postgres or the gateway. On a node where the embed or the compact program
+  never ran, their line reads "not run on this node" and carries no count.
 - **Tests** that run one identity through the page, the Python client and a personal agent and
   compare the outcomes item by item, and boundary tests that forbid an HTTP client and a model
   endpoint outside the two gateway modules and any connection to the IRC server or irc-lens.
