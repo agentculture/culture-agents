@@ -31,7 +31,7 @@ DOC_URL = "https://github.com/agentculture/culture-agents/blob/main/docs/core-se
 #: Characters systemd reads as something else, or that hide what a line says: whitespace and
 #: control characters, quotes, a backslash, a specifier, a variable, a separator, a comment
 #: mark, and the wildcards an ``EnvironmentFile=`` path would be expanded by.
-_UNSAFE = re.compile(r"[\s\x00-\x1f\x7f%$\"'\\;#*?\[\]]")
+_UNSAFE = re.compile(r"[ %$\"'\\;#*?\[\]]")
 #: A setting that names a place: a relative value would mean one place to this CLI and another
 #: to the core, which the user manager starts in another directory.
 _PLACES = ("_SOCKET", "_DIR", "_BIN", "_MAIN")
@@ -54,7 +54,8 @@ def unit_path() -> Path:
 
 
 def _safe(label: str, value: str) -> str:
-    if _UNSAFE.search(value):
+    # Not printable covers control and invisible characters, and every whitespace but a space.
+    if _UNSAFE.search(value) or not value.isprintable():
         raise CliError(
             code=EXIT_USER_ERROR,
             message=f"{label} {value!r} cannot go in a unit: systemd would read it differently",
