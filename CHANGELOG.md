@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.7] - 2026-12-07
+
+### Added
+
+- `agents service install|status|uninstall`: the core as the systemd user unit `culture-agents-core.service`, so it starts with the machine and restarts 5 s after a failure (a core started by hand did not come back after a restart, and culture-chat's run bridge restarted every 5 s until someone started it). `install` is a dry run unless `--apply`; with it, it writes the unit under `$XDG_CONFIG_HOME/systemd/user`, enables and starts it (or restarts it when one was installed) and waits for the control socket (`--wait`, 15 s by default; exit 2 naming `journalctl --user -u culture-agents-core.service` when it does not answer). `--core-main` (or `CULTURE_AGENTS_CORE_MAIN`) names the built daemon entry, `--node` the Node.js binary, `--env` takes `CULTURE_AGENTS_*` names and refuses secret-looking ones, `--env-file` takes only a file of the user with mode 0600 or stricter and never reads it. `install` and `status` report lingering and print `loginctl enable-linger <user>` when it is off, never running it. `status` exits 0 only when the unit is installed, active and the socket answers. No core is installed or upgraded. `docs/core-service.md`, `explain` entries, and the five prompt files say so.
+
 ## [0.19.6] - 2026-12-02
 
 ### Added

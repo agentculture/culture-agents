@@ -29,6 +29,13 @@ host, part two across hosts) and D3 part one (D3 part two is built in culture-ch
   submit|list|show|attach|steer|cancel|logs|result|answer`, `agents branches list|remove`, plus the agent-first
   baseline (`whoami`, `learn`, `explain`, `overview`, `doctor`, `cli
   overview`);
+- `agents service install|status|uninstall`: the core as the systemd user
+  unit `culture-agents-core.service` (`docs/core-service.md`), so it starts
+  with the machine. A dry run unless `--apply`; `install --apply` writes the
+  unit, enables and starts it and waits for the control socket; lingering off
+  is reported with `loginctl enable-linger <user>`, which the CLI never runs.
+  It installs and upgrades no core: the operator points `--core-main` at a
+  built `dist/src/daemon/main.js`;
 - the D0 record in `docs/d0/` (inventory, compatibility matrix, decisions,
   probe results, the D1 acceptance record), the confirmed spec in
   `docs/specs/` and plan in `docs/plans/`;
@@ -241,6 +248,7 @@ agents agents list | status
 agents runs submit | list | show | attach | steer | cancel | logs | result   (built)
 agents runs answer                                                           (built, stub harness only)
 agents branches list | remove                                                (built)
+agents service install | status | uninstall                                  (built)
 agents runs pause | resume | artifacts                                       (planned)
 ```
 
