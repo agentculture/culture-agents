@@ -197,6 +197,37 @@ of two test accounts cannot be recovered (the node keeps only a hash), so a new
 acceptance account was made, and such files are kept outside the temporary
 directory since.
 
+## Embed and compact installed on the node
+
+2026-12-07, culture-chat 0.14.6. The owner's answers that day: the compact
+program asks for the gateway's default chat model, the key file is made from
+the owner's secrets store, and the embedding model stays `gemma2-embed`,
+served by another machine of the owner's through this machine's gateway.
+
+- **Installed.** The gateway's key was written to `gateway.env` in the node's
+  state directory (mode 0600) by the secrets store's own `run` verb; the key
+  was never printed or read. `compact.json` names the gateway's loopback
+  address and the model. `culture-chat service install` with the installed
+  units' own options plus `--with-embed --with-compact --apply` left the three
+  existing units unchanged (the dry run said so) and wrote and enabled the two
+  new ones. Both started and stayed active.
+- **The gateway, asked directly** (model gateway 0.99.0 on loopback, the key
+  injected, not printed). This machine hosts no model: every role is served by
+  proxy from other machines. The exact request the embed program sends
+  (`gemma2-embed`, 256 dimensions, prompt name `document`) was answered 200
+  with 256 numbers in 0.36 seconds. The gateway's default chat model was
+  answered 503 after 5 seconds: the machine that serves it was switched off.
+- **The hold, seen.** The gateway's `/status` said `admit: false`, reason
+  `unreachable`, because it counts only models hosted on its own machine, and
+  it took 3.0 seconds to say so (5 reads). The embed program waits 1 second
+  for it, so it logged "the gateway's status could not be read" and sent
+  nothing; `service status` said "embed: running; 230 waiting to be embedded;
+  the gateway said hold". Nothing was sent to the gateway and no vector was
+  written. That is the behaviour the design asks for when the gateway does not
+  admit. That an embedding which would have been answered is held, and that
+  the reason shown is not the gateway's own, is filed with the gateway's
+  project (lobes-cli issue 349).
+
 ## What remains before part two can be accepted
 
 - The embed and compact programs against a real gateway, and a drawing with
