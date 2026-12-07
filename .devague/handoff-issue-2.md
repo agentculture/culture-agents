@@ -12,9 +12,132 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## D3 part two: acceptance under way on the real node (written 2026-12-03)
+## D3 part two: what is left before it can be accepted (written 2026-12-07)
 
-Start here. The governing request is still: deliver gate D3 of issue 2 through the devague
+Start here. The governing request is unchanged: deliver gate D3 of issue 2 through the devague
+flow. Plan `d3-part-two` has two tasks left, `t10` (the phone, now done with the owner) and
+`t19` (acceptance on the real node), then `/validate-delivery` and `/summarize-delivery`. The
+record of what was run is `docs/d3/part-two-acceptance.md` on branch
+`runs/d3-part-two-acceptance` (committed locally, **not pushed**; `main` has moved to 0.19.7
+since, so merge it in before the pull request).
+The status page for the owner is the artifact "Issue 2 Reorganization Map"
+(<https://claude.ai/artifact/RoWVa9am389rfeHhFxEpD7>, updated 2026-12-07, D3 tab); republish
+it from `.local/share/culture-agents/acceptance/map/issue-2-map.html` under the home directory.
+
+### What runs on the real node now
+
+- culture-chat 0.14.6 from `main`: the chat node, the run bridge and the web program, three
+  user units, enabled and active; the web program behind the private network's proxy.
+- culture-agents 0.19.7: the core as the user unit `culture-agents-core.service`, installed
+  with `agents service install --apply` from the published npm package (under
+  `.local/share/culture-agents/core-current` in the home directory). The unit carries
+  `CULTURE_AGENTS_HARNESS_STUB=1` for the acceptance runs; take it out after acceptance.
+- Postgres is culture-library's container on loopback (restart policy `unless-stopped`).
+  Lingering is on for the user, so the user units start with the machine.
+- Accounts on the node: the bridge, the web program, the owner's, one acceptance agent
+  (`<node>-acc`, a member of the rooms `part-two` and `accept-relay`), and two made on
+  2026-12-07 for the programs below (`<node>-embed` with the embed mark and `<node>-compact`
+  with the compactor mark, both for the room `part-two`). Two older test accounts are revoked.
+- The owner holds a write grant on `part-two` and `accept-relay` and a read grant on
+  `acc-read`; `acc-none` has no grant.
+
+### Done since the note below
+
+All of it is in the acceptance record, with the numbers.
+
+- Access rules, threads and runs through the real proxy in Chromium and WebKit.
+- The owner's phone, on 0.14.6: an agent's message with no reload, the owner's post, a draft
+  kept, the page caught up after the phone was locked, the read-only room.
+- Each unit stopped in turn while a run waited on a question: the run was not changed.
+- Postgres stopped for 60 seconds, twice. The second run (0.14.6, a plain HTTPS reader, not a
+  browser): 61 of 61 agent posts reached an open person session, 0 sign-ins accepted, each
+  refused in 0.01 s with `503 database_unavailable`, the first request after the start answered.
+- OpenCode worker and cortex as live testers. Their defects are fixed in culture-chat 0.14.6.
+- A restart of the machine (not a test): chat, Postgres and the proxy came back, the core did
+  not. That led to `agents service` (culture-agents pull request 33, 0.19.7).
+- A stub run across a restart of the core's unit: same worker process, answered through chat,
+  `succeeded`.
+- Merged on 2026-12-07: culture-chat pull requests 13, 14, 15 (0.14.4 to 0.14.6),
+  culture-library 57 (0.20.7), culture-agents 33 (0.19.7). Nothing of ours is open.
+
+### What is left, in order
+
+1. **Embed and compact against a real gateway** (the owner confirmed they are part of this
+   acceptance).
+   - Found: the model gateway answers on loopback port 8001 of the node's machine. Its
+     `/status` said `admit: false`, reason `unreachable` (every backend unreachable) on
+     2026-12-07, so the programs would hold every request until the owner brings the backends
+     up.
+   - Ready: the two accounts above; `embed.env` (the embed role's database address, from
+     2026-12-03, plus the account's lines) and `compact.env` in the chat's state directory,
+     mode 0600, never printed; `embed.json` there with the gateway's address.
+   - Missing: `gateway.env` in the state directory (mode 0600, one line,
+     `CULTURE_CHAT_GATEWAY_KEY=...`; the owner creates it, never read or print it), and
+     `compact.json` (`{"gateway": "http://127.0.0.1:8001", "model": "<chat model>"}`), which
+     waits for the owner's choice of model. The gateway's default chat model is the one its
+     "primary" backend serves; that was the recommendation.
+   - Risk: culture-chat asks for the embedding model `gemma2-embed` with 256 dimensions
+     (design decision 10). The gateway's embed backend serves another model name. If the
+     gateway refuses the name, culture-chat needs the model name made configurable: a small
+     pull request there.
+   - Then: `culture-chat service install` again with `--with-embed --with-compact`, keeping
+     the options the installed units carry (`--listen`, `--proxy-group root`, the web socket
+     path: read them from the installed units first), and test a drawing with points and one
+     compaction (set a low budget for a test room in `compact.json`, or ask with
+     `culture-chat rooms compact <room>`). Record both.
+2. **One reboot of the node's machine**, at the owner's word, after step 1 (the owner's order:
+   "test core after we add embed and compact"). Expect every unit, Postgres and the proxy
+   back with nobody starting anything, and the bridge connected to the core. Tell the owner
+   first: everything on that machine goes down for a minute or two.
+3. **An install from the documented steps alone** on a machine that has none of this. The
+   owner names the machine and gives the go; nothing is installed on a remote machine without it.
+4. **Close part two here:** one pull request from `runs/d3-part-two-acceptance` with the
+   record, `docs/d3/part-two.md`, the five prompt files (they still say part two is "built in
+   culture-chat, not accepted", name culture-chat 0.14.0 and say the web program is not
+   installed on the real node), this note, and a version bump (0.19.8). Then
+   `/validate-delivery` and `/summarize-delivery`.
+
+### Open with the owner
+
+- The compaction model's name; the key file; the backends (step 1).
+- Who the operator is on the page (an `operators` list in the web program's configuration,
+  empty by default), and whether the drawing is a page of its own.
+- The irc-lens list in `docs/d3/part-two.md`: 14 of 35 items missing without a decision.
+- The import of people from a real irc-lens copy (none was supplied; recorded NOT VERIFIED).
+- Lapses `l16` and `l17` (proposed, not answered).
+- Older, still open: a real harness on aarch64, a real Langfuse, secrets by file or
+  descriptor, real ask paths for Claude Code and OpenCode.
+- At the end of all phases: remind the owner to rotate the gateway key (a key was once
+  printed into a subagent's transcript; the owner said it is not urgent).
+
+### Working rules that cost time when forgotten
+
+- **Nothing that must outlive a turn goes in the session's temporary directory.** A restart
+  of the machine emptied it on 2026-12-07 and took two test accounts' secrets, the test
+  scripts and the reviewers' reports with it. Kept instead in
+  `.local/share/culture-agents/acceptance/` under the home directory (mode 0700): the
+  acceptance account's secret (0600, never printed), `cc.sh` (culture-chat as that account),
+  `pg_stop.py` (the Postgres stop with a non-browser reader), the last review report, the
+  map's source.
+- The node's real name, addresses, user names, the owner's email, keys and home paths stay
+  out of every tracked file; examples use the node `thor`. The steward check in CI also
+  refuses a path that starts with a tilde in a tracked Markdown file.
+- CI in both repositories fails on any open SonarCloud issue. The ones met this week: a
+  string literal three times, two calls inside one `pytest.raises` or `pytest.warns`, a
+  two-part `assert`, a world-readable file mode, an overlap inside a regular expression's
+  character class.
+- Review before merge found a must-fix in three of the four pull requests of 2026-12-07
+  after CI was green. Keep the independent reviewer (Opus, given the diff and questions, not
+  conclusions).
+- The owner merges. `gh pr merge` is refused by the permission check.
+- One OpenCode run at a time, 45 minutes, at most 3 subagents; subagents on Opus, Sonnet or
+  Haiku. A live tester is told the goal, where things are and the limits, not the steps.
+- Never read or print the env files, the `tokens` directories or anything under the model
+  gateway's own directory; never start or install on a remote machine without the owner's go.
+
+## D3 part two: acceptance under way on the real node (written 2026-12-03, superseded above)
+
+The governing request is still: deliver gate D3 of issue 2 through the devague
 flow; what is left is tasks `t10` and `t19` of the plan `d3-part-two`, then
 `/validate-delivery` and `/summarize-delivery`. The record of what was run is
 `docs/d3/part-two-acceptance.md` (on branch `runs/d3-part-two-acceptance`, committed, not
