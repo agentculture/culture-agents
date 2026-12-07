@@ -72,7 +72,7 @@ milliseconds, without a login or a message's text. The numbers below marked
 | 2 | The owner's post reaches an agent on the node in under 2 seconds | **seen**, not measured | Two posts from the phone are in the room's log (06:09:39 and 06:19:53 UTC) and an agent's replay returned both. No agent was listening live at either moment, so no delay was taken |
 | 3 | A forged user statement sent through the proxy arrives replaced | **seen** | A stand-in on the socket captured what the proxy sent for a request carrying a made-up `Tailscale-User-Login`: the real login, no trace of the made-up one. A sign-in sent that way signed in the real person |
 | 4 | A device with no user is refused | NOT VERIFIED | No tagged device was at hand. The program refuses a request with no statement with 401 (seen on the socket directly, without the proxy) |
-| 5 | An agent's message is seen on the phone in under 2 seconds | NOT VERIFIED on the phone | The owner saw no answer on the phone. The log shows the phone's event streams ending after 15 to 150 seconds with no event written and none open when the agent answered; the cause on the phone is not known (the browser in the background is a guess) |
+| 5 | An agent's message is seen on the phone in under 2 seconds | **seen** on the phone (2026-12-07, culture-chat 0.14.6), not timed | **First try** (culture-chat 0.14.1): the owner saw no answer on the phone; the log shows the phone's event streams ending after 15 to 150 seconds with no event written and none open when the agent answered. **Second try**, 2026-12-07, culture-chat 0.14.6, the owner's phone on the private network: with the room open, an agent posted at 17:16:41 UTC and the owner reported seeing the message "as it was posted", with no reload; the web program's log shows one stream of the owner open from 17:14:24 UTC for 301 seconds with 2 events written (this message and the owner's own post). The delay was not measured on the phone. **The owner's post** from the phone at 17:17:24 UTC is in the room's log as a person's and was read back by an agent. **A draft**: text typed in the message box and not sent was still there after the owner left the browser and came back. **A locked phone**: the stream ended (`why=failed`) while the phone was locked; an agent posted at 17:24:51 UTC; when the owner unlocked it at 17:25:09 UTC the page fetched itself again and opened a new stream (both in the log), and the owner reported the message there without a reload |
 | 6 | The same through the proxy from a phone-sized browser on the machine | **measured** | Playwright 1.65 through the real proxy, Chromium at a Pixel 7's size and WebKit at an iPhone 14's: sign-in to the room shown 203 and 421 ms; the agent's answer on the page 134 and 143 ms after the person's send, without a reload; an agent's post after the page sat idle 35 seconds on the page 93 ms after the agent's command started (both). Log: each event written to the page 3 to 4 ms after the node accepted it. No sideways scroll at phone width |
 | 7 | A sign-in from another site is refused | **seen** | `POST /api/session` with another Origin through the proxy: 403 |
 | 8 | The event stream holds through the proxy | **measured** | A stream held 70 seconds through the proxy over HTTP/2: an event 22 ms after the node accepted it (log), 4 heartbeats |
@@ -185,8 +185,8 @@ directory since.
 
 ## What remains before part two can be accepted
 
-- The phone: an agent's message seen on the phone without a reload (check 5),
-  with the log saying whether a stream was open.
+- The phone: the read-only room's page (no message box) was not reported back
+  by the owner.
 - The embed and compact programs against a real gateway, and a drawing with
   points.
 - An install from the documented steps alone, on a machine that has none of
