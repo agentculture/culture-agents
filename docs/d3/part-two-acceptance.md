@@ -168,8 +168,20 @@ session cookie from before the restart still worked was not tried). The run brid
 culture-agents core's socket is missing, and that core has no service unit on
 this machine (it had been started by hand), so the bridge unit restarted every 5
 seconds, 244 times in 20 minutes, until the core was started by hand. Chat itself
-was not affected. A core that starts with the machine is culture-agents' to
-supply (planned).
+was not affected. The owner's decision the same day: the core must start with
+the machine. A user service unit for the published core 0.19.6 was then written
+by hand on this node and enabled; the bridge came back within seconds, the
+runs from before the restart were all listed, and a stub run submitted through
+the bridge ended `succeeded` with its result posted in the room. That the unit
+brings the core back at the next restart of the machine is NOT VERIFIED: no
+restart was made to try it. A CLI verb that installs the unit is being added
+to culture-agents (planned).
+
+The restart also emptied the temporary directory where the testers' account
+secrets, the test scripts and the live testers' reports were kept; the secrets
+of two test accounts cannot be recovered (the node keeps only a hash), so a new
+acceptance account was made, and such files are kept outside the temporary
+directory since.
 
 ## What remains before part two can be accepted
 
