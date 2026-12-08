@@ -22,7 +22,8 @@ files and this note; `/validate-delivery` and `/summarize-delivery` follow it.
 - **On the node now:** culture-chat 0.14.9 from `main` (five user units: node, bridge, web,
   embed, compact), the culture-agents core as a user unit, lobes model gateway 0.100.0. Two
   restarts of the machine on 2026-12-09: everything came back by itself.
-- **Still NOT VERIFIED** (the record gives each reason): a device with no user at the proxy, a
+- **Still NOT VERIFIED** (the record gives each reason): a device with no user at the proxy, an open
+  browser page through a database stop after the fix, a
   compaction started by the budget, a real harness in chat, the install on a separate physical
   machine, the compact program's pause on the node, the import of people from a real irc-lens
   copy.

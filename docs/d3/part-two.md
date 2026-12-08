@@ -13,8 +13,7 @@ the design record the owner approved is `docs/d3/part-two-design.md`. Part one i
 This repository holds almost none of it: the core has no chat code and the control API is
 unchanged at 4.1. What belongs to part two here is the gateway admission read fix (0.19.5), these
 records and the prompt files. Everything else is in the sibling repository culture-chat:
-0.13.0 and 0.14.0 are merged (both on 2026-12-02), and 0.14.1 to 0.14.9 are fixes and documentation
-from the acceptance.
+0.13.0 and 0.14.0 are merged (both on 2026-12-02), and 0.14.1 to 0.14.9 are what the acceptance changed (fixes, documentation, and the settings it found missing: the proxy group for the web socket, the page's public name behind the proxy, the embedding model; culture-chat's changelog lists each).
 
 ## Who it is for
 
@@ -241,7 +240,7 @@ These are open, not settled:
 
 These sentences are the same in the five prompt files.
 
-- Part two was exercised on one real machine only, the x86_64 node (`docs/d3/part-two-acceptance.md`; culture-chat 0.14.1 to 0.14.9, with the web, embed and compact programs and a real model gateway): the owner on a phone, the access rules in two browsers, the drawing and a compaction read in a browser, each unit stopped, Postgres stopped for 60 seconds, the install from the documented steps in a container, and two restarts of the machine. NOT VERIFIED: a device with no user at the proxy, a compaction started by the budget, a real harness in chat, the install on a separate physical machine, the compact program's pause on the node, and the import of people from a real irc-lens copy. The owner has not accepted part two.
+- Part two was exercised on one real machine only, the x86_64 node (`docs/d3/part-two-acceptance.md`; culture-chat 0.14.1 to 0.14.9, with the web, embed and compact programs and a real model gateway): the owner on a phone, the access rules in two browsers, the drawing and a compaction read in a browser, each unit stopped, Postgres stopped for 60 seconds, the install from the documented steps in a container, and two restarts of the machine. NOT VERIFIED: a device with no user at the proxy, an open browser page through a database stop after the fix, a compaction started by the budget, a real harness in chat, the install on a separate physical machine, the compact program's pause on the node, and the import of people from a real irc-lens copy. The owner has not accepted part two.
 - Boundaries: the IRC stack and irc-lens run unchanged beside culture-chat, nothing is migrated or archived and message history is not imported; the page has no public address; guests are off; there are no direct messages; resident agents in chat are a later delivery (owner decision), and the voice and ask agents are not moved.
 - Not built (planned): an agent asking for a compaction, thread compaction, a query for a room's messages (pages replay the room's log), the design's web fonts, password sign-in (D6).
 - Open owner decisions: who the operator is on the page (an `operators` list in the web program's configuration, empty by default, chosen by the builder), the compact program's model name, and whether the drawing is a page of its own.
