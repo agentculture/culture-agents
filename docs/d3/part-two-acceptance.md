@@ -356,6 +356,14 @@ lingering on). Nothing was started by hand. Two minutes after the start:
   program. This is the limit written above, seen for real; culture-chat
   0.14.9 (pull request 18, reviewed, not merged) keeps the message waiting
   instead. The node has not run 0.14.9: NOT VERIFIED.
+- **A second restart, the same day.** The owner updated the machine and
+  restarted it again; afterwards this machine reached every other machine
+  (their paths over the private network had changed). Again every unit came
+  back by itself, with the same two units started three times. The embed
+  program held while the gateway was not answering yet ("1 waiting": the
+  message set aside before, tried again after the restart as documented),
+  then embedded it and a new message: the page's vectors request answered
+  232 vectors for 232 messages.
 
 ## What remains before part two can be accepted
 
