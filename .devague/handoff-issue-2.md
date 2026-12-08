@@ -39,7 +39,6 @@ files and this note; `/validate-delivery` and `/summarize-delivery` follow it.
 
 ## D3 part two: what is left before it can be accepted (written 2026-12-07, superseded above)
 
-
 The governing request is unchanged: deliver gate D3 of issue 2 through the devague
 flow. Plan `d3-part-two` had two tasks left, `t10` (the phone, now done with the owner) and
 `t19` (acceptance on the real node), then `/validate-delivery` and `/summarize-delivery`. The
