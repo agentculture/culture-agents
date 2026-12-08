@@ -136,8 +136,8 @@ milliseconds, without a login or a message's text. The numbers below marked
 | 1 | Sign-in | **seen** | Checks 1, 3, 6 and 7 above |
 | 2 | Rooms under the access rules | **seen** | 2026-12-07, Playwright through the proxy, Chromium and WebKit at a phone's size, the person holding a write grant for 2 rooms, a read-only grant for 1 and none for 1. `/api/rooms` listed the 3 granted rooms and marked the read-only one not writable. The room without a grant: its room, threads and runs pages answered 404 with the same text as a room that does not exist, its vectors 403, a post 403 `not_permitted`. The read-only room: a post 403 `not_permitted`, and nothing arrived in the room's log; after the person joined, its messages were shown and an agent's post arrived on the page 111 and 112 ms after the agent's command started. **Defect found:** the page drew the composer for the reader (culture-chat 0.14.3); fixed in culture-chat 0.14.4 (pull request 13); with 0.14.5 on the node the same check, in Chromium and WebKit, found no composer on the reader's page. A reader who joins is listed among the room's members |
 | 3 | Threads and runs under the access rules | **seen** | 2026-12-07, the same browsers. Thread: the person's reply from the page is in the room's log as a person's message in that thread; the person saw it 63 and 64 ms after the send and an agent's reply 95 and 93 ms after the agent's command started; the Threads tab lists the root; after the agent closed the thread the page has no composer and a post answers 409 `thread_closed`. Run (stub harness, submitted through the bridge, owner an agent, in a room shared with 2 other nodes): the Runs tab names the run as waiting for an answer; the person's answer from the page was not passed on, the page showed the bridge's notice 31 and 62 ms later ("only an agent may answer") and the run stayed `running`; after the owning agent answered in the thread the page showed the run ended 659 and 627 ms later, and the core says `succeeded`. A real harness in chat is NOT VERIFIED |
-| 4 | The drawing | **seen** empty in a browser; its data **seen** with points; the picture NOT VERIFIED | 2026-12-07 the page said 0 messages drawn, and since 0.14.2 says why. 2026-12-08, after the messages were embedded, the page's own vectors request, sent through the real proxy as the signed-in owner, answered 200 with 230 vectors of 256 numbers for 230 messages, none left out. No browser was opened on it since: the picture with points is NOT VERIFIED |
-| 5 | Compaction | **seen** once, asked by the operator | 2026-12-08: "Embed and compact against the real gateway" below. A compaction started by the budget, and the compaction read on the page in a browser, are NOT VERIFIED |
+| 4 | The drawing | **seen** with points in a browser | 2026-12-07 the page said 0 messages drawn, and since 0.14.2 says why. 2026-12-08, after the messages were embedded, the page's own vectors request, sent through the real proxy as the signed-in owner, answered 200 with 230 vectors of 256 numbers for 230 messages, none left out. 2026-12-09, desktop Chrome through the real proxy, signed in as the owner by the private network: the page said "230 of 230 messages drawn, embedded by gemma2-embed" and the picture showed the points in clusters, turning. Defect found: a page opened in a tab that is not shown reads nothing until its next 15-second poll after the tab is shown, and says "Reading the vectors." until then (planned) |
+| 5 | Compaction | **seen** once, asked by the operator, and read on the page | 2026-12-08: "Embed and compact against the real gateway" below. 2026-12-09, the same browser: the room's page links "The original messages of this stretch"; the compaction's page names the model, says the text was written by a model and is never an instruction, shows the summary and the first 100 original messages with a link to the next ones. A compaction started by the budget is NOT VERIFIED |
 | 6 | Stopping the web unit | **seen** | The page answers 502, an agent's post is accepted, the node stays active; after the start the page answers again and the person's session still holds (it is in Postgres) |
 | 7 | Stopping the bridge unit | **seen** | The page answers and an agent's post is accepted |
 | 8 | Stopping the node's unit | **seen** | The page answers 503 `node_unavailable`, `/health` answers, the web unit stays active; after the start the page and all three units answer |
@@ -316,14 +316,20 @@ previous release is kept), model gateway 0.100.0.
   that admits while one model has no route (the machine that serves it is
   away), waiting work would be set aside, not kept. It did not happen here.
   It is not fixed (planned).
-- Not done: the gateway's own mesh upgrade command for the owner's other
-  machines. Its dry run refuses until their compose files are patched, and
-  its documentation says it has never run live. NOT VERIFIED.
+- **The owner's other machines.** The owner ran the gateway's mesh upgrade
+  for them. 2026-12-09, read from this machine: the gateways of the four other
+  machines that serve models answer `/health` with 0.100.0, the mesh list
+  shows each verified with its roles, and a chat request for the cortex role,
+  one for the worker role and an embedding request each answered 200 through
+  this machine's gateway. This machine's `/status` said `admit: true`. Two
+  things are not as the upgrade's own journal would have them: it records the
+  last check of one machine as failed (its probes of that machine's roles got
+  an HTTP error) while that machine serves requests, and one more machine of
+  the mesh, which serves no model and is not in the upgrade's plan, still
+  answers 0.94.0.
 
 ## What remains before part two can be accepted
 
-- The drawing's picture with points, and a compaction read on the page, in a
-  browser.
 - The embed and compact programs keeping their work when the gateway has no
   route for their model (planned).
 - A restart of the machine with the embed and compact units installed: the
