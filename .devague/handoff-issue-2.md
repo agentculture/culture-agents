@@ -12,6 +12,34 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
+## Start here (written 2026-12-09, 01:25 local, before a context compaction)
+
+The governing request is unchanged: deliver gate D3 of issue 2 through the devague flow. Part
+two's closing pull request (34, 0.19.8) is merged. What is owed, in order:
+
+1. **Pull request "D3 part two: corrections to the record" (0.19.9)** from
+   `runs/d3-part-two-record-fixes`: pull request 34 was merged one commit before the corrections
+   its review asked for (dates in local time, the outage check's limit, who can reach the proxy
+   socket, what 0.14.1 to 0.14.9 changed). The review threads on 34 already say "fixed", so this
+   one must merge. Read its checks and its bot comments, answer every thread, the owner merges.
+2. **`/validate-delivery`, then `/summarize-delivery`** for the plan `d3-part-two` (frame
+   `d3-part-two`). Neither has been run. The evidence is `docs/d3/part-two-acceptance.md`.
+3. **The owner's status page**, the artifact "Issue 2 Reorganization Map"
+   (<https://claude.ai/artifact/RoWVa9am389rfeHhFxEpD7>): update its D3 tab; its source is
+   `.local/share/culture-agents/acceptance/map/issue-2-map.html` under the home directory.
+4. **An answer the owner may come back to:** they saw that the test room has a compaction and
+   the drawing still shows all 233 points. That is the design (Decision 11: the originals always
+   stay; vectors are per message), and the builder said so. Whether the drawing should mark or
+   leave out compacted messages is the owner's to decide; nothing was built.
+5. **Tidy, with the owner's word where it deletes:** the worktrees
+   `../.worktrees.culture-chat/hold-on-no-route` and `../.worktrees.lobes-cli/admission-349`
+   (both merged); the test accounts and rooms on the node; the kept previous releases.
+
+Working rules that still hold: commit and push only for this delivery's pull requests; the owner
+merges; never print a secret or read an env file; one OpenCode run at a time with a 45-minute
+budget; subagents on sonnet, opus or haiku; nothing new on a remote machine without the owner's
+go; read the bot review comments before calling a pull request ready.
+
 ## D3 part two: exercised on the real node, waiting for the owner's acceptance (written 2026-12-09)
 
 Start here. Plan `d3-part-two`: `t10` and `t19` are done as far as the builder can run them;
@@ -22,7 +50,8 @@ files and this note; `/validate-delivery` and `/summarize-delivery` follow it.
 - **On the node now:** culture-chat 0.14.9 from `main` (five user units: node, bridge, web,
   embed, compact), the culture-agents core as a user unit, lobes model gateway 0.100.0. Two
   restarts of the machine on 2026-12-09: everything came back by itself.
-- **Still NOT VERIFIED** (the record gives each reason): a device with no user at the proxy, a
+- **Still NOT VERIFIED** (the record gives each reason): a device with no user at the proxy, an open
+  browser page through a database stop after the fix, a
   compaction started by the budget, a real harness in chat, the install on a separate physical
   machine, the compact program's pause on the node, the import of people from a real irc-lens
   copy.

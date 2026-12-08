@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.9] - 2026-12-09
+
+### Fixed
+
+- **The part two acceptance record, corrected after its review.** Pull request 34 merged one commit before these: the record says its dates are the node's local time (UTC+2); the database-stop check says its passing run held the stream with a plain HTTPS client and that an open browser page through a stop is NOT VERIFIED; the record names who can reach the web socket on the node (the group `root` has no member but root); and the prompt files and `docs/d3/part-two.md` say culture-chat 0.14.1 to 0.14.9 are what the acceptance changed, settings included, where they said fixes and documentation only. The handoff note starts with what is owed next.
+
 ## [0.19.8] - 2026-12-09
 
 ### Changed
