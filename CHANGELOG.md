@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.8] - 2026-12-09
+
+### Changed
+
+- **D3 part two exercised on a real machine.** `docs/d3/part-two-acceptance.md` is the record of tasks `t10` and `t19`: people in chat on the x86_64 node with culture-chat 0.14.1 to 0.14.9, the web, embed and compact programs and a real model gateway (the owner on a phone, the access rules in two browsers, the drawing and a compaction read in a browser, each unit stopped, Postgres stopped for 60 seconds, the install from the documented steps, two restarts of the machine), with what is NOT VERIFIED and why. `docs/d3/part-two.md`, the five prompt files and the handoff note say so. Part two is not accepted until the owner says so. No code changes.
+
 ## [0.19.7] - 2026-12-07
 
 ### Added

@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-02T05:25:44Z",
-  "updated": "2026-12-02T16:13:28Z",
+  "updated": "2026-12-03T06:13:54Z",
   "claims": [
     {
       "id": "c1",
@@ -1555,6 +1555,17 @@
       "skipped_check": "",
       "refs": [
         "culture-chat t16"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l17",
+      "code": "assumption-for-measurement",
+      "what": "The spec and the web program's code said the proxy runs as the program's user and forwards the browser's Host, and the tests' stand-in proxy was written to match. Neither was read from the real proxy before building: it runs as root (confined in the snap) and sends Host: localhost with X-Forwarded-Host. Both were found only at the real install on 2026-12-03 (502, then wrong_host on every request).",
+      "skipped_check": "capture what the real proxy sends to a unix: target, and as which user, before writing the socket rule and the guard",
+      "refs": [
+        "c56, t9, t10; culture-chat PR 11"
       ],
       "origin": "llm",
       "status": "proposed"
