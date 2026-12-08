@@ -78,8 +78,13 @@ off), told the goal and where to look and not the steps.
   set). The line was corrected. Fourth run, 7 minutes: no step failed. Both
   end states were checked by hand: both units active and enabled, Postgres
   answering, the web program answering, the agent's message in the room.
-- **A restart of that machine** after each run: both units came back with
-  nobody starting anything, and the room and its message were still there.
+- **A restart of that machine** after each of the first three runs: both
+  units came back with nobody starting anything, and the room and its message
+  were still there. After the later runs it was not restarted.
+- **A machine where units do not outlive the session** (lingering off), with
+  the same four sentences. Fifth run: the worker got through, and reported
+  what the page left it to work out about lingering; the page was corrected.
+  Sixth run: no step failed.
 
 So the install from the documented steps alone is **seen** on an empty
 machine in a container, with the page that run produced; on a separate
@@ -131,8 +136,8 @@ milliseconds, without a login or a message's text. The numbers below marked
 | 1 | Sign-in | **seen** | Checks 1, 3, 6 and 7 above |
 | 2 | Rooms under the access rules | **seen** | 2026-12-07, Playwright through the proxy, Chromium and WebKit at a phone's size, the person holding a write grant for 2 rooms, a read-only grant for 1 and none for 1. `/api/rooms` listed the 3 granted rooms and marked the read-only one not writable. The room without a grant: its room, threads and runs pages answered 404 with the same text as a room that does not exist, its vectors 403, a post 403 `not_permitted`. The read-only room: a post 403 `not_permitted`, and nothing arrived in the room's log; after the person joined, its messages were shown and an agent's post arrived on the page 111 and 112 ms after the agent's command started. **Defect found:** the page drew the composer for the reader (culture-chat 0.14.3); fixed in culture-chat 0.14.4 (pull request 13); with 0.14.5 on the node the same check, in Chromium and WebKit, found no composer on the reader's page. A reader who joins is listed among the room's members |
 | 3 | Threads and runs under the access rules | **seen** | 2026-12-07, the same browsers. Thread: the person's reply from the page is in the room's log as a person's message in that thread; the person saw it 63 and 64 ms after the send and an agent's reply 95 and 93 ms after the agent's command started; the Threads tab lists the root; after the agent closed the thread the page has no composer and a post answers 409 `thread_closed`. Run (stub harness, submitted through the bridge, owner an agent, in a room shared with 2 other nodes): the Runs tab names the run as waiting for an answer; the person's answer from the page was not passed on, the page showed the bridge's notice 31 and 62 ms later ("only an agent may answer") and the run stayed `running`; after the owning agent answered in the thread the page showed the run ended 659 and 627 ms later, and the core says `succeeded`. A real harness in chat is NOT VERIFIED |
-| 4 | The drawing | **seen** empty | The page said 0 messages drawn: nothing embeds on this machine. Since 0.14.2 the page says so and why. A drawing with points is NOT VERIFIED on a real machine |
-| 5 | Compaction | NOT VERIFIED | The compact program is not installed; the room's budget line is shown on the page |
+| 4 | The drawing | **seen** empty in a browser; its data **seen** with points; the picture NOT VERIFIED | 2026-12-07 the page said 0 messages drawn, and since 0.14.2 says why. 2026-12-08, after the messages were embedded, the page's own vectors request, sent through the real proxy as the signed-in owner, answered 200 with 230 vectors of 256 numbers for 230 messages, none left out. No browser was opened on it since: the picture with points is NOT VERIFIED |
+| 5 | Compaction | **seen** once, asked by the operator | 2026-12-08: "Embed and compact against the real gateway" below. A compaction started by the budget, and the compaction read on the page in a browser, are NOT VERIFIED |
 | 6 | Stopping the web unit | **seen** | The page answers 502, an agent's post is accepted, the node stays active; after the start the page answers again and the person's session still holds (it is in Postgres) |
 | 7 | Stopping the bridge unit | **seen** | The page answers and an agent's post is accepted |
 | 8 | Stopping the node's unit | **seen** | The page answers 503 `node_unavailable`, `/health` answers, the web unit stays active; after the start the page and all three units answer |
@@ -142,7 +147,7 @@ milliseconds, without a login or a message's text. The numbers below marked
 | 12 | The owner performs one item on a phone | **seen** | Checks 1 and 2 of `t10` |
 | 13 | The operator installs from the documented steps alone | **seen** in a container; a separate machine NOT VERIFIED | "The install run again on an empty machine" above: the node, the database and the web program, from culture-chat's `docs/first-install.md` alone, the last run with no guidance at all in 7 minutes with no step failing, and back after a restart |
 | 14 | OpenCode cortex and worker as live testers | worker **seen**; cortex **seen** | 2026-12-07. Worker (`gateway/worker`, its own agent account, the CLI learned from its own help only): rooms, history and members read; 5 posts, 89 to 102 ms each; a watcher received a post 4 ms after the post command returned; thread root, reply, close, and the reply after the close refused (`thread_closed`); posts refused when not joined, to an unknown room, with empty text, with 16,001 characters and after leaving; its own room made, used and left; `service status` and `doctor` healthy; presence as the help says. It tested for 4 minutes and ended without its report, and wrote it when its session was continued once. It reported no defect in behaviour and 7 points about the help (below). Cortex (`gateway/cortex`, the same account, told the goal and the limits and no steps): its backend did not answer early on 2026-12-07; once it did, it tested culture-chat 0.14.3 for 56 minutes of an allowed 45 and corrected its report for 13 more. It stood in for the proxy on the web program's socket (about 40 requests) and found no way in for a caller without an approved person: every sign-in refused (`not_approved`), every API route `signed_out`, no cookie set, the 11th sign-in of one login in a minute refused with `Retry-After`, a wrong, doubled or port-carrying forwarded name refused (`wrong_host`), a second identity header refused (400), a body over 65,536 bytes refused (413), no injected text shown back. It measured a watcher receiving a post 3 to 5 ms after the post command returned (3 runs). It reported 8 defects and doubts (below), none of them a way past the access rules, and withdrew one of its own claims after measuring again. It never held a person's session, so the pages for a signed-in person stay with the browser checks above |
-| 15 | The embed program against a real gateway | NOT VERIFIED | No gateway key file on the machine, and no gateway answered |
+| 15 | The embed program against a real gateway | **seen** | 2026-12-08: 230 waiting messages embedded, none set aside; "Embed and compact against the real gateway" below |
 | 16 | The import of people from a real irc-lens copy | NOT VERIFIED | No copy was supplied |
 
 ## What the worker live tester said about the help
@@ -275,7 +280,51 @@ served by another machine of the owner's through this machine's gateway.
   the reason shown is not the gateway's own, is filed with the gateway's
   project (lobes-cli issue 349).
 
+## Embed and compact against the real gateway
+
+2026-12-08, culture-chat 0.14.7 (upgraded with `service upgrade`; the
+previous release is kept), model gateway 0.100.0.
+
+- **The gateway's fix.** lobes-cli issue 349 was fixed in lobes-cli 0.100.0:
+  a gateway that hosts no model counts what it serves through other machines,
+  and answers `/status` from readings taken in the background. Three reviews
+  and an automated review found faults in the fix before it merged (among
+  them a status that could admit for a model no request would reach); they
+  were corrected in the same change.
+- **The gateway upgraded on this machine.** The upgrade steps of the gateway's
+  own documentation did not work here as written, twice, and each failure left
+  the running gateway untouched: this machine's deployment is built from two
+  of its three compose files, and its configuration looks for releases on a
+  test index that holds no final release. The gateway was rebuilt from the
+  same two files the running one was built from, with the test index switched
+  off for that one build. A copy of the configuration and a tag on the old
+  image were kept first. After the rebuild: `/health` said 0.100.0; `/status`
+  answered in 0.001 seconds (3 reads; 3.0 seconds before); 41 seconds after
+  the rebuild it said `admit: true` and listed what other machines serve,
+  among them the embedding model.
+- **Embed.** The embed and compact programs were stopped for the rebuild and
+  started after the gateway admitted. Within 40 seconds `service status` went
+  from "230 waiting to be embedded" to "0 waiting", and the log has no
+  message set aside.
+- **Compaction.** `culture-chat rooms compact` on a test room: 7 seconds
+  later the room's log held one `room.compaction` event covering 200
+  messages, made by the model `compact.json` names, with a summary of the
+  room that names its participants and what was tested on which day.
+  `service status` said "1 in all".
+- **Limit found.** The embed and compact programs treat a 404 from the
+  gateway as a refusal of the message or the stretch itself. With a gateway
+  that admits while one model has no route (the machine that serves it is
+  away), waiting work would be set aside, not kept. It did not happen here.
+  It is not fixed (planned).
+- Not done: the gateway's own mesh upgrade command for the owner's other
+  machines. Its dry run refuses until their compose files are patched, and
+  its documentation says it has never run live. NOT VERIFIED.
+
 ## What remains before part two can be accepted
 
-- The embed and compact programs against a real gateway, and a drawing with
-  points.
+- The drawing's picture with points, and a compaction read on the page, in a
+  browser.
+- The embed and compact programs keeping their work when the gateway has no
+  route for their model (planned).
+- A restart of the machine with the embed and compact units installed: the
+  restart recorded above was before they were. NOT VERIFIED.
