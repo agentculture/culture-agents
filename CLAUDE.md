@@ -12,7 +12,7 @@ Python CLI `agents` (package `culture_agents`, PyPI dist `culture-agents`),
 which is a client of the core.
 
 **Current state (be honest about this):** this is the D1 slice plus D2 (part one on a single
-host, part two across hosts) and D3 part one (D3 part two is built in culture-chat and not accepted), a control plane without chat. On disk:
+host, part two across hosts) and D3 part one (D3 part two is built in culture-chat, exercised on one real machine and not accepted by the owner yet), a control plane without chat. On disk:
 
 - a core daemon that serves the control API over a Unix socket, stores runs
   on disk (one detached worker process per run), and runs harnesses inside an
@@ -80,14 +80,14 @@ host, part two across hosts) and D3 part one (D3 part two is built in culture-ch
   - Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and joining culture-chat is its own later delivery, after part two is accepted (owner decision, planned).
   - The IRC stack and irc-lens still run beside culture-chat: nothing is migrated or archived, and message history is not carried over (owner decision).
 - D3 part two (people in chat; `docs/d3/part-two.md` says what a caller or operator may
-  rely on): built in culture-chat, not accepted. culture-chat 0.13.0 (merged) holds client
+  rely on): built in culture-chat and exercised on one real machine (`docs/d3/part-two-acceptance.md`); not accepted until the owner says so. culture-chat 0.13.0 (merged) holds client
   protocol 2 with a person's session, the registry of people and grants in Postgres, the access
   rules, five query frames, the web program with private-network sign-in and server-rendered
   pages, run notices, rewind points and scope-added replay on links, the people import and the
   database backup, and service units; culture-chat 0.14.0 (merged 2026-12-02) adds the embed program and the vectors, the drawing, compaction, and the part two
-  state in status and doctor. Here only the gateway admission read fix (0.19.5) belongs to
+  state in status and doctor; 0.14.1 to 0.14.9 are fixes and documentation from the acceptance. Here only the gateway admission read fix (0.19.5) belongs to
   part two: the core has no chat code. Gaps:
-  - No person feature of part two was exercised on a real machine: its acceptance record `docs/d3/part-two-acceptance.md` does not exist (planned); the page was not opened on a phone or behind the real private-network proxy, no real gateway was called by the embed or compact programs, and the import of people ran on made-up data only (all NOT VERIFIED). On 2026-12-02 three operator steps were done on the x86_64 node and nothing else: HTTPS was turned on for the private network, culture-library's restart published Postgres on loopback, and the node was upgraded to culture-chat 0.13.0 with `service upgrade`; the web, embed and compact programs are not installed there.
+  - Part two was exercised on one real machine only, the x86_64 node (`docs/d3/part-two-acceptance.md`; culture-chat 0.14.1 to 0.14.9, with the web, embed and compact programs and a real model gateway): the owner on a phone, the access rules in two browsers, the drawing and a compaction read in a browser, each unit stopped, Postgres stopped for 60 seconds, the install from the documented steps in a container, and two restarts of the machine. NOT VERIFIED: a device with no user at the proxy, a compaction started by the budget, a real harness in chat, the install on a separate physical machine, the compact program's pause on the node, and the import of people from a real irc-lens copy. The owner has not accepted part two.
   - Boundaries: the IRC stack and irc-lens run unchanged beside culture-chat, nothing is migrated or archived and message history is not imported; the page has no public address; guests are off; there are no direct messages; resident agents in chat are a later delivery (owner decision), and the voice and ask agents are not moved.
   - Not built (planned): an agent asking for a compaction, thread compaction, a query for a room's messages (pages replay the room's log), the design's web fonts, password sign-in (D6).
   - Open owner decisions: who the operator is on the page (an `operators` list in the web program's configuration, empty by default, chosen by the builder), the compact program's model name, and whether the drawing is a page of its own.
@@ -278,7 +278,7 @@ core plus Python CLI seam is decided, see `docs/d0/decisions.md`) → **D1** a
 single-host spike: dispatch, inspect, steer and cancel without chat → **D2** fleet and recovery → **D3** chat split → **D4**
 culture-rules integration → **D5** embodiment integration → **D6** migration
 and deprecation. D2 is built (part two accepted with the stub harness); D3 part one is built
-(`docs/d3/part-one.md`); D3 part two is built in culture-chat and not accepted
+(`docs/d3/part-one.md`); D3 part two is built in culture-chat, exercised on one real machine and not accepted by the owner yet
 (`docs/d3/part-two.md`); D4 to D6 are not (planned).
 
 ## Code architecture (what exists today)

@@ -2,11 +2,10 @@
 
 Part two of D3 (the chat split) is the people side: a person signs in to culture-chat from a
 browser, sees the rooms they hold a grant for, reads and posts, watches a room drawn from its
-vectors, and a room's context can be compacted. It is **built in culture-chat and not
-accepted**: no person feature of it was exercised on a real machine (on 2026-12-02 the x86_64
-node was upgraded to culture-chat 0.13.0, HTTPS was turned on for the private network and Postgres
-was published on loopback; the web, embed and compact programs are not installed), and its acceptance record
-`docs/d3/part-two-acceptance.md` does not exist yet (planned). The confirmed spec is
+vectors, and a room's context can be compacted. It is **built in culture-chat, exercised on
+one real machine, and not accepted until the owner says so**: on the x86_64 node the web, embed
+and compact programs run under culture-chat 0.14.9 against a real model gateway, and the record
+`docs/d3/part-two-acceptance.md` says what was measured, what was seen and what is NOT VERIFIED. The confirmed spec is
 `docs/specs/2026-12-02-d3-part-two.md`, the plan is `docs/plans/2026-12-02-d3-part-two.md`, and
 the design record the owner approved is `docs/d3/part-two-design.md`. Part one is
 `docs/d3/part-one.md`.
@@ -14,7 +13,8 @@ the design record the owner approved is `docs/d3/part-two-design.md`. Part one i
 This repository holds almost none of it: the core has no chat code and the control API is
 unchanged at 4.1. What belongs to part two here is the gateway admission read fix (0.19.5), these
 records and the prompt files. Everything else is in the sibling repository culture-chat:
-0.13.0 and 0.14.0 are merged (both on 2026-12-02).
+0.13.0 and 0.14.0 are merged (both on 2026-12-02), and 0.14.1 to 0.14.9 are fixes and documentation
+from the acceptance.
 
 ## Who it is for
 
@@ -241,7 +241,7 @@ These are open, not settled:
 
 These sentences are the same in the five prompt files.
 
-- No person feature of part two was exercised on a real machine: its acceptance record `docs/d3/part-two-acceptance.md` does not exist (planned); the page was not opened on a phone or behind the real private-network proxy, no real gateway was called by the embed or compact programs, and the import of people ran on made-up data only (all NOT VERIFIED). On 2026-12-02 three operator steps were done on the x86_64 node and nothing else: HTTPS was turned on for the private network, culture-library's restart published Postgres on loopback, and the node was upgraded to culture-chat 0.13.0 with `service upgrade`; the web, embed and compact programs are not installed there.
+- Part two was exercised on one real machine only, the x86_64 node (`docs/d3/part-two-acceptance.md`; culture-chat 0.14.1 to 0.14.9, with the web, embed and compact programs and a real model gateway): the owner on a phone, the access rules in two browsers, the drawing and a compaction read in a browser, each unit stopped, Postgres stopped for 60 seconds, the install from the documented steps in a container, and two restarts of the machine. NOT VERIFIED: a device with no user at the proxy, a compaction started by the budget, a real harness in chat, the install on a separate physical machine, the compact program's pause on the node, and the import of people from a real irc-lens copy. The owner has not accepted part two.
 - Boundaries: the IRC stack and irc-lens run unchanged beside culture-chat, nothing is migrated or archived and message history is not imported; the page has no public address; guests are off; there are no direct messages; resident agents in chat are a later delivery (owner decision), and the voice and ask agents are not moved.
 - Not built (planned): an agent asking for a compaction, thread compaction, a query for a room's messages (pages replay the room's log), the design's web fonts, password sign-in (D6).
 - Open owner decisions: who the operator is on the page (an `operators` list in the web program's configuration, empty by default, chosen by the builder), the compact program's model name, and whether the drawing is a page of its own.

@@ -12,10 +12,36 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## D3 part two: what is left before it can be accepted (written 2026-12-07)
+## D3 part two: exercised on the real node, waiting for the owner's acceptance (written 2026-12-09)
 
-Start here. The governing request is unchanged: deliver gate D3 of issue 2 through the devague
-flow. Plan `d3-part-two` has two tasks left, `t10` (the phone, now done with the owner) and
+Start here. Plan `d3-part-two`: `t10` and `t19` are done as far as the builder can run them;
+the record is `docs/d3/part-two-acceptance.md`. The closing pull request from
+`runs/d3-part-two-acceptance` (0.19.8) holds the record, `docs/d3/part-two.md`, the five prompt
+files and this note; `/validate-delivery` and `/summarize-delivery` follow it.
+
+- **On the node now:** culture-chat 0.14.9 from `main` (five user units: node, bridge, web,
+  embed, compact), the culture-agents core as a user unit, lobes model gateway 0.100.0. Two
+  restarts of the machine on 2026-12-09: everything came back by itself.
+- **Still NOT VERIFIED** (the record gives each reason): a device with no user at the proxy, a
+  compaction started by the budget, a real harness in chat, the install on a separate physical
+  machine, the compact program's pause on the node, the import of people from a real irc-lens
+  copy.
+- **Open with the owner:** the acceptance itself; the operators list; the drawing as its own
+  page; the irc-lens list (14 of 35 undecided); lapses `l16` and `l17`; removing the test
+  accounts and rooms and `CULTURE_AGENTS_HARNESS_STUB=1` after acceptance; rotating the gateway
+  key at the end of all phases (the owner's word: "by end of all phases").
+- **Filed elsewhere:** lobes-cli issues 351 (failover to another checkpoint), 352 (gateway
+  upgrade steps), 353 (rollout verify). Not filed: surfacing lane names from a gateway 404 in
+  culture-chat's embed and compact logs.
+- **Seen once, cause not found:** after the first restart this machine could not reach three
+  other machines over the private network (paths over IPv6 link-local); a second restart after a
+  system update cleared it.
+
+## D3 part two: what is left before it can be accepted (written 2026-12-07, superseded above)
+
+
+The governing request is unchanged: deliver gate D3 of issue 2 through the devague
+flow. Plan `d3-part-two` had two tasks left, `t10` (the phone, now done with the owner) and
 `t19` (acceptance on the real node), then `/validate-delivery` and `/summarize-delivery`. The
 record of what was run is `docs/d3/part-two-acceptance.md` on branch
 `runs/d3-part-two-acceptance` (committed locally, **not pushed**; `main` has moved to 0.19.7

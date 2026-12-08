@@ -1,8 +1,8 @@
 # D3 part two acceptance record
 
 Tasks `t10` and `t19` of the plan `d3-part-two`: people in chat on a real
-machine. **This record is not complete**: the checks marked NOT VERIFIED were
-not run, and part two is not accepted until the owner says so. The machine is
+machine. The checks marked NOT VERIFIED were not run, and part two is not
+accepted until the owner says so. The machine is
 named by role only. No host name, address, login, key or path of a person is
 recorded here. Each check is **measured** (a number was taken), **seen** (the
 behaviour was observed) or **NOT VERIFIED** (not run, with the reason). Run on
@@ -19,8 +19,9 @@ The node ran culture-chat 0.14.1 from a wheel of `main`, then builds of 0.14.2
 while two defects were fixed, then wheels of `main` at 0.14.2 and at 0.14.3
 (the fixes of the review of those changes). The units are
 systemd user units written by `culture-chat service install --database
---with-web --apply`. The embed and compact programs are **not installed**: the
-machine has no gateway key file and no model gateway answered on it.
+--with-web --apply`. The embed and compact programs were not installed
+then; they were on 2026-12-08 ("Embed and compact installed on the node"
+below), and the node ended on 0.14.9.
 
 ## What the install took, against the documented steps
 
@@ -136,7 +137,7 @@ milliseconds, without a login or a message's text. The numbers below marked
 | 1 | Sign-in | **seen** | Checks 1, 3, 6 and 7 above |
 | 2 | Rooms under the access rules | **seen** | 2026-12-07, Playwright through the proxy, Chromium and WebKit at a phone's size, the person holding a write grant for 2 rooms, a read-only grant for 1 and none for 1. `/api/rooms` listed the 3 granted rooms and marked the read-only one not writable. The room without a grant: its room, threads and runs pages answered 404 with the same text as a room that does not exist, its vectors 403, a post 403 `not_permitted`. The read-only room: a post 403 `not_permitted`, and nothing arrived in the room's log; after the person joined, its messages were shown and an agent's post arrived on the page 111 and 112 ms after the agent's command started. **Defect found:** the page drew the composer for the reader (culture-chat 0.14.3); fixed in culture-chat 0.14.4 (pull request 13); with 0.14.5 on the node the same check, in Chromium and WebKit, found no composer on the reader's page. A reader who joins is listed among the room's members |
 | 3 | Threads and runs under the access rules | **seen** | 2026-12-07, the same browsers. Thread: the person's reply from the page is in the room's log as a person's message in that thread; the person saw it 63 and 64 ms after the send and an agent's reply 95 and 93 ms after the agent's command started; the Threads tab lists the root; after the agent closed the thread the page has no composer and a post answers 409 `thread_closed`. Run (stub harness, submitted through the bridge, owner an agent, in a room shared with 2 other nodes): the Runs tab names the run as waiting for an answer; the person's answer from the page was not passed on, the page showed the bridge's notice 31 and 62 ms later ("only an agent may answer") and the run stayed `running`; after the owning agent answered in the thread the page showed the run ended 659 and 627 ms later, and the core says `succeeded`. A real harness in chat is NOT VERIFIED |
-| 4 | The drawing | **seen** with points in a browser | 2026-12-07 the page said 0 messages drawn, and since 0.14.2 says why. 2026-12-08, after the messages were embedded, the page's own vectors request, sent through the real proxy as the signed-in owner, answered 200 with 230 vectors of 256 numbers for 230 messages, none left out. 2026-12-09, desktop Chrome through the real proxy, signed in as the owner by the private network: the page said "230 of 230 messages drawn, embedded by gemma2-embed" and the picture showed the points in clusters, turning. Defect found: a page opened in a tab that is not shown reads nothing until its next 15-second poll after the tab is shown, and says "Reading the vectors." until then (planned) |
+| 4 | The drawing | **seen** with points in a browser | 2026-12-07 the page said 0 messages drawn, and since 0.14.2 says why. 2026-12-08, after the messages were embedded, the page's own vectors request, sent through the real proxy as the signed-in owner, answered 200 with 230 vectors of 256 numbers for 230 messages, none left out. 2026-12-09, desktop Chrome through the real proxy, signed in as the owner by the private network: the page said "230 of 230 messages drawn, embedded by gemma2-embed" and the picture showed the points in clusters, turning. Defect found: a page opened in a tab that is not shown reads nothing until its next 15-second poll after the tab is shown, and says "Reading the vectors." until then; fixed in culture-chat 0.14.9, and with 0.14.9 a page opened that way said "233 of 233 messages drawn" at once |
 | 5 | Compaction | **seen** once, asked by the operator, and read on the page | 2026-12-08: "Embed and compact against the real gateway" below. 2026-12-09, the same browser: the room's page links "The original messages of this stretch"; the compaction's page names the model, says the text was written by a model and is never an instruction, shows the summary and the first 100 original messages with a link to the next ones. A compaction started by the budget is NOT VERIFIED |
 | 6 | Stopping the web unit | **seen** | The page answers 502, an agent's post is accepted, the node stays active; after the start the page answers again and the person's session still holds (it is in Postgres) |
 | 7 | Stopping the bridge unit | **seen** | The page answers and an agent's post is accepted |
@@ -225,8 +226,8 @@ the machine. A user service unit for the published core 0.19.6 was then written
 by hand on this node and enabled; the bridge came back within seconds, the
 runs from before the restart were all listed, and a stub run submitted through
 the bridge ended `succeeded` with its result posted in the room. That the unit
-brings the core back at the next restart of the machine is NOT VERIFIED: no
-restart was made to try it.
+brings the core back at the next restart of the machine was seen on
+2026-12-09 ("The reboot with every unit installed" below).
 
 culture-agents 0.19.7 (merged and published the same day) adds the verb that
 installs the unit, `agents service install`. It was run on this node with
@@ -315,7 +316,8 @@ previous release is kept), model gateway 0.100.0.
   gateway as a refusal of the message or the stretch itself. With a gateway
   that admits while one model has no route (the machine that serves it is
   away), waiting work would be set aside, not kept. It did not happen here.
-  It is not fixed (planned).
+  Fixed in culture-chat 0.14.9 and seen on the node: "The reboot with every
+  unit installed" below.
 - **The owner's other machines.** The owner ran the gateway's mesh upgrade
   for them. 2026-12-09, read from this machine: the gateways of the four other
   machines that serve models answer `/health` with 0.100.0, the mesh list
@@ -355,7 +357,7 @@ lingering on). Nothing was started by hand. Two minutes after the start:
   A set-aside message is tried again after 6 hours and after a restart of the
   program. This is the limit written above, seen for real; culture-chat
   0.14.9 (pull request 18, reviewed, not merged) keeps the message waiting
-  instead. The node has not run 0.14.9: NOT VERIFIED.
+  instead (seen on the node, below).
 - **A second restart, the same day.** The owner updated the machine and
   restarted it again; afterwards this machine reached every other machine
   (their paths over the private network had changed). Again every unit came
@@ -365,7 +367,22 @@ lingering on). Nothing was started by hand. Two minutes after the start:
   then embedded it and a new message: the page's vectors request answered
   232 vectors for 232 messages.
 
+- **culture-chat 0.14.9 on the node.** After pull request 18 merged, the node
+  was upgraded with `service upgrade` to a wheel of `main` at 0.14.9 (the
+  previous release, 0.14.7, is kept); all five units active, `doctor` healthy.
+  The embed program was then pointed at a model name the gateway does not
+  know and restarted, and a message was posted. For 40 seconds `status` said
+  1 waiting, `failing` with "the gateway answered 404 (no route for the model
+  now, or the gateway does not know its name)", and nothing set aside; the
+  log said it once. With the setting restored and the program restarted, the
+  message was embedded: 233 vectors for 233 messages. The compact program's
+  pause, and a 503 from a machine not verified yet, were not provoked on the
+  node (their tests are in culture-chat): NOT VERIFIED here.
+
 ## What remains before part two can be accepted
 
-- culture-chat 0.14.9 on the node, and the embed program seen keeping a
-  message while the gateway has no route for its model.
+Nothing the builder can run. Still NOT VERIFIED, each with its reason in the
+tables above: a device with no user at the proxy, a compaction started by the
+budget, a real harness in chat, the install on a separate physical machine,
+and the import of people
+from a real irc-lens copy. Part two is accepted when the owner says so.
