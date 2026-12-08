@@ -328,9 +328,36 @@ previous release is kept), model gateway 0.100.0.
   the mesh, which serves no model and is not in the upgrade's plan, still
   answers 0.94.0.
 
+## The reboot with every unit installed
+
+2026-12-09, the owner restarted the node's machine at the builder's request
+(culture-chat 0.14.7, the five culture-chat units and the core's unit enabled,
+lingering on). Nothing was started by hand. Two minutes after the start:
+
+- **Every unit was back by itself**: the five culture-chat units and the
+  core's unit were active, the Postgres and gateway containers healthy,
+  `service status` and `doctor` healthy, the page's `/health` answered 200
+  through the proxy, and `agents agents list` answered. So the core's unit
+  does bring the core back with the machine.
+- **Two units started three times.** The node and the embed program each
+  exited twice in the first 10 seconds (the node could not bind its link
+  address before the private network was up; the embed program could not
+  reach the database before its container was) and were started again by
+  systemd, 5 seconds apart. The web, bridge and compact units and the core
+  started once.
+- **The first message posted after the restart was set aside.** After the
+  restart this machine no longer reached three of the owner's other machines
+  over the private network, among them the one that serves the embedding
+  model (their gateways timed out from here; the cause is in the network, not
+  in culture-chat, and was not found). The gateway still said `admit: true`
+  for what it could reach, answered the embedding request 404, and the embed
+  program (0.14.7) set the message aside at once: 231 messages, 230 vectors.
+  A set-aside message is tried again after 6 hours and after a restart of the
+  program. This is the limit written above, seen for real; culture-chat
+  0.14.9 (pull request 18, reviewed, not merged) keeps the message waiting
+  instead. The node has not run 0.14.9: NOT VERIFIED.
+
 ## What remains before part two can be accepted
 
-- The embed and compact programs keeping their work when the gateway has no
-  route for their model (planned).
-- A restart of the machine with the embed and compact units installed: the
-  restart recorded above was before they were. NOT VERIFIED.
+- culture-chat 0.14.9 on the node, and the embed program seen keeping a
+  message while the gateway has no route for its model.
