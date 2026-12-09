@@ -15,7 +15,7 @@ TypeScript core `@culture.dev/agents` (`core/`, Node 22 or newer) and the
 Python CLI `agents` (package `culture_agents`, PyPI dist `culture-agents`),
 which is a client of the core over a Unix socket.
 
-**Current state:** the D1 slice plus D2 (part one on a single host, part two across hosts) and D3 part one (D3 part two is built in culture-chat, exercised on one real machine and not accepted by the owner yet), a control plane
+**Current state:** the D1 slice plus D2 (part one on a single host, part two across hosts) and D3 part one (D3 part two is built in culture-chat, exercised on one real machine and accepted by the owner on 2026-12-09), a control plane
 without chat.
 
 - The core serves the control API on a Unix socket, stores runs on disk (one
@@ -69,14 +69,14 @@ without chat.
   - Resident agents still talk over the IRC stack: they start with the chat server down (culture 14.19.0, cultureagent 0.18.0), which is NOT VERIFIED on a real host, and joining culture-chat is its own later delivery, after part two is accepted (owner decision, planned).
   - The IRC stack and irc-lens still run beside culture-chat: nothing is migrated or archived, and message history is not carried over (owner decision).
 - D3 part two (people in chat; `docs/d3/part-two.md` says what a caller or operator may
-  rely on): built in culture-chat and exercised on one real machine (`docs/d3/part-two-acceptance.md`); not accepted until the owner says so. culture-chat 0.13.0 (merged) holds client
+  rely on): built in culture-chat and exercised on one real machine (`docs/d3/part-two-acceptance.md`); accepted by the owner on 2026-12-09, with the checks listed below still NOT VERIFIED. culture-chat 0.13.0 (merged) holds client
   protocol 2 with a person's session, the registry of people and grants in Postgres, the access
   rules, five query frames, the web program with private-network sign-in and server-rendered
   pages, run notices, rewind points and scope-added replay on links, the people import and the
   database backup, and service units; culture-chat 0.14.0 (merged 2026-12-02) adds the embed program and the vectors, the drawing, compaction, and the part two
   state in status and doctor; 0.14.1 to 0.14.9 are what the acceptance changed (fixes, documentation, and the settings it found missing: the proxy group for the web socket, the page's public name behind the proxy, the embedding model; culture-chat's changelog lists each). Here only the gateway admission read fix (0.19.5) belongs to
   part two: the core has no chat code. Gaps:
-  - Part two was exercised on one real machine only, the x86_64 node (`docs/d3/part-two-acceptance.md`; culture-chat 0.14.1 to 0.14.9, with the web, embed and compact programs and a real model gateway): the owner on a phone, the access rules in two browsers, the drawing and a compaction read in a browser, each unit stopped, Postgres stopped for 60 seconds, the install from the documented steps in a container, and two restarts of the machine. NOT VERIFIED: a device with no user at the proxy, an open browser page through a database stop after the fix, a compaction started by the budget, a real harness in chat, the install on a separate physical machine, the compact program's pause on the node, and the import of people from a real irc-lens copy. The owner has not accepted part two.
+  - Part two was exercised on one real machine only, the x86_64 node (`docs/d3/part-two-acceptance.md`; culture-chat 0.14.1 to 0.14.9, with the web, embed and compact programs and a real model gateway): the owner on a phone, the access rules in two browsers, the drawing and a compaction read in a browser, each unit stopped, Postgres stopped for 60 seconds, the install from the documented steps in a container, and two restarts of the machine. NOT VERIFIED: a device with no user at the proxy, an open browser page through a database stop after the fix, a compaction started by the budget, a real harness in chat, the install on a separate physical machine, the compact program's pause on the node, and the import of people from a real irc-lens copy. The owner accepted part two on 2026-12-09 with these left NOT VERIFIED.
   - Boundaries: the IRC stack and irc-lens run unchanged beside culture-chat, nothing is migrated or archived and message history is not imported; the page has no public address; guests are off; there are no direct messages; resident agents in chat are a later delivery (owner decision), and the voice and ask agents are not moved.
   - Not built (planned): an agent asking for a compaction, thread compaction, a query for a room's messages (pages replay the room's log), the design's web fonts, password sign-in (D6).
   - Open owner decisions: who the operator is on the page (an `operators` list in the web program's configuration, empty by default, chosen by the builder), the compact program's model name, and whether the drawing is a page of its own.
@@ -85,7 +85,7 @@ without chat.
   probe results; `docs/specs/` and `docs/plans/` hold the confirmed spec and
   plan; `spikes/` is throwaway probe code, never built or checked.
 
-**Not built:** automatic placement across hosts (planned), the acceptance of D3 part two and what its list marks (planned), D4 through D6, `pause`,
+**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), D4 through D6, `pause`,
 `resume` and delegation (both answer `unsupported`), `artifacts` (no route or
 verb) (planned), an ask path in the Claude Code and OpenCode drivers, Codex,
 chat code in the core (chat reaches a run only through culture-chat's run

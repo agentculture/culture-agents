@@ -1,8 +1,8 @@
 # D3 part two acceptance record
 
 Tasks `t10` and `t19` of the plan `d3-part-two`: people in chat on a real
-machine. The checks marked NOT VERIFIED were not run, and part two is not
-accepted until the owner says so. The machine is
+machine. The checks marked NOT VERIFIED were not run. The owner accepted part
+two on 2026-12-09 with those checks left NOT VERIFIED. The machine is
 named by role only. No host name, address, login, key or path of a person is
 recorded here. Each check is **measured** (a number was taken), **seen** (the
 behaviour was observed) or **NOT VERIFIED** (not run, with the reason). Run on
@@ -385,11 +385,12 @@ lingering on). Nothing was started by hand. Two minutes after the start:
   pause, and a 503 from a machine not verified yet, were not provoked on the
   node (their tests are in culture-chat): NOT VERIFIED here.
 
-## What remains before part two can be accepted
+## What remains NOT VERIFIED after the acceptance
 
 Nothing the builder can run. Still NOT VERIFIED, each with its reason in the
 tables above: a device with no user at the proxy, an open browser page
 through a database stop after the fix, a compaction started by the
 budget, a real harness in chat, the install on a separate physical machine,
 and the import of people
-from a real irc-lens copy. Part two is accepted when the owner says so.
+from a real irc-lens copy. The owner accepted part two on 2026-12-09; the acceptance
+verifies none of these.
