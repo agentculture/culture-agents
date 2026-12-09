@@ -22,10 +22,12 @@ two's closing pull request (34, 0.19.8) is merged. What is owed, in order:
    its review asked for (dates in local time, the outage check's limit, who can reach the proxy
    socket, what 0.14.1 to 0.14.9 changed). The review threads on 34 already say "fixed", so this
    one must merge. Read its checks and its bot comments, answer every thread, the owner merges.
-2. **`/validate-delivery`, then `/summarize-delivery`** for the plan `d3-part-two` (frame
-   `d3-part-two`). Neither has been run. The evidence is `docs/d3/part-two-acceptance.md`.
+2. **Done on 2026-12-09:** `/validate-delivery` (evidence `e1` to `e24` and deltas `b1` to `b5`,
+   all proposed, waiting for the owner) and `/summarize-delivery`
+   (`docs/deliveries/2026-12-02-d3-part-two.md`). Six obligations are only partly asserted by
+   tests; the summary's Remaining Work lists the clauses.
 3. **The owner's status page**, the artifact "Issue 2 Reorganization Map"
-   (<https://claude.ai/artifact/RoWVa9am389rfeHhFxEpD7>): update its D3 tab; its source is
+   (<https://claude.ai/artifact/RoWVa9am389rfeHhFxEpD7>): updated on 2026-12-09 (version 16); keep it current. Its source is
    `.local/share/culture-agents/acceptance/map/issue-2-map.html` under the home directory.
 4. **Deferred by the owner on 2026-12-09 ("not now", a follow-up kept on the status page):**
    the checks the record marks NOT VERIFIED, and what the drawing does with a room's messages
