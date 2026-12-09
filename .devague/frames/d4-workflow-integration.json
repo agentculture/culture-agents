@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-09T05:41:04Z",
-  "updated": "2026-12-09T17:39:14Z",
+  "updated": "2026-12-09T17:47:19Z",
   "claims": [
     {
       "id": "c1",
@@ -774,6 +774,18 @@
       "id": "c38",
       "kind": "decision",
       "text": "The deadline margin is 60 seconds (Owner, 2026-12-09, resolves q7); nothing fetches a commit into the checkout in D4 (Owner, 2026-12-09, resolves q6)",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c39",
+      "kind": "decision",
+      "text": "Where c12 and c31 are silent, the owner accepted on 2026-12-09 what task t9 built: a run that ends failed or timed_out fails the step and may be retried by the step's own retry setting; cancelled and unanswered fail it and are not retried; a submit refused with admission_held leaves the step blocked without using an attempt, like limit_reached; conflict, internal and an unrecognised answer fail the step, not retried; while a step waits, unavailable, limit_reached and admission_held change nothing and any other refusal fails the step",
       "origin": "user",
       "status": "confirmed",
       "honesty_conditions": [],

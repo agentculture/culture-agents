@@ -161,6 +161,7 @@
 - Decision A (Owner, 2026-12-09): the core runs on one machine for D4 and the agent actor is pinned to that machine; a core on each culture-rules node machine is not part of D4
 - Decisions E and G (Owner, 2026-12-09): for D4 a run's question is not shown as a culture-rules ask, and the Jira conversation with the operate role stays on the cultureagent bridge; both are follow-ups to close later, not settled for good
 - The deadline margin is 60 seconds (Owner, 2026-12-09, resolves q7); nothing fetches a commit into the checkout in D4 (Owner, 2026-12-09, resolves q6)
+- Where c12 and c31 are silent, the owner accepted on 2026-12-09 what task t9 built: a run that ends failed or `timed_out` fails the step and may be retried by the step's own retry setting; cancelled and unanswered fail it and are not retried; a submit refused with `admission_held` leaves the step blocked without using an attempt, like `limit_reached`; conflict, internal and an unrecognised answer fail the step, not retried; while a step waits, unavailable, `limit_reached` and `admission_held` change nothing and any other refusal fails the step
 
 ## Hard questions
 
