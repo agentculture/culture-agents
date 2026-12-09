@@ -2,7 +2,7 @@
   "plan_slug": "d3-part-two",
   "schema_version": 2,
   "created": "2026-12-02T09:56:58Z",
-  "updated": "2026-12-03T06:13:54Z",
+  "updated": "2026-12-09T05:36:28Z",
   "deviations": [
     {
       "id": "d1",
@@ -66,7 +66,535 @@
       "seq": 5
     }
   ],
-  "evidence": [],
-  "deltas": [],
+  "evidence": [
+    {
+      "id": "e1",
+      "obligation_ref": "o1",
+      "test_ref": "culture-chat tests/test_web_listen.py::test_the_socket_is_0600_in_a_private_directory_and_no_tcp_listener_exists; test_web_proxy_group.py::test_the_socket_is_0660_of_the_group_in_a_2750_directory; test_web_signin.py::test_a_request_without_the_identity_header_is_refused",
+      "behavior_text": "PARTIAL: asserts the socket's modes (0600 in a 0700 directory; 0660 of one group in a 2750 directory), no TCP listener held by the web process, and a request with no identity header refused 401. NOT asserted by any test: a second user's connection refused (inferred from file modes), and a forged identity header replaced by the proxy",
+      "contract_text": "Another user's connection to the socket is refused; no TCP listener exists; a forged user statement sent through the proxy arrives replaced, and a device with no user is refused",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 6
+    },
+    {
+      "id": "e2",
+      "obligation_ref": "o2",
+      "test_ref": "culture-chat tests/test_web_guard.py::test_a_post_with_another_sites_origin_or_a_wrong_host_is_refused_and_reaches_nothing; test_web_guard.py::test_an_event_stream_needs_the_pages_origin_and_host",
+      "behavior_text": "asserts a foreign Origin or wrong Host gets 403, sets no cookie, and a tap on the node socket counts 0 frames",
+      "contract_text": "A request with another site's Origin or a wrong Host is refused and nothing reaches the node",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 7
+    },
+    {
+      "id": "e3",
+      "obligation_ref": "o3",
+      "test_ref": "culture-chat tests/test_person_session.py::test_a_person_named_by_an_account_without_the_web_mark_is_refused; ::test_a_person_the_registry_does_not_list_as_approved_is_refused; ::test_a_persons_session_survives_its_first_and_later_frames; ::test_a_version_1_client_is_answered_as_before",
+      "behavior_text": "asserts a person is refused from an account without the web mark and when not approved, the session survives ping, join, subscribe and post, and a protocol 1 client is answered as before",
+      "contract_text": "A person is accepted only from an account with the web mark and only when the registry lists them approved; the session survives its first frame; a client protocol 1 agent or bridge is answered as before",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 8
+    },
+    {
+      "id": "e4",
+      "obligation_ref": "o4",
+      "test_ref": "culture-chat tests/test_person_access.py::test_a_person_mentioned_in_a_room_without_a_grant_receives_nothing; ::test_a_subscribe_after_a_grant_is_removed_sends_no_history_of_that_room",
+      "behavior_text": "asserts no mention and no message of a room without a grant is delivered, and a subscribe from 0 replays nothing of it",
+      "contract_text": "Nothing from a room without a grant reaches the person: no mention, no history on subscribe",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 9
+    },
+    {
+      "id": "e5",
+      "obligation_ref": "o5",
+      "test_ref": "culture-chat tests/test_person_registry_timing.py::test_a_revoked_grant_stops_delivery_on_the_open_session_within_1_second; ::test_a_person_no_longer_approved_has_the_open_session_closed_within_1_second",
+      "behavior_text": "asserts delivery stops, and a removed person's session closes, within 1 second of the commit",
+      "contract_text": "A removed person or revoked grant stops delivery on open sessions within 1 second",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 10
+    },
+    {
+      "id": "e6",
+      "obligation_ref": "o6",
+      "test_ref": "culture-chat tests/test_person_pg_outage.py::test_with_every_postgres_call_held_5_seconds_agent_messages_arrive_in_under_1_second; ::test_with_postgres_stopped_a_new_person_is_refused_and_an_open_one_still_receives",
+      "behavior_text": "asserts agent delivery under 1 second with every Postgres call held 5 seconds, and with Postgres stopped a new person refused while an open session receives",
+      "contract_text": "With every Postgres call held 5 seconds, agent messages are delivered in under 1 second; with Postgres stopped, a new person session is refused and an open one still receives",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 11
+    },
+    {
+      "id": "e7",
+      "obligation_ref": "o7",
+      "test_ref": "culture-chat tests/test_person_pg_outage.py::test_after_the_stale_limit_without_a_check_person_sessions_are_closed",
+      "behavior_text": "PARTIAL: with the limit set to 2 seconds, asserts person sessions close, a new person is refused and agents continue. NOT asserted by any test: the 10 minute default, links continuing, and sessions accepted again once Postgres answers",
+      "contract_text": "After 10 minutes without a successful check the node closes person sessions and refuses new ones; agent sessions and links continue; sessions are accepted again once Postgres answers",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 12
+    },
+    {
+      "id": "e8",
+      "obligation_ref": "o8",
+      "test_ref": "culture-chat tests/test_rule_table.py::test_every_event_type_and_frame_the_contract_lists_has_a_rule_entry; ::test_the_enumeration_fails_for_a_type_or_a_frame_with_no_rule; test_new_event_types.py::test_a_run_notice_from_a_non_member_bridge_is_refused_and_from_a_member_stored; ::test_a_compaction_from_an_account_without_the_compactor_mark_is_refused",
+      "behavior_text": "asserts every contract type and frame has a rule entry (a planted gap fails), a non-member's run.notice and room.compaction are refused, and each is accepted only from its marked identity",
+      "contract_text": "A type or frame with no rule entry fails the test; a non-member's send of run.notice or room.compaction is refused; run.notice is accepted only from a bridge identity and room.compaction only from the compactor",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 13
+    },
+    {
+      "id": "e9",
+      "obligation_ref": "o9",
+      "test_ref": "culture-chat tests/test_queries_access.py::test_a_person_is_told_of_the_rooms_it_holds_a_grant_for_and_no_others; test_queries.py::test_threads_returns_a_thread_that_has_a_root_and_no_reply; test_queries_peers.py::test_peers_returns_each_link_with_its_state_and_no_key_material; test_queries_access.py::test_presence_names_only_those_who_share_a_room_the_person_may_reach",
+      "behavior_text": "asserts each query answers only what the asker may see, a thread with no reply is listed, and peers carries name, state and caught_up only",
+      "contract_text": "Each of rooms, members, threads, presence and peers answers only what the asker may see; threads includes a thread with no reply; peers carries no key material",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 14
+    },
+    {
+      "id": "e10",
+      "obligation_ref": "o10",
+      "test_ref": "culture-chat tests/test_surface_agreement.py::test_the_page_the_client_and_a_personal_agent_agree_on_every_attempt; ::test_the_comparison_finds_a_planted_difference",
+      "behavior_text": "asserts 0 differences between the page, the Python client and a personal agent for one identity and one set of attempts, and that a planted difference is found",
+      "contract_text": "One identity and one set of attempts give the same outcome on each surface, with 0 differences",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 15
+    },
+    {
+      "id": "e11",
+      "obligation_ref": "o11",
+      "test_ref": "culture-chat tests/test_db_roles.py::test_the_web_role_is_refused_on_people_grants_and_consents; ::test_the_embed_role_is_refused_everything_else; test_web_vectors.py::test_a_room_without_a_grant_gives_no_vector",
+      "behavior_text": "asserts the web role is refused on people, grants and consents, a room without a grant gives no vector, and the embed role only writes vectors",
+      "contract_text": "The web role is refused on people and grants; vectors of a room without a grant are not given; the embed role can only write vectors",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 16
+    },
+    {
+      "id": "e12",
+      "obligation_ref": "o12",
+      "test_ref": "culture-chat tests/test_program_accounts_node.py::test_a_message_post_from_the_program_account_is_refused; ::test_the_program_account_is_sent_no_event_of_a_room_not_named_for_it",
+      "behavior_text": "asserts a post from the embed or compact account is refused and neither is sent an event of a room not named for it",
+      "contract_text": "A message post from either account is refused; neither is sent an event of a room the operator did not name",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 17
+    },
+    {
+      "id": "e13",
+      "obligation_ref": "o13",
+      "test_ref": "culture-chat tests/test_compact_program.py::test_a_compaction_adds_exactly_one_row_and_a_replay_returns_every_original",
+      "behavior_text": "PARTIAL: asserts the log grows by exactly 1 row and the history returns every original in order. NOT asserted by any test: link cursors unchanged by a compaction",
+      "contract_text": "A compaction adds exactly one row; replay from position 0 returns every original message; link cursors are unchanged",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 18
+    },
+    {
+      "id": "e14",
+      "obligation_ref": "o14",
+      "test_ref": "culture-chat tests/test_embed_program.py::test_while_the_gateway_says_hold_no_request_is_sent; ::test_a_status_that_cannot_be_read_sends_nothing; test_compact_program.py::test_while_the_gateway_says_hold_no_request_is_sent; ::test_a_status_that_cannot_be_read_sends_nothing",
+      "behavior_text": "asserts the stand-in gateway counts 0 embedding and 0 chat requests while it says hold or its status cannot be read",
+      "contract_text": "While the gateway says hold, or its status cannot be read, 0 requests are sent, counted by the gateway or its stand-in",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 19
+    },
+    {
+      "id": "e15",
+      "obligation_ref": "o15",
+      "test_ref": "culture-chat tests/test_web_browser_drawing.py::test_the_drawing_is_given_ids_and_numbers_and_no_text; test_web_vectors.py::test_the_vectors_of_a_granted_room_carry_ids_and_numbers_only; test_web_browser_compaction.py::test_compact_now_then_the_marker_opens_to_both_texts_at_390_pixels",
+      "behavior_text": "asserts the drawing is given ids and numbers and no text, and in a browser the load falls after a compaction and the marker opens to the compressed text and the originals",
+      "contract_text": "The drawing receives vectors only and no message text; after a compaction the load shown falls and the marker opens to the compressed text and the originals",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 20
+    },
+    {
+      "id": "e16",
+      "obligation_ref": "o16",
+      "test_ref": "culture-chat tests/test_node_boundaries.py::test_no_module_imports_an_http_client_but_the_two_gateways; ::test_no_module_calls_or_names_a_model_outside_the_two_gateway_modules; test_person_pg_outage.py::test_with_postgres_stopped_a_new_person_is_refused_and_an_open_one_still_receives",
+      "behavior_text": "PARTIAL: asserts the node imports no HTTP client and calls no model, and agents exchange messages with Postgres stopped. NOT asserted by any test: an agent exchange or a run while the web, embed or compact unit is stopped",
+      "contract_text": "An agent-to-agent exchange and a run are unchanged while each is stopped in turn; the node's modules import no HTTP client and call no model",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 21
+    },
+    {
+      "id": "e17",
+      "obligation_ref": "o17",
+      "test_ref": "culture-chat tests/test_service_upgrade_store.py::test_a_roll_back_to_0_12_3_starts_on_a_store_a_newer_build_added_to; test_service_upgrade.py::test_install_upgrade_and_roll_back_keep_rooms_and_messages",
+      "behavior_text": "asserts the released 0.12.3 node starts after a roll back from 0.13.0 and returns every room and message",
+      "contract_text": "After a roll back the 0.12 node starts and returns the rooms and messages it held before the upgrade",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 22
+    },
+    {
+      "id": "e18",
+      "obligation_ref": "o18",
+      "test_ref": "culture-chat tests/test_db_program.py::test_two_programs_started_at_once_create_the_schema_once; ::test_a_schema_one_version_ahead_gives_a_message_and_a_non_zero_exit",
+      "behavior_text": "asserts two migrate processes released together create the schema once, and a newer schema gives exit 2 with a message and no traceback",
+      "contract_text": "Two programs starting at once create the schema once; a program facing a newer schema exits with a message, not a traceback",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 23
+    },
+    {
+      "id": "e19",
+      "obligation_ref": "o19",
+      "test_ref": "culture-chat tests/test_db_roles_separation.py::test_a_web_login_of_one_chat_database_is_refused_on_another; ::test_no_role_but_the_chats_own_may_connect",
+      "behavior_text": "PARTIAL: asserts a chat login is refused on a second chat database on the same server and PUBLIC has no CONNECT. NOT asserted by any test: the refusal on culture-library's own database, and culture-library's health check after the port change",
+      "contract_text": "The chat's role is refused on culture-library's database, and culture-library's health check passes after the port change",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 24
+    },
+    {
+      "id": "e20",
+      "obligation_ref": "o20",
+      "test_ref": "culture-chat tests/test_pg_required.py::test_with_the_variable_unset_the_run_stops_with_an_error_naming_it; ::test_with_no_postgres_answering_the_run_stops_with_an_error; ::test_every_ci_job_that_runs_the_tests_has_the_postgres_service",
+      "behavior_text": "asserts a run with no Postgres stops with an error naming the variable and reports nothing passed or skipped, and every CI test job has the Postgres service",
+      "contract_text": "With no Postgres the run stops with an error naming the variable and skips nothing; CI runs with the service container",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 25
+    },
+    {
+      "id": "e21",
+      "obligation_ref": "o21",
+      "test_ref": "culture-chat tests/test_web_browser.py::test_a_page_showing_8_rooms_holds_1_stream; test_web_routes.py::test_one_stream_carries_the_events_of_eight_rooms",
+      "behavior_text": "PARTIAL: asserts a page with 8 rooms holds 1 event stream. NOT asserted by any test: an agent's message on the phone in under 2 seconds",
+      "contract_text": "A page with 8 rooms holds 1 stream; an agent's message is seen on the phone in under 2 seconds",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 26
+    },
+    {
+      "id": "e22",
+      "obligation_ref": "o22",
+      "test_ref": "culture-chat tests/test_people_import.py::test_counts_of_people_and_grants_match_before_and_after; ::test_the_four_barred_people_cannot_sign_in_and_the_others_can; ::test_no_password_hash_is_selected_or_reaches_postgres",
+      "behavior_text": "asserts counts match before and after, the 4 barred people are refused at a real node sign-in, and no password hash reaches Postgres (made-up source data)",
+      "contract_text": "Counts of people and grants match before and after; the 4 barred people cannot sign in; 0 password hashes are stored",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "culture-chat's full suite ran green at the named commit (2237 passed, 6 skipped, none of them these tests); the tests were matched to the obligation by reading their bodies",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-09T05:33:13+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 27
+    },
+    {
+      "id": "e23",
+      "obligation_ref": "o16",
+      "test_ref": "docs/d3/part-two-acceptance.md, each unit stopped on the real node",
+      "behavior_text": "on the real node, with the web, bridge or node unit stopped in turn, a run that waited on a question was not changed and then succeeded; seen once by the builder, the embed and compact units were not stopped under a run",
+      "contract_text": "An agent-to-agent exchange and a run are unchanged while each is stopped in turn; the node's modules import no HTTP client and call no model",
+      "evidence_type": "observation",
+      "strength": "execution",
+      "strength_basis": "seen on one real machine and written in the acceptance record; not repeated, not automated",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-07T12:00:00+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 28
+    },
+    {
+      "id": "e24",
+      "obligation_ref": "o21",
+      "test_ref": "docs/d3/part-two-acceptance.md, rows 2 and 5 (the owner's phone)",
+      "behavior_text": "the owner reported an agent's message on the phone as it was posted, with no reload; the delay was not measured on the phone, so under 2 seconds is not shown",
+      "contract_text": "A page with 8 rooms holds 1 stream; an agent's message is seen on the phone in under 2 seconds",
+      "evidence_type": "observation",
+      "strength": "execution",
+      "strength_basis": "the owner's report on a real phone plus the web program's log of one open stream; not timed",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-07T12:00:00+00:00",
+        "commit": "69b2206"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 29
+    }
+  ],
+  "deltas": [
+    {
+      "id": "b1",
+      "kind": "amended",
+      "behavior_text": "The web program's socket may be opened to one named group (--proxy-group), and the page's guard reads the asked name from X-Forwarded-Host; the spec said only the program's user reaches the socket. On the node the group is root, so root and any account that can become root also reach it",
+      "caused_by": [
+        "d5"
+      ],
+      "evidence_refs": [
+        "e1"
+      ],
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false
+    },
+    {
+      "id": "b2",
+      "kind": "added",
+      "behavior_text": "The embedding model is a setting of the node (culture-chat 0.14.7); the plan fixed one model name in the code, which the real gateway did not serve",
+      "caused_by": [
+        "c39"
+      ],
+      "evidence_refs": [
+        "e14"
+      ],
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false
+    },
+    {
+      "id": "b3",
+      "kind": "added",
+      "behavior_text": "When the gateway knows no route for the model (404, or 503 role_unverified) the embed program keeps the message waiting and retries, and the compact program pauses 30 to 300 seconds; before 0.14.9 the message was set aside for good (seen on the node after a restart)",
+      "caused_by": [
+        "c39"
+      ],
+      "evidence_refs": [
+        "e14"
+      ],
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false
+    },
+    {
+      "id": "b4",
+      "kind": "added",
+      "behavior_text": "The core runs as a systemd user unit (agents service install, culture-agents 0.19.7) and comes back with the machine; the plan had no unit for the core, and after a restart of the node the core stayed down",
+      "caused_by": [
+        "c34"
+      ],
+      "evidence_refs": [
+        "e23"
+      ],
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false
+    },
+    {
+      "id": "b5",
+      "kind": "amended",
+      "behavior_text": "With Postgres away the web program answers 503 database_unavailable at once and serves the first request after the start (culture-chat 0.14.6); the first acceptance run showed a 500 after 10 seconds and 20 to 55 seconds of refusals after the start",
+      "caused_by": [
+        "c16"
+      ],
+      "evidence_refs": [
+        "e6"
+      ],
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false
+    }
+  ],
   "supersessions": []
 }

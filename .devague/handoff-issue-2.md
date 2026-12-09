@@ -12,6 +12,58 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
+## Start here (written 2026-12-09, 01:25 local, before a context compaction)
+
+The governing request is unchanged: deliver gate D3 of issue 2 through the devague flow. Part
+two's closing pull request (34, 0.19.8) is merged. What is owed, in order:
+
+1. **Pull request "D3 part two: corrections to the record" (0.19.9)** from
+   `runs/d3-part-two-record-fixes`: pull request 34 was merged one commit before the corrections
+   its review asked for (dates in local time, the outage check's limit, who can reach the proxy
+   socket, what 0.14.1 to 0.14.9 changed). The review threads on 34 already say "fixed", so this
+   one must merge. Read its checks and its bot comments, answer every thread, the owner merges.
+2. **Done on 2026-12-09:** `/validate-delivery` (evidence `e1` to `e24` and deltas `b1` to `b5`,
+   all proposed, waiting for the owner) and `/summarize-delivery`
+   (`docs/deliveries/2026-12-02-d3-part-two.md`). Six obligations are only partly asserted by
+   tests; the summary's Remaining Work lists the clauses.
+3. **The owner's status page**, the artifact "Issue 2 Reorganization Map"
+   (<https://claude.ai/artifact/RoWVa9am389rfeHhFxEpD7>): updated on 2026-12-09 (version 16); keep it current. Its source is
+   `.local/share/culture-agents/acceptance/map/issue-2-map.html` under the home directory.
+4. **Deferred by the owner on 2026-12-09 ("not now", a follow-up kept on the status page):**
+   the checks the record marks NOT VERIFIED, and what the drawing does with a room's messages
+   after a compaction. Today the drawing shows every message, compacted or not (Decision 11: the
+   originals always stay; vectors are per message), and nothing else is built. Both are listed
+   on the status page as follow-ups; neither blocks the next gates.
+5. **Tidy, with the owner's word where it deletes:** the worktrees
+   `../.worktrees.culture-chat/hold-on-no-route` and `../.worktrees.lobes-cli/admission-349`
+   (both merged); the test accounts and rooms on the node; the kept previous releases.
+6. **The owner's next request (2026-12-09): "continue with the phases and migration"**, that is
+   D4 (culture-rules), D5 (embodiment) and D6 (migration and deprecation) of issue 2. Scoped on
+   2026-12-09 by reading the repositories (three read-only surveys); nothing is designed.
+   - **D4** has the frame `d4-workflow-integration` (now the current frame): the announcement,
+     8 proposed claims (`c2` to `c9`), scope entries `s1` to `s8`, and 4 pending questions in
+     `.devague/questions/d4-workflow-integration.md` (which gate first; where the core runs for
+     culture-rules' nodes; a run's question inside a workflow; what a step receives). Next:
+     the owner's answers, then `/think`, `/challenge`, `/spec-to-plan`. The seam is
+     culture-rules' `ActorPort` beside `BridgeAgentActor` (`culture_rules/actors/agent.py`);
+     culture-agents has no callback, so the node reads the run each cycle from a stored record.
+   - **D5** (surveyed, no frame): embodiment starts no run today; a late answer from the IRC
+     mesh returns as a fenced block in a later turn (`mesh_asks.py`, the model for a run's
+     result). The stopped plan `opencode-subagent` (16 tasks, none built, untracked in that
+     checkout) allowed delegation from typed turns only, which the gate's "a voice request
+     creates a run" contradicts. Embodiment forbids starting processes and pins dependencies.
+   - **D6** (surveyed, no frame): nine groups of the culture CLI drive the old stack; about 130
+     repositories declare a resident agent and carry a skill that runs `culture channel
+     message`; bots, webhooks, the guest ask agent, rooms, threads and history have no path;
+     no test compares culture-agents with cultureagent or agent-lifecycle. The CLI verbs, the
+     imports and resident agents in chat do not wait for D4 and D5; archiving cultureagent does.
+   - The owner's status page has these on its "D4 to D6" tab.
+
+Working rules that still hold: commit and push only for this delivery's pull requests; the owner
+merges; never print a secret or read an env file; one OpenCode run at a time with a 45-minute
+budget; subagents on sonnet, opus or haiku; nothing new on a remote machine without the owner's
+go; read the bot review comments before calling a pull request ready.
+
 ## D3 part two: exercised on the real node, waiting for the owner's acceptance (written 2026-12-09)
 
 Start here. Plan `d3-part-two`: `t10` and `t19` are done as far as the builder can run them;
@@ -22,7 +74,8 @@ files and this note; `/validate-delivery` and `/summarize-delivery` follow it.
 - **On the node now:** culture-chat 0.14.9 from `main` (five user units: node, bridge, web,
   embed, compact), the culture-agents core as a user unit, lobes model gateway 0.100.0. Two
   restarts of the machine on 2026-12-09: everything came back by itself.
-- **Still NOT VERIFIED** (the record gives each reason): a device with no user at the proxy, a
+- **Still NOT VERIFIED** (the record gives each reason): a device with no user at the proxy, an open
+  browser page through a database stop after the fix, a
   compaction started by the budget, a real harness in chat, the install on a separate physical
   machine, the compact program's pause on the node, the import of people from a real irc-lens
   copy.

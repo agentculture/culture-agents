@@ -1,0 +1,187 @@
+{
+  "slug": "d4-workflow-integration",
+  "title": "d4-workflow-integration",
+  "schema_version": 6,
+  "status": "drafting",
+  "created": "2026-12-09T05:41:04Z",
+  "updated": "2026-12-09T05:41:23Z",
+  "claims": [
+    {
+      "id": "c1",
+      "kind": "announcement",
+      "text": "D4 is built: a culture-rules workflow step dispatches an agent through culture-agents, waits for the run's terminal event, and resumes, without owning the agent's session",
+      "origin": "user",
+      "status": "confirmed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c2",
+      "kind": "requirement",
+      "text": "culture-rules gains an agent actor that submits a run to culture-agents and resumes the step from the run's terminal state; it plugs into the existing ActorPort seam (invoke returns accepted, the result is delivered later), beside BridgeAgentActor",
+      "origin": "llm",
+      "status": "proposed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c3",
+      "kind": "requirement",
+      "text": "The wait is driven from culture-rules' store: a record of the submitted run is written before the submit, and the node reads the run's state each cycle until it is terminal; nothing is held only in memory, so a restart of the node or of the core loses no step",
+      "origin": "llm",
+      "status": "proposed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c4",
+      "kind": "requirement",
+      "text": "The submit carries an idempotency key derived from the workflow run, the step and the attempt, and a caller reference that names them; a repeated submit after an unknown outcome takes effect once, so the adapter may declare that it supports an idempotency key",
+      "origin": "llm",
+      "status": "proposed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c5",
+      "kind": "requirement",
+      "text": "The run token returned by the submit is kept where only the culture-rules node can read it and never in run state, events or logs; the node uses it to cancel the run when the step's attempt is over",
+      "origin": "llm",
+      "status": "proposed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c6",
+      "kind": "boundary",
+      "text": "culture-rules does not become the session owner: it does not steer, answer or supervise the run, and a run outlives a stop of the culture-rules node; culture-agents holds no workflow state",
+      "origin": "llm",
+      "status": "proposed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c7",
+      "kind": "boundary",
+      "text": "culture-rules keeps zero third-party runtime dependencies and imports nothing from culture-agents: the client is standard library only (HTTP over a Unix socket), and the contract version it speaks is pinned by a fixture cited from culture-agents' contract",
+      "origin": "llm",
+      "status": "proposed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c8",
+      "kind": "non_goal",
+      "text": "The cultureagent bridge path, the colleague path and the IRC mesh actor are not removed in D4; removing them is D6",
+      "origin": "llm",
+      "status": "proposed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    },
+    {
+      "id": "c9",
+      "kind": "assumption",
+      "text": "A culture-agents core runs on each machine where a culture-rules node dispatches agents, or the node reaches a core on another machine through its own core's fleet transport; today the core is installed on one x86_64 machine and culture-rules nodes run on three others",
+      "origin": "llm",
+      "status": "proposed",
+      "honesty_conditions": [],
+      "hard_questions": [],
+      "links": [],
+      "instruction": "",
+      "revisions": []
+    }
+  ],
+  "open_vagueness": [],
+  "scope_entries": [
+    {
+      "id": "s1",
+      "surface": "culture-rules culture_rules/actors/agent.py, node/actors.py, engine/actorport.py",
+      "finding": "The production agent path today is BridgeAgentActor (agent.py lines 849 to 1186): a urllib POST to a cultureagent bridge /v1/invocations with a callback URL and token. ActorPort already has accepted-then-deliver (engine/runs.py 1726 to 1765), so a new adapter fits the seam without changing the run state machine",
+      "seeds": [
+        "c2"
+      ]
+    },
+    {
+      "id": "s2",
+      "surface": "culture-rules node/daemon.py, node/completions.py; culture-agents contract (event cursor, runs show)",
+      "finding": "culture-rules waits by callback plus redelivery from Mongo (bridge_invocations written before the POST; redeliver_bridge every cycle, daemon.py 503 to 505). culture-agents has no callback: a run is read by show or by events with a cursor over the control socket. So the adapter must poll or follow the cursor from the node's cycle",
+      "seeds": [
+        "c3"
+      ]
+    },
+    {
+      "id": "s3",
+      "surface": "culture-rules actors/agent.py lines 15 to 24, 548; culture-agents CLAUDE.md (idempotency, caller reference)",
+      "finding": "culture-rules' key is (run id, step key), the same across attempts, and the bridge document id adds the attempt. culture-agents takes an idempotency key on submit, steer and cancel and stores an untrusted caller reference (API 4.0)",
+      "seeds": [
+        "c4"
+      ]
+    },
+    {
+      "id": "s4",
+      "surface": "culture-rules actors/agent.py 1041 to 1056, 1217 (cancel_orphans); culture-agents token rule",
+      "finding": "culture-rules cancels a bridge invocation whose attempt is over. culture-agents refuses cancel without the run token (returned once on submit); the socket's owner may cancel without it on the core's own socket only",
+      "seeds": [
+        "c5"
+      ]
+    },
+    {
+      "id": "s5",
+      "surface": "issue 2, gate D4; culture-agents CLAUDE.md target architecture table",
+      "finding": "Issue 2 line 125: the actor resumes the workflow without becoming the agent session owner. The boundary table gives runs to culture-agents and workflow state to culture-rules",
+      "seeds": [
+        "c6"
+      ]
+    },
+    {
+      "id": "s6",
+      "surface": "culture-rules pyproject.toml line 16, tests/test_zero_deps.py, tests/test_extension_boundary.py",
+      "finding": "dependencies = [] and a test pins it; app code lives under extensions and core imports no app. culture-agents' own CLI client (culture_agents/cli/_client.py) is standard library HTTP over a Unix socket and can be cited",
+      "seeds": [
+        "c7"
+      ]
+    },
+    {
+      "id": "s7",
+      "surface": "culture-rules node/actors.py lines 44 to 83; pyproject.toml line 25",
+      "finding": "Three agent paths exist: BridgeAgentActor (production), ColleagueActor (default with no bridge), MeshAgentActor over agentirc (not a production factory). The compatibility matrix keeps the bridges until culture-rules and embodiment move",
+      "seeds": [
+        "c8"
+      ]
+    },
+    {
+      "id": "s8",
+      "surface": "culture-rules docs/operations/rules-culture-dev.md lines 20 to 30; culture-agents docs/d2/remote-runs.md",
+      "finding": "The control socket is per host. culture-rules nodes run on three machines of the mesh; the core's unit is installed on one other machine. Remote runs exist (submit --alias names the member); a real harness on aarch64 is NOT VERIFIED",
+      "seeds": [
+        "c9"
+      ]
+    }
+  ],
+  "lapses": [],
+  "obligations": []
+}
