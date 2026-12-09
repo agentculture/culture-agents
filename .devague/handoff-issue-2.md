@@ -32,7 +32,17 @@ This is working state, not a design document. The authoritative records are:
   branch `runs/d4-t16` in `../.worktrees.culture-agents/d4-t16` (for pull request 4, after pull
   request 1 merges): 9 passed with `CULTURE_RULES_CHECKOUT` set to the integration worktree,
   6 NOT VERIFIED skips without it. Only `t17` (the real machine, on the owner's go) is left to build.
-- **Blocked on the owner:** the pre-PR review. The cortex review of `t14` ran 46 minutes and ended
+- **Owner's go for `t17` (2026-12-09, about 21:35):** "go for 2-4", "real harness opencode",
+  "other store members may be checked". That is: after pull requests 1 to 3 are merged, install
+  culture-agents 0.20.0 and then culture-rules' release on the x86_64 machine where the core runs
+  (restarting the two user units), configure one allow-list entry, one pinned actor and one test
+  workflow, and run and record the acceptance; the real-harness run uses OpenCode; the MongoDB
+  version of the other store members may be checked. The go covers that machine and those steps
+  only. Before the installs still do the read-only check of live stored agent actors' param
+  names (`l7`); tell the owner what was read.
+- **Review:** cortex is back (owner, 21:25); the review of `t14`'s branch was restarted at 21:30,
+  pull request 1's review follows, one run at a time.
+- **Earlier, now resolved:** the pre-PR review. The cortex review of `t14` ran 46 minutes and ended
   with no report: the gateway says the cortex model is not served on this machine. Asked the owner:
   bring cortex back, or let Claude subagents review pull requests 1 and 2. No pull request is open.
 - Owner decisions today: `c39` (t9's outcomes where the spec was silent are accepted); the
