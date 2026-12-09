@@ -24,6 +24,9 @@ sends no token, for the core's socket owner.
 API 4.1: ``answer`` on a run on another member goes through this core's fleet route to the
 member that executes it, with the stored token, and ``show`` lists that run's pending questions.
 
+API 4.2: ``submit --base-commit`` (alias ``--base``) names the commit a run on this core starts
+from, and ``result`` shows the run's ``final_message`` apart from its ``summary``.
+
 Task text and steer messages are data sent verbatim, never interpreted.
 """
 
@@ -50,7 +53,7 @@ from culture_agents.cli._commands._runs_flags import (  # noqa: F401 - the regis
 from culture_agents.cli._commands._runs_tokens import kept as _kept
 from culture_agents.cli._commands._runs_tokens import with_token as _with_token
 from culture_agents.cli._errors import EXIT_ENV_ERROR, EXIT_USER_ERROR, CliError, CoreError
-from culture_agents.cli._remote import check_submit, remote_base, usage
+from culture_agents.cli._remote import check_submit, named_base, remote_base, usage
 from culture_agents.cli._render import Rendered
 
 
@@ -110,7 +113,7 @@ def runs_submit(
     extra = extra or {}
     session_id, parent_run_id = extra.get("session_id"), extra.get("parent_run_id")
     print_token = extra.get("print_token") is True
-    check_submit(repo, alias, {"--base": base, "--no-base": no_base})
+    check_submit(repo, alias, {"--no-base": no_base})
     deadline_in = deadline if isinstance(deadline, int) else None
     deadline = deadline if isinstance(deadline, str) else None
     if deadline_in is not None and deadline_in < 1:
@@ -146,6 +149,7 @@ def runs_submit(
         "deadline": deadline,
         "session_id": session_id,
         "parent_run_id": parent_run_id,
+        "base_commit": named_base(base),
     }
     sent = client.post_keyed("/v1/runs", "submit_response", _drop_none({**common, **local}))
     shown = _kept(sent, print_token, key, generated)

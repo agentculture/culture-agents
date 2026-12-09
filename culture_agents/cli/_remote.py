@@ -48,12 +48,19 @@ def checkout_head() -> str | None:
     return sha if done.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", sha) else None
 
 
+def named_base(base: str | None) -> str | None:
+    """A commit the caller names: a full SHA-1 name in lower case, checked before it is sent."""
+    if base is not None and not re.fullmatch(r"[0-9a-f]{40}", base):
+        raise usage("--base-commit takes a full commit id: 40 lower-case hexadecimal characters")
+    return base
+
+
 def remote_base(base: str | None, no_base: bool) -> str | None:
     if base is not None and no_base:
         raise usage("give --base or --no-base, not both")
     if no_base:
         return None
-    return base if base is not None else checkout_head()
+    return named_base(base) if base is not None else checkout_head()
 
 
 def check_submit(repo: str | None, alias: str | None, remote_only: dict[str, Any]) -> None:

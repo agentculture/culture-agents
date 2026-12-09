@@ -167,13 +167,13 @@ uv run python scripts/harness-smoke.py --stage config --require config
 The core and the CLI share the socket path: `$CULTURE_AGENTS_SOCKET`, else
 `$XDG_RUNTIME_DIR/culture-agents/core.sock`, else
 `${XDG_STATE_HOME:-$HOME/.local/state}/culture-agents/core.sock` (never under `/tmp`).
-The control API is version 4.1 (`contract/api.json`): it holds the D2 part one shapes plus the fleet member list, remote runs, the unreadable runs list and a remote run's logs, result and bundle, and (4.0) the caller reference, the run token and the run's trace context, and (4.1) the answer to a remote run's question and a remote run's pending questions, and
+The control API is version 4.2 (`contract/api.json`): it holds the D2 part one shapes plus the fleet member list, remote runs, the unreadable runs list and a remote run's logs, result and bundle, and (4.0) the caller reference, the run token and the run's trace context, and (4.1) the answer to a remote run's question and a remote run's pending questions, and
 `contract/README.md` marks the behaviour that is not built yet as (planned).
 
 API 4.0 is a MAJOR bump with no compatibility layer: a 3.x CLI, core or fleet member and a 4.0
 one refuse each other (exit 2, `incompatible_version`), so every core, CLI and fleet member
 moves together, and runs still active from before 4.0 cannot be steered, cancelled or answered
-(`docs/d3/upgrade-to-4.md`). API 4.1 is a MINOR addition (the remote answer): a 4.0 CLI works with a 4.1 core, a 4.1 CLI refuses a 4.0 core, and a 4.1 core sends an answer only to a member that announced 4.1 or later (`unsupported` otherwise). **Token rule:** a submit returns the run's `run_token` once, never on a
+(`docs/d3/upgrade-to-4.md`). API 4.1 is a MINOR addition (the remote answer): a 4.0 CLI works with a 4.1 core, a 4.1 CLI refuses a 4.0 core, and a 4.1 core sends an answer only to a member that announced 4.1 or later (`unsupported` otherwise). API 4.2 is a MINOR addition (a base commit on the local submit, the final message in a run's result). **Token rule:** a submit returns the run's `run_token` once, never on a
 replay (the core keeps only its hash); `steer`, `cancel` and `answer` must carry it (missing is `invalid`,
 wrong or absent on the core is `denied`); `steer`, `cancel` and `answer` on remote runs too (the remote answer is API 4.1). One exception (owner-approved
 deviation d1): the socket's owner may cancel, and only cancel, a run without its token by sending
