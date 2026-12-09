@@ -25,6 +25,7 @@
  *
  * The run as another member sees it (`remoteView`) carries its `pending_questions` (4.1) only to a
  * caller whose version header is 4.1 or later (`remoteRunFor`); a 4.0 caller gets the 4.0 shape.
+ * Its result carries its `final_message` (4.2) only to a caller of 4.2 or later (`resultFor`).
  *
  * Every one of these routes requires the `Agents-Api-Version` header and serves a caller of the same
  * MAJOR whatever its MINOR (contract/README.md, "Calls between cores"). Bodies are capped (1 MiB).
@@ -48,6 +49,7 @@ import { matchAllowlist, type AllowlistState } from "../daemon/allowlist.js";
 import { ControlError, invalid, notFound, unsupported } from "../daemon/errors.js";
 import { checkBody, readJsonBody, sendJson } from "../daemon/http.js";
 import type { RunService } from "../daemon/ports.js";
+import { resultFor } from "../runs/scan.js";
 import { hostEnv, runCommand } from "../sandbox/host-command.js";
 import { aliasList, resolveAlias, type AliasState } from "./aliases.js";
 import { BUNDLE_TIMEOUT_MS, markUnredacted, serveRunBundle } from "./bundle.js";
@@ -217,7 +219,7 @@ type Handler = (c: Call) => Promise<void>;
 const RUN_ROUTES: Record<string, Handler> = {
   "GET ": async (c) => sendJson(c.res, 200, "remote", remoteView(await ownRun(c), requestVersion(c.req.headers))),
   "GET events": events,
-  "GET result": async (c) => sendJson(c.res, 200, "run#run_result", await c.d.service.getResult((await ownRun(c)).id)),
+  "GET result": async (c) => sendJson(c.res, 200, "run#run_result", resultFor(await c.d.service.getResult((await ownRun(c)).id), requestVersion(c.req.headers))),
   "GET bundle": async (c) => {
     allowReplyFor(c.req, BUNDLE_TIMEOUT_MS + FLEET_TIMEOUT_MS); // git may take up to BUNDLE_TIMEOUT_MS
     const run = await ownRun(c);
