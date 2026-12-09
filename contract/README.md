@@ -1,6 +1,6 @@
 # culture-agents control-plane contract
 
-API version **4.1** (single source: `api.json` → `api_version`).
+API version **4.2** (single source: `api.json` → `api_version`).
 
 This directory is the contract between the TypeScript core daemon and every
 client of it, starting with the Python `agents` CLI. The JSON Schemas
@@ -25,7 +25,9 @@ owner makes without it, and the run's W3C trace context on every run the core
 serves (see [Changes in 4.0](#changes-in-40)); a
 3.x client and a 4.0 core refuse each other. Version 4.1 is a MINOR addition:
 the answer to a question of a run on another member, and that run's pending
-questions in its remote view (see [Changes in 4.1](#changes-in-41)). The shapes are fixed here.
+questions in its remote view (see [Changes in 4.1](#changes-in-41)). Version
+4.2 is a MINOR addition: a base commit on the local submit, and the agent's
+final message in a run's result (see [Changes in 4.2](#changes-in-42)). The shapes are fixed here.
 Some of the behaviour behind them is not built yet. Every such rule below is
 marked **(planned)** with the task of the D2 plan
 (`docs/plans/2026-11-26-d2-fleet-and-recovery.md`) that builds it, and
@@ -717,6 +719,63 @@ same MAJOR, any MINOR.
 - Nothing about a remote run or its answer is stored on the calling core, and
   the token appears in no response, event or error.
 
+## Changes in 4.2
+
+Version 4.2 is one MINOR addition to 4.1, made on the owner's decision D of
+the D4 plan (`docs/specs/2026-12-09-d4-workflow-integration.md`, claims c14
+and c21), so that a workflow step runs the commit it names and resumes with
+the agent's final message. A 4.1 client works with a 4.2 core; a 4.2 client
+refuses a 4.1 core (the client rule above). Between cores the rule is
+unchanged: same MAJOR, any MINOR. Only the schemas are 4.2 so far: the core's
+handling of both fields is **(planned)**, built by tasks t2 and t3 of the D4
+plan (`docs/plans/2026-12-09-d4-workflow-integration.md`), and the CLI's
+`--base-commit` and its reading of the final message by task t4.
+
+| Change | Where | Required in 4.2 |
+| --- | --- | --- |
+| `api_version` is `4.2` | `api.json`, `GET /v1/version` | yes |
+| `base_commit`: the full commit id the run starts from, the same `common.json#/$defs/git_sha` as the remote submit's `base_commit` | `control-action.json#/$defs/submit_request` (the local submit, `runs.submit`) | optional request field; **(planned, t2)** |
+| `final_message`: the agent's final message, a string of at least one character, beside `summary` | `run.json#/$defs/run_result` (and so `runs.result` and `fleet.runs.result`) | optional; sent only to a caller whose `Agents-Api-Version` is 4.2 or later; **(planned, t3)** |
+
+### A base commit on the local submit (4.2)
+
+- **What it names.** `base_commit`, when present, is the commit the run
+  starts from, even when the repository's branch moves after the submit. It
+  is the remote submit's field (see [Remote runs](#remote-runs-32)) on the
+  local submit: the same shape and the same rule. **(planned, t2)**
+- **A commit the repository lacks.** The core resolves it in the submit's
+  `repo` and fetches nothing; a commit that is not there is `invalid` with
+  `field: "/base_commit"` and a message naming the commit, and no run is
+  created. **(planned, t2)**
+- **Without it** the run starts from the repository's HEAD at acceptance, as
+  in 4.1. Either way `run.base_commit` is the commit the run starts from.
+- **Idempotency.** `base_commit` is part of the request digest like every
+  other field (see [Idempotency keys](#idempotency-keys)): the same key with
+  another commit is `conflict`. **(planned, t2)**
+- A 4.1 core refuses a request that carries `base_commit` as `invalid`
+  (request schemas are closed), and a 4.2 client refuses a 4.1 core on connect,
+  so a named commit is never silently ignored.
+
+### The final message in a run's result (4.2)
+
+- **What it is.** `final_message` is the agent's text after the run's last
+  tool output, its `text` output deltas after that point joined in order; for
+  a run that used no tool, all its text. It is read from the run's event log
+  for Claude Code, OpenCode and the stub harness alike. **(planned, t3)**
+- **None is none.** A run with no text after its last tool output, or no text
+  at all, has no `final_message` field: never an empty string, never null and
+  never a message the core invented. The schema refuses an empty or null one.
+- **Beside the summary.** `summary` is unchanged: every text output of the run
+  joined in order, or null. The final message does not replace it.
+- **The version rule.** A response field is a MAJOR change under the rule
+  above, because a client of the older version validates closed objects. So,
+  as with `pending_questions` in 4.1, the field is sent only to a caller that
+  announced 4.2 or later in its `Agents-Api-Version` header: the core leaves
+  it out for a client that sent 4.1, 4.0 or no header, and for a remote run
+  the executing member leaves it out for a calling core of 4.1, which in turn
+  leaves it out for its own client of 4.1. Every response a 4.1 caller
+  receives stays valid under the 4.1 schemas. **(planned, t3)**
+
 ## Routes
 
 The authoritative list is `api.json` → `routes`, which gives each route's
@@ -815,7 +874,8 @@ One more check is part of `runs.submit` between steps 5 and 8:
 
 - The repository's commit to start from cannot be resolved (built, t7) → an `invalid`
   refusal with `field: repo` at submit, not a failed run later. On success the commit is the
-  run's `base_commit`.
+  run's `base_commit`. (4.2) A `base_commit` named in the request that the repository lacks →
+  `invalid` with `field: "/base_commit"`, and no run is created **(planned, t2)**.
 
 Run-scoped control routes (`steer`, `cancel`, `pause`, `resume`, `answer`):
 
@@ -1299,7 +1359,8 @@ read the event logs of finished runs.
   that member (see [Remote runs](#remote-runs-32)); the control socket's
   routes are unchanged.
 - `base_commit` is the commit of the repository the run starts from, resolved
-  by the core when it accepts the submit **(built, t7)**; the worker builds the sandbox from it, not from the host's HEAD at that later time. It is absent on a
+  by the core when it accepts the submit **(built, t7)**, or the commit the submit
+  named (4.2, **(planned, t2)**); the worker builds the sandbox from it, not from the host's HEAD at that later time. It is absent on a
   run recorded before that.
 - **Concurrent runs (t8):** any number of runs may be active in one
   canonical repository at once, each steered and cancelled on its own. There

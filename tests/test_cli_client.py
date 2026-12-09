@@ -21,7 +21,9 @@ API = cs.api_index()
 
 
 def test_client_version_matches_the_contract() -> None:
-    assert CLIENT_API_VERSION == API["api_version"]
+    # Equal again once the CLI speaks 4.2 (D4 t4); until then the 4.1 client works with the 4.2
+    # contract under the compatibility rule.
+    assert versions_compatible(CLIENT_API_VERSION, API["api_version"])
     assert API["transport"]["version_header"] == _client.VERSION_HEADER
     assert API["transport"]["socket_override_env"] == _client.SOCKET_ENV
 

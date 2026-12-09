@@ -119,7 +119,7 @@
       ]
     },
     "submit_request": {
-      "description": "Body of POST /v1/runs. Optional fields are omitted, never null. Setting `session_id` asks for `continue_session` and setting `parent_run_id` asks for `delegate`; both are refused with `unsupported` in this API version. An `agent_id` whose node is not the core's node asks for `placement`, which is refused with `unsupported` until part two builds it (planned). No field of this request sets the run's `submitter` or `base_commit`. `caller_ref` (4.0) is the caller's own reference for the run, stored and returned unchanged on the run and its events; the core never acts on it.",
+      "description": "Body of POST /v1/runs. Optional fields are omitted, never null. Setting `session_id` asks for `continue_session` and setting `parent_run_id` asks for `delegate`; both are refused with `unsupported` in this API version. An `agent_id` whose node is not the core's node asks for `placement`, which is refused with `unsupported` until part two builds it (planned). No field of this request sets the run's `submitter`. `base_commit` (4.2) names the commit the run starts from (README: Changes in 4.2). `caller_ref` (4.0) is the caller's own reference for the run, stored and returned unchanged on the run and its events; the core never acts on it.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -160,6 +160,10 @@
         },
         "caller_ref": {
           "$ref": "common.json#/$defs/caller_ref"
+        },
+        "base_commit": {
+          "description": "The full commit id the run must start from (4.2), the same shape as the remote submit's. The core refuses the submit with `invalid` when the repository lacks that commit, and fetches nothing. When omitted, the run starts from the repository's HEAD at acceptance, as in 4.1. Either way the run's `base_commit` is the commit it starts from.",
+          "$ref": "common.json#/$defs/git_sha"
         }
       }
     },

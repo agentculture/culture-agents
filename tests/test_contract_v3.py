@@ -53,7 +53,8 @@ SHAPES: dict[str, tuple[str, tuple[Any, ...]]] = {
 #: Every invalid fixture a 3.0 rule needs, so that a rule cannot lose its proof unnoticed.
 REFUSALS = (
     "control-action/submit_request.additionalProperties-submitter",
-    "control-action/submit_request.additionalProperties-base-commit",
+    # 4.2: the local submit may name its base commit, which must be a full commit id.
+    "control-action/submit_request.pattern-base-commit-short",
     "control-action/answer_request.pattern-question-id-free-string",
     "control-action/answer_request.enum-decision-maybe",
     "control-action/submit_response.const-state-running",
@@ -103,14 +104,15 @@ def _dig(value: Any, path: tuple[Any, ...]) -> Any:
 # --- the version --------------------------------------------------------------
 
 
-def test_the_contract_is_version_4_1():
+def test_the_contract_is_version_4_2():
     # 3.0 and its MINOR additions (3.1 to 3.3) are carried into 4.0, a MAJOR bump (t8 of the D3
     # plan) that adds the caller reference and the per-run token; a 3.x client is refused. 4.1 is
-    # one MINOR addition to 4.0: the remote answer and a remote run's pending questions.
-    assert API["api_version"] == "4.1"
-    assert cs.load_json(_fixture("version/root.current"))["api_version"] == "4.1"
-    assert "4.1" in SCHEMAS["version.json"]["description"]
-    assert "API version **4.1**" in README
+    # one MINOR addition to 4.0: the remote answer and a remote run's pending questions. 4.2 is
+    # another: a base commit on the local submit and the final message in a run's result.
+    assert API["api_version"] == "4.2"
+    assert cs.load_json(_fixture("version/root.current"))["api_version"] == "4.2"
+    assert "4.2" in SCHEMAS["version.json"]["description"]
+    assert "API version **4.2**" in README
     assert "## Changes in 4.0" in README
     assert "## Changes in 4.1" in README
 
@@ -148,7 +150,8 @@ def test_the_submitter_is_never_a_request_field():
     for name, node in SCHEMAS["control-action.json"]["$defs"].items():
         if name.endswith("_request"):
             assert "submitter" not in node["properties"], name
-            assert "base_commit" not in node["properties"], name
+            # 4.2: the local submit may name the commit the run starts from; no other request may.
+            assert name == "submit_request" or "base_commit" not in node["properties"], name
             assert node["additionalProperties"] is False, name
 
 
