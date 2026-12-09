@@ -102,16 +102,16 @@ jobs:
       - run: uv sync --locked --no-build
 
       - name: black --check
-        run: uv run --locked --no-build black --check culture_agents tests
+        run: uv run --locked --no-build black --check culture_agents tests reference
 
       - name: isort --check
-        run: uv run --locked --no-build isort --check-only culture_agents tests
+        run: uv run --locked --no-build isort --check-only culture_agents tests reference
 
       - name: flake8
-        run: uv run --locked --no-build flake8 culture_agents tests
+        run: uv run --locked --no-build flake8 culture_agents tests reference
 
       - name: bandit
-        run: uv run --locked --no-build bandit -c pyproject.toml -r culture_agents
+        run: uv run --locked --no-build bandit -c pyproject.toml -r culture_agents reference
 
       - name: markdownlint-cli2
         run: |

@@ -97,7 +97,7 @@ exclude_dirs = ["tests"]
 skips = ["B101", "B404", "B603"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "reference/python-client/tests"]
 addopts = "-ra"
 
 # The npm package in core/ carries the same version as this one. While it is
