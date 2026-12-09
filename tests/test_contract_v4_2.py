@@ -72,4 +72,3 @@ def test_the_readme_states_the_minor_addition_and_the_rules() -> None:
     assert "`final_message`" in section
     assert "4.2 or later" in section
     assert "last tool output" in section
-    assert "(planned" in section

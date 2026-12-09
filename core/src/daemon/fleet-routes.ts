@@ -13,14 +13,18 @@
  * 4.1: an answer to a remote run's pending question, sent only to a member that announced 4.1, and
  * the run's `pending_questions` in its view, passed on only to a client of this socket whose version
  * header is 4.1 or later (a 4.0 client validates the 4.0 shape).
+ *
+ * 4.2: a remote run's result carries its `final_message` only to a client of this socket whose
+ * version header is 4.2 or later (`resultFor`); the member left it out already for a calling core of 4.1.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { parseMeshId, parseScopedId, validate, type RemoteRun, type RemoteSubmitRequest, type RemoteSubmitResponse } from "../contract/index.js";
+import { parseMeshId, parseScopedId, validate, type RemoteRun, type RemoteSubmitRequest, type RemoteSubmitResponse, type RunResult } from "../contract/index.js";
 import { markUnredacted, relayRunBundle, REMOTE_RESULTS_SINCE, REMOTE_RESULTS_WHAT } from "../fleet/bundle.js";
 import { MAX_PAGE_BYTES, streamRemoteAttach } from "../fleet/remote-attach.js";
 import { REMOTE_ANSWER_SINCE, remoteRunFor, requestVersion, Unreached, type Remote } from "../fleet/remote.js";
 import { MAX_MEMBER_PAGE } from "../fleet/serve-runs.js";
+import { resultFor } from "../runs/scan.js";
 import { invalid, unsupported } from "./errors.js";
 import { checkBody, readJsonBody, sendJson } from "./http.js";
 
@@ -154,7 +158,7 @@ export async function fleetRunsLogs(c: FleetRouteCall): Promise<void> {
 export async function fleetRunsResult(c: FleetRouteCall): Promise<void> {
   const remote = remoteOf(c);
   const result = await remote.request(memberOfRun(c), { method: "GET", path: runPath(c.runId, "/result"), status: 200, schema: "run#run_result", maxBytes: MAX_PAGE_BYTES, ...since33 }); // a summary may pass 1 MiB
-  return sendJson(c.res, 200, "run#run_result", result);
+  return sendJson(c.res, 200, "run#run_result", resultFor(result as RunResult, requestVersion(c.req.headers))); // 4.2: the final message only to a 4.2 client
 }
 
 export async function fleetRunsBundle(c: FleetRouteCall): Promise<void> {

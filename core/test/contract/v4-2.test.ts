@@ -1,8 +1,8 @@
 /**
  * Contract 4.2 (D4, spec c14 and c21): one MINOR addition to 4.1. A local submit may name the commit
  * the run starts from, with the remote submit's shape, and a run's result may carry the agent's final
- * message beside its summary; a result without it is the 4.1 shape and stays valid. Only the schemas
- * are 4.2 here: the core's handling of both fields is planned (README, "Changes in 4.2").
+ * message beside its summary; a result without it is the 4.1 shape and stays valid. This file
+ * checks the schemas; the core's handling is tested in test/runs (README, "Changes in 4.2").
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

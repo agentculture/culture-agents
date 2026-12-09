@@ -153,7 +153,6 @@ def test_a_base_commit_the_repository_lacks_is_invalid_at_that_field(
     assert caught.value.detail["field"] == "/base_commit"
 
 
-@pytest.mark.skip(reason="needs t3: the core reads the final message from the run's events")
 def test_the_result_of_a_run_that_wrote_text_has_a_final_message(real_client, real_core) -> None:
     done, _ = submit(real_client, real_core, FILES)
     wait_for_state(real_client, done.run["id"], TERMINAL)

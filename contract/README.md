@@ -726,16 +726,16 @@ the D4 plan (`docs/specs/2026-12-09-d4-workflow-integration.md`, claims c14
 and c21), so that a workflow step runs the commit it names and resumes with
 the agent's final message. A 4.1 client works with a 4.2 core; a 4.2 client
 refuses a 4.1 core (the client rule above). Between cores the rule is
-unchanged: same MAJOR, any MINOR. Only the schemas are 4.2 so far: the core's
-handling of both fields is built by tasks t2 (the base commit, built) and t3 (the final message, **(planned)**) of the D4
-plan (`docs/plans/2026-12-09-d4-workflow-integration.md`), and the CLI's
-`--base-commit` and its reading of the final message by task t4.
+unchanged: same MAJOR, any MINOR. The core acts on both fields and the
+`agents` CLI speaks 4.2: `agents runs submit --base-commit` and the final
+message in `agents runs result` (tasks t2, t3 and t4 of the D4 plan,
+`docs/plans/2026-12-09-d4-workflow-integration.md`).
 
 | Change | Where | Required in 4.2 |
 | --- | --- | --- |
 | `api_version` is `4.2` | `api.json`, `GET /v1/version` | yes |
 | `base_commit`: the full commit id the run starts from, the same `common.json#/$defs/git_sha` as the remote submit's `base_commit` | `control-action.json#/$defs/submit_request` (the local submit, `runs.submit`) | optional request field; **(built, t2)** |
-| `final_message`: the agent's final message, a string of at least one character, beside `summary` | `run.json#/$defs/run_result` (and so `runs.result` and `fleet.runs.result`) | optional; sent only to a caller whose `Agents-Api-Version` is 4.2 or later; **(planned, t3)** |
+| `final_message`: the agent's final message, a string of at least one character, beside `summary` | `run.json#/$defs/run_result` (and so `runs.result` and `fleet.runs.result`) | optional; sent only to a caller whose `Agents-Api-Version` is 4.2 or later |
 
 ### A base commit on the local submit (4.2)
 
@@ -761,10 +761,24 @@ plan (`docs/plans/2026-12-09-d4-workflow-integration.md`), and the CLI's
 - **What it is.** `final_message` is the agent's text after the run's last
   tool output, its `text` output deltas after that point joined in order; for
   a run that used no tool, all its text. It is read from the run's event log
-  for Claude Code, OpenCode and the stub harness alike. **(planned, t3)**
+  for Claude Code, OpenCode and the stub harness alike.
+- **What "last tool output" means.** A tool output is a `run.output` event on
+  the `tool_result` channel, an error result included; the last one is the
+  last in the whole log, by cursor. A tool call (`tool_call`) does not end the
+  text before it: OpenCode sends the last delta of a text block after the tool
+  call that follows it, though always before that tool's output (seen in the
+  recorded stream `core/test/harness/fixtures/opencode-v2-steer.ndjson`).
+  Reasoning, diagnostics, errors, questions and answers are not text and do
+  not end it either. Only what the log holds is read: output that OpenCode's
+  event stream lost in a reconnect gap (a diagnostic in the run says so) is
+  not there, so a tool output lost that way does not end the text before it.
+- **Steers.** A run is one turn and a steer lands in the running turn, so a
+  steer does not start a new message: text written before and after a steer
+  both count when no tool output follows them.
 - **None is none.** A run with no text after its last tool output, or no text
   at all, has no `final_message` field: never an empty string, never null and
   never a message the core invented. The schema refuses an empty or null one.
+  Text of only white space after the last tool output counts as none.
 - **Beside the summary.** `summary` is unchanged: every text output of the run
   joined in order, or null. The final message does not replace it.
 - **The version rule.** A response field is a MAJOR change under the rule
@@ -774,7 +788,7 @@ plan (`docs/plans/2026-12-09-d4-workflow-integration.md`), and the CLI's
   it out for a client that sent 4.1, 4.0 or no header, and for a remote run
   the executing member leaves it out for a calling core of 4.1, which in turn
   leaves it out for its own client of 4.1. Every response a 4.1 caller
-  receives stays valid under the 4.1 schemas. **(planned, t3)**
+  receives stays valid under the 4.1 schemas.
 
 ## Routes
 

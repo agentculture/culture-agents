@@ -8,10 +8,12 @@ import { existsSync, readFileSync } from "node:fs";
 
 import {
   isRunId,
+  servesSince,
   type ErrorBody,
   type ErrorData,
   type OutputData,
   type Run,
+  type RunEvent,
   type RunId,
   type RunResult,
   type TerminalState,
@@ -138,10 +140,57 @@ function collectedCommits(dir: string, branch: string | null): string[] {
 }
 
 /**
+ * The version from which a caller receives a result's `final_message` (4.2, contract/README.md "Changes
+ * in 4.2"). `run_result` is a closed object, so a caller of 4.1 or older would refuse a result that
+ * carries it: like `pending_questions` in 4.1, it goes only to a caller whose header names 4.2 or later.
+ */
+export const FINAL_MESSAGE_SINCE = "4.2";
+
+/**
+ * `result` as a caller of API `version` may receive it: without `final_message` unless that caller
+ * speaks 4.2 or later. A request with no version header gets the older shape. The local socket, the
+ * executing member (for a calling core's version) and the calling core (for its own client) all apply it.
+ */
+export function resultFor(result: RunResult, version: string | undefined): RunResult {
+  if (version !== undefined && servesSince(version, FINAL_MESSAGE_SINCE)) return result;
+  const older = { ...result };
+  delete older.final_message;
+  return older;
+}
+
+/** A text output's text, or null for every other event. */
+function textOf(event: RunEvent): string | null {
+  if (event.kind !== "run.output") return null;
+  const data = event.data as OutputData;
+  return data.channel === "text" && typeof data.text === "string" ? data.text : null;
+}
+
+const isToolOutput = (event: RunEvent): boolean => event.kind === "run.output" && (event.data as OutputData).channel === "tool_result";
+
+/**
+ * The agent's final message (4.2): its `text` outputs after the run's last tool output (a
+ * `tool_result`, an error one included), joined in order; all its text when it used no tool. A run
+ * is one turn and a steer lands in it, so "last" is the last tool output of the whole log, whatever
+ * steers or answers came before or after it. A tool call alone does not end the text before it:
+ * OpenCode sends the last delta of a text block after the tool call that follows it, but before that
+ * tool's output. Undefined when there is no such text, or only white space: never invented.
+ */
+export function finalMessageOf(events: readonly RunEvent[]): string | undefined {
+  let tail = "";
+  for (const event of events) {
+    if (isToolOutput(event)) tail = "";
+    else tail += textOf(event) ?? "";
+  }
+  return tail.trim() === "" ? undefined : tail;
+}
+
+/**
  * The outcome of a terminal run, from its log. `summary` is the concatenation of the harness's
- * `text` output deltas (null when there were none); `error` is the last fatal `run.error`, and a
+ * `text` output deltas (null when there were none); `final_message` is the agent's final message
+ * (`finalMessageOf`, absent when there is none); `error` is the last fatal `run.error`, and a
  * `failed` run without one reports its state reason as `internal`. `branch` and `commits` are what
  * the worker recorded when it collected the run's commits; a run that collected none has neither.
+ * The result is the 4.2 shape: a route passes it through `resultFor` for its caller's version.
  */
 export function resultOf(options: ScanOptions, run: Run): RunResult {
   const dir = runDir(options.stateDir, run.id);
@@ -149,14 +198,11 @@ export function resultOf(options: ScanOptions, run: Run): RunResult {
   let text: string | null = null;
   let fatal: ErrorBody | null = null;
   for (const event of log.events) {
-    if (event.kind === "run.output") {
-      const data = event.data as OutputData;
-      if (data.channel === "text" && typeof data.text === "string") text = (text ?? "") + data.text;
-    } else if (event.kind === "run.error") {
-      const data = event.data as ErrorData;
-      if (data.fatal) fatal = data.error;
-    }
+    const delta = textOf(event);
+    if (delta !== null) text = (text ?? "") + delta;
+    else if (event.kind === "run.error" && (event.data as ErrorData).fatal) fatal = (event.data as ErrorData).error;
   }
+  const finalMessage = finalMessageOf(log.events);
   const state = run.state as TerminalState;
   let error: ErrorBody | null = state === "succeeded" ? null : fatal;
   if (state === "failed" && error === null) {
@@ -166,6 +212,7 @@ export function resultOf(options: ScanOptions, run: Run): RunResult {
     run_id: run.id,
     state,
     summary: text,
+    ...(finalMessage !== undefined && { final_message: finalMessage }),
     branch: run.branch,
     commits: collectedCommits(dir, run.branch),
     ended_at: run.ended_at ?? run.updated_at,
