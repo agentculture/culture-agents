@@ -7,14 +7,15 @@ new agent actor, embodiment (D5), and any other agent on the core's machine. It 
 culture-rules. The spec is `docs/specs/2026-12-09-d4-workflow-integration.md` and the plan is
 `docs/plans/2026-12-09-d4-workflow-integration.md`. The contract is `contract/README.md`.
 
-**State of the build.** The 4.2 contract (the schemas and `contract/README.md`) is merged. The rest is
-being built or comes later, and each such item is marked (planned) below. The acceptance of D4 on a
+**State of the build.** In this repository the 4.2 contract, the core's handling of it, the `agents`
+CLI at 4.2 and the reference client are built. The culture-rules side comes later, and each such item
+is marked (planned) below. The acceptance of D4 on a
 real machine is not run: it is NOT VERIFIED, and no statement here is a measured result of it.
 
 ## What D4 builds, and what it does not
 
-- D4 adds control API 4.2 to this repository, a Python reference client in `reference/python-client/`
-  (planned), and the `--base-commit` flag and the final message in the `agents` CLI (planned).
+- D4 adds control API 4.2 to this repository, a Python reference client in `reference/python-client/`,
+  and the `--base-commit` flag and the final message in the `agents` CLI.
 - Everything else of D4 is built in culture-rules, a sibling repository: a new agent actor that submits
   runs here, its node hooks and its guide (planned). Work there goes through the `communicate` skill
   and that repository's own pull requests.
@@ -52,16 +53,17 @@ core on connect. The version rule is `contract/README.md`, "Changes in 4.2". Two
 1. **A base commit on the local submit.** `base_commit` is optional on `POST /v1/runs`. It is the full
    commit id the run starts from, the same field the remote submit already has. With it, a branch that
    moves after the submit does not change the run. Without it, the run starts from the repository's HEAD
-   at acceptance, as in 4.1. The core looks the commit up in the repository with `git rev-parse` and
+   at acceptance, as in 4.1. The core looks the commit up in the repository and
    fetches nothing: a commit the checkout lacks is `invalid` with `field: "/base_commit"`, and no run is
    created. The commit is part of the idempotency digest, so the same key with another commit is
-   `conflict`. The core's handling of it is (planned, task t2). Until it lands, a 4.2 core does not act
-   on it, so do not rely on it before the closing task of D4 says it is built.
+   `conflict`. The core looks the commit up with `git cat-file -e`, so a commit that exists
+   only as an unreachable object also passes.
 2. **The agent's final message in a run's result.** `final_message` is the agent's text after the run's
    last tool output. It is beside `summary`, which is unchanged (all text output joined). A run with no
    such text has no `final_message` field: never an empty string, never null. The core sends the field
-   only to a caller that announced 4.2 in its `Agents-Api-Version` header. The core's handling is
-   (planned, task t3).
+   only to a caller that announced 4.2 in its `Agents-Api-Version` header. A tool call does
+   not end the text before it; only a tool output does. A run that used no tool has all its text as
+   its final message. Text that is only white space counts as none.
 
 Nothing else changes in 4.2. The bridge's other outputs (`head_before`, `head_after`, the worktree, the
 changed files, `threads_addressed`) have no equivalent and are dropped (decision C).
@@ -144,7 +146,7 @@ To submit, read and cancel a run, a local caller needs these and nothing from cu
 2. An allow-list entry for its agent, harness and repository, written by the core's operator.
 3. A client that connects over the Unix socket, checks the version, sends an idempotency key on
    every submit, steer and cancel, and reads the event stream. The reference client in
-   `reference/python-client/` (planned) is cited into a caller, not installed: it has no dependency
+   `reference/python-client/` is cited into a caller, not installed: it has no dependency
    beyond the standard library. The `agents` CLI's client cannot be cited unchanged, because it reaches
    `agentfront` and `jsonschema`.
 4. A place to keep the run token that is not shared and not logged.

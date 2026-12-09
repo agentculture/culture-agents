@@ -1,6 +1,6 @@
 {
   "name": "@culture.dev/agents",
-  "version": "0.19.9",
+  "version": "0.20.0",
   "description": "TypeScript core of the culture-agents control plane",
   "private": false,
   "type": "module",

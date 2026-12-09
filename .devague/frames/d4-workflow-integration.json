@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-09T05:41:04Z",
-  "updated": "2026-12-09T17:47:19Z",
+  "updated": "2026-12-09T17:52:19Z",
   "claims": [
     {
       "id": "c1",
@@ -1155,6 +1155,19 @@
       "refs": [
         "t6",
         "h17"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l5",
+      "code": "assumption-for-measurement",
+      "what": "t3's task agent wrote the scan code before running its new tests (not test first), and showed OpenCode's output order from a recorded stream replayed through a fake server, not from a live OpenCode server; Claude Code was checked through a recording too",
+      "skipped_check": "a live OpenCode run and a live Claude Code run whose result carries the final message",
+      "refs": [
+        "t3",
+        "h13",
+        "v6"
       ],
       "origin": "llm",
       "status": "proposed"
