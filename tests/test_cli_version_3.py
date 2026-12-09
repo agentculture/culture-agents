@@ -19,10 +19,9 @@ from tests.fake_core import fixture
 API = cs.api_index()
 
 
-def test_this_client_speaks_4_1() -> None:
-    # The contract is 4.2 (D4 t1); the CLI moves to 4.2 with D4 t4. A 4.1 client works with it.
-    assert _client.CLIENT_API_VERSION == "4.1"
-    assert API["api_version"] == "4.2"
+def test_this_client_speaks_4_2() -> None:
+    assert _client.CLIENT_API_VERSION == "4.2"
+    assert API["api_version"] == _client.CLIENT_API_VERSION
 
 
 @pytest.mark.parametrize("argv", [("runs", "list"), ("agents", "list"), ("runs", "show", "x")])
@@ -55,7 +54,7 @@ def test_a_3_0_client_is_refused_by_a_2_0_core_the_same_way(
     )
     r = run(capsys, "runs", "list")
     assert r.rc == 2
-    assert "this client speaks 4.1" in r.err
+    assert "this client speaks 4.2" in r.err
     assert "the core speaks 2.0" in r.err
 
 

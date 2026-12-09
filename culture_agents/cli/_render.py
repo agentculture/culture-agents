@@ -334,6 +334,8 @@ def run_result(payload: Any) -> Rendered:
         f"commits: {_flat(_get(payload, 'commits'))}",
         f"summary: {_val(_get(payload, 'summary'))}",
     ]
+    if _get(payload, "final_message"):  # 4.2: absent when the run ended without one
+        lines.append(f"final message: {_val(_get(payload, 'final_message'))}")
     error = _get(payload, "error")
     if error:
         lines.append(f"error: {_error(error)}")
