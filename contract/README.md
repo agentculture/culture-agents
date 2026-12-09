@@ -727,14 +727,14 @@ and c21), so that a workflow step runs the commit it names and resumes with
 the agent's final message. A 4.1 client works with a 4.2 core; a 4.2 client
 refuses a 4.1 core (the client rule above). Between cores the rule is
 unchanged: same MAJOR, any MINOR. Only the schemas are 4.2 so far: the core's
-handling of both fields is **(planned)**, built by tasks t2 and t3 of the D4
+handling of both fields is built by tasks t2 (the base commit, built) and t3 (the final message, **(planned)**) of the D4
 plan (`docs/plans/2026-12-09-d4-workflow-integration.md`), and the CLI's
 `--base-commit` and its reading of the final message by task t4.
 
 | Change | Where | Required in 4.2 |
 | --- | --- | --- |
 | `api_version` is `4.2` | `api.json`, `GET /v1/version` | yes |
-| `base_commit`: the full commit id the run starts from, the same `common.json#/$defs/git_sha` as the remote submit's `base_commit` | `control-action.json#/$defs/submit_request` (the local submit, `runs.submit`) | optional request field; **(planned, t2)** |
+| `base_commit`: the full commit id the run starts from, the same `common.json#/$defs/git_sha` as the remote submit's `base_commit` | `control-action.json#/$defs/submit_request` (the local submit, `runs.submit`) | optional request field; **(built, t2)** |
 | `final_message`: the agent's final message, a string of at least one character, beside `summary` | `run.json#/$defs/run_result` (and so `runs.result` and `fleet.runs.result`) | optional; sent only to a caller whose `Agents-Api-Version` is 4.2 or later; **(planned, t3)** |
 
 ### A base commit on the local submit (4.2)
@@ -742,16 +742,16 @@ plan (`docs/plans/2026-12-09-d4-workflow-integration.md`), and the CLI's
 - **What it names.** `base_commit`, when present, is the commit the run
   starts from, even when the repository's branch moves after the submit. It
   is the remote submit's field (see [Remote runs](#remote-runs-32)) on the
-  local submit: the same shape and the same rule. **(planned, t2)**
+  local submit: the same shape and the same rule. **(built, t2)**
 - **A commit the repository lacks.** The core resolves it in the submit's
   `repo` and fetches nothing; a commit that is not there is `invalid` with
   `field: "/base_commit"` and a message naming the commit, and no run is
-  created. **(planned, t2)**
+  created. **(built, t2)**
 - **Without it** the run starts from the repository's HEAD at acceptance, as
   in 4.1. Either way `run.base_commit` is the commit the run starts from.
 - **Idempotency.** `base_commit` is part of the request digest like every
   other field (see [Idempotency keys](#idempotency-keys)): the same key with
-  another commit is `conflict`. **(planned, t2)**
+  another commit is `conflict`. **(built, t2)**
 - A 4.1 core refuses a request that carries `base_commit` as `invalid`
   (request schemas are closed), and a 4.2 client refuses a 4.1 core on connect,
   so a named commit is never silently ignored.
@@ -875,7 +875,7 @@ One more check is part of `runs.submit` between steps 5 and 8:
 - The repository's commit to start from cannot be resolved (built, t7) → an `invalid`
   refusal with `field: repo` at submit, not a failed run later. On success the commit is the
   run's `base_commit`. (4.2) A `base_commit` named in the request that the repository lacks →
-  `invalid` with `field: "/base_commit"`, and no run is created **(planned, t2)**.
+  `invalid` with `field: "/base_commit"`, and no run is created **(built, t2)**.
 
 Run-scoped control routes (`steer`, `cancel`, `pause`, `resume`, `answer`):
 
@@ -1360,7 +1360,7 @@ read the event logs of finished runs.
   routes are unchanged.
 - `base_commit` is the commit of the repository the run starts from, resolved
   by the core when it accepts the submit **(built, t7)**, or the commit the submit
-  named (4.2, **(planned, t2)**); the worker builds the sandbox from it, not from the host's HEAD at that later time. It is absent on a
+  named (4.2, **(built, t2)**); the worker builds the sandbox from it, not from the host's HEAD at that later time. It is absent on a
   run recorded before that.
 - **Concurrent runs (t8):** any number of runs may be active in one
   canonical repository at once, each steered and cancelled on its own. There

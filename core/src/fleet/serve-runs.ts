@@ -48,7 +48,7 @@ import { matchAllowlist, type AllowlistState } from "../daemon/allowlist.js";
 import { ControlError, invalid, notFound, unsupported } from "../daemon/errors.js";
 import { checkBody, readJsonBody, sendJson } from "../daemon/http.js";
 import type { RunService } from "../daemon/ports.js";
-import { hostEnv, runCommand } from "../sandbox/host-command.js";
+import { hasCommit } from "../runs/base-commit.js";
 import { aliasList, resolveAlias, type AliasState } from "./aliases.js";
 import { BUNDLE_TIMEOUT_MS, markUnredacted, serveRunBundle } from "./bundle.js";
 import { MAX_PAGE_BYTES } from "./remote-attach.js";
@@ -79,12 +79,6 @@ interface Call {
   res: ServerResponse;
   url: URL;
   runId: string;
-}
-
-async function gitHasCommit(repo: string, sha: string): Promise<boolean> {
-  // `sha` is a 40-hex commit id (checked by the schema), never an option or a ref expression.
-  const res = await runCommand("git", ["cat-file", "-e", "--end-of-options", `${sha}^{commit}`], { cwd: repo, env: hostEnv() });
-  return res.code === 0;
 }
 
 /** Same MAJOR, any MINOR. Required on the remote-run routes; checked when present on the 3.1 routes (announce, members). */
@@ -130,7 +124,7 @@ async function localRequest(d: RunsDeps, r: RemoteSubmitRequest): Promise<Submit
   if (aliased === null) throw notFound(`${d.node} defines no alias ${r.alias}; its operator adds it to the fleet alias file (aliases.json).`);
   const repo = matchAllowlist(d.allowlist().entries, { agent_id: r.agent_id, harness: r.harness, repo: aliased });
   if (repo === null) throw new ControlError("denied", `No allow-list entry on ${d.node} permits agent ${r.agent_id} with harness ${r.harness} on alias ${r.alias}; that host's operator must add one.`);
-  if (r.base_commit !== undefined && !(await (d.hasCommit ?? gitHasCommit)(repo, r.base_commit))) {
+  if (r.base_commit !== undefined && !(await (d.hasCommit ?? hasCommit)(repo, r.base_commit))) {
     throw invalid(`The checkout that alias ${r.alias} names on ${d.node} has no commit ${r.base_commit}; push or fetch it there first (nothing was fetched).`, "/base_commit");
   }
   return {
