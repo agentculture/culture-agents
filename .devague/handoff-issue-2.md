@@ -27,13 +27,17 @@ two's closing pull request (34, 0.19.8) is merged. What is owed, in order:
 3. **The owner's status page**, the artifact "Issue 2 Reorganization Map"
    (<https://claude.ai/artifact/RoWVa9am389rfeHhFxEpD7>): update its D3 tab; its source is
    `.local/share/culture-agents/acceptance/map/issue-2-map.html` under the home directory.
-4. **An answer the owner may come back to:** they saw that the test room has a compaction and
-   the drawing still shows all 233 points. That is the design (Decision 11: the originals always
-   stay; vectors are per message), and the builder said so. Whether the drawing should mark or
-   leave out compacted messages is the owner's to decide; nothing was built.
+4. **Deferred by the owner on 2026-12-09 ("not now", a follow-up kept on the status page):**
+   the checks the record marks NOT VERIFIED, and what the drawing does with a room's messages
+   after a compaction. Today the drawing shows every message, compacted or not (Decision 11: the
+   originals always stay; vectors are per message), and nothing else is built. Both are listed
+   on the status page as follow-ups; neither blocks the next gates.
 5. **Tidy, with the owner's word where it deletes:** the worktrees
    `../.worktrees.culture-chat/hold-on-no-route` and `../.worktrees.lobes-cli/admission-349`
    (both merged); the test accounts and rooms on the node; the kept previous releases.
+6. **The owner's next request (2026-12-09): "continue with the phases and migration"**, that is
+   D4 (culture-rules), D5 (embodiment) and D6 (migration and deprecation) of issue 2. Each gate
+   starts with the devague flow (`/scope`, `/think`); none is framed yet.
 
 Working rules that still hold: commit and push only for this delivery's pull requests; the owner
 merges; never print a secret or read an env file; one OpenCode run at a time with a 45-minute

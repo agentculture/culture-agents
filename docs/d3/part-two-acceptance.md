@@ -105,8 +105,10 @@ the owner approved the change as deviation `d5`.
    directory of the program's user, of that group, mode 2750. The directory
    was made by root once, under the snap's data directory. On the node the
    group is `root`, which has no member but the root user (`getent group
-   root`): the proxy's daemon runs as root, and no other account can reach
-   the socket.
+   root`), and the proxy's daemon runs as root. The socket is therefore open
+   to the program's own user, to root, and to any account that can become
+   root; nothing else was checked. A group made for the proxy alone would be
+   tighter and was not set up.
 2. **With a `unix:` target the proxy sends `Host: localhost`** and puts the
    browser's Host in `X-Forwarded-Host`, replacing one the browser sent. The
    guard compared `Host` with the page's name and refused every request with
