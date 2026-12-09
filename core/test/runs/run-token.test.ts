@@ -275,10 +275,10 @@ test("the token is in none of the run's events, logs, stored files or broker mes
   for (const message of transport.sent) leaks(`broker message ${message.topic}`, `${message.topic}\n${message.payload}`);
 });
 
-test("a 3.3 client meeting this 4.1 core gets the version error on every route but the version route", async (t) => {
+test("a 3.3 client meeting this 4.2 core gets the version error on every route but the version route", async (t) => {
   const env = makeEnv(t, [HANG]);
   await startDaemon(t, env);
-  assert.equal(apiVersion, "4.1");
+  assert.equal(apiVersion, "4.2");
   const sent = await submitted(env, "fake");
   const requests: [string, string, object | null][] = [
     ["GET", "/v1/runs", null],
@@ -292,13 +292,13 @@ test("a 3.3 client meeting this 4.1 core gets the version error on every route b
     const reply = await fromAnotherProcess(env, method, path, body, "3.3");
     assert.equal(reply.status, 412, `${method} ${path}`);
     const error = refusal(reply, "incompatible_version");
-    assert.deepEqual([error.client_api_version, error.server_api_version], ["3.3", "4.1"]);
+    assert.deepEqual([error.client_api_version, error.server_api_version], ["3.3", "4.2"]);
     assert.match(error.message, /3\.3/);
-    assert.match(error.message, /4\.1/);
+    assert.match(error.message, /4\.2/);
     assert.equal(exitCodeFor(error.code), 2);
   }
   const version = await fromAnotherProcess(env, "GET", "/v1/version", null, "3.3");
   assert.equal(version.status, 200);
-  assert.equal((version.json as { api_version: string }).api_version, "4.1", "the 3.3 client can read which version the core speaks");
+  assert.equal((version.json as { api_version: string }).api_version, "4.2", "the 3.3 client can read which version the core speaks");
   assert.equal((await ok<{ runs: Run[] }>(env, "GET", "/v1/runs", 200, "run#run_list")).runs.length, 1, "nothing was submitted by the 3.3 client");
 });

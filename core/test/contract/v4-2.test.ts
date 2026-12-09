@@ -25,6 +25,9 @@ interface ObjectSchema {
 }
 type Defs = { $defs: Record<string, ObjectSchema> };
 
+const SUBMIT = "control-action#submit_request";
+const RESULT = "run#run_result";
+
 test("this core speaks API 4.2: a 4.1 client works with it, and a 4.2 client refuses a 4.1 core", () => {
   assert.equal(apiVersion, "4.2");
   assert.equal(read<{ api_version: string }>("api.json").api_version, "4.2");
@@ -35,25 +38,27 @@ test("this core speaks API 4.2: a 4.1 client works with it, and a 4.2 client ref
 test("the local submit's base_commit is the remote submit's shape, and optional", () => {
   const local = read<Defs>("control-action.json").$defs.submit_request;
   const remote = read<Defs>("remote.json").$defs.submit_request;
+  assert.ok(local);
+  assert.ok(remote);
   assert.equal(local.properties.base_commit?.$ref, remote.properties.base_commit?.$ref);
   assert.equal(local.required.includes("base_commit"), false);
 });
 
 test("a submit with and without a base commit validates", () => {
   const named = read<SubmitRequest>("fixtures/valid/control-action/submit_request.with-base-commit.json");
-  assert.ok(validate("control-action#submit_request", named).ok);
+  assert.ok(validate(SUBMIT, named).ok);
   assert.equal(named.base_commit?.length, 40);
-  assert.ok(validate("control-action#submit_request", read("fixtures/valid/control-action/submit_request.minimal.json")).ok);
+  assert.ok(validate(SUBMIT, read("fixtures/valid/control-action/submit_request.minimal.json")).ok);
 });
 
 test("a result carries its final message beside the summary, or no such field at all", () => {
   const withMessage = read<RunResult>("fixtures/valid/run/run_result.succeeded-with-final-message.json");
-  assert.ok(validate("run#run_result", withMessage).ok);
+  assert.ok(validate(RESULT, withMessage).ok);
   assert.notEqual(withMessage.final_message, withMessage.summary);
   const without = read<RunResult>("fixtures/valid/run/run_result.succeeded.json");
   assert.equal("final_message" in without, false);
-  assert.ok(validate("run#run_result", without).ok);
+  assert.ok(validate(RESULT, without).ok);
   for (const bad of ["", null]) {
-    assert.equal(validate("run#run_result", { ...without, final_message: bad }).ok, false, JSON.stringify(bad));
+    assert.equal(validate(RESULT, { ...without, final_message: bad }).ok, false, JSON.stringify(bad));
   }
 });

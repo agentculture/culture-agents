@@ -15,6 +15,7 @@ README = (cs.CONTRACT / "README.md").read_text(encoding="utf-8")
 RESULT = cs.validator_for("run.json#/$defs/run_result")
 SUBMIT = cs.validator_for("control-action.json#/$defs/submit_request")
 SUCCEEDED = "run_result.succeeded"
+ACTIONS = "control-action"
 
 
 def _fixture(stem: str, name: str) -> dict:
@@ -38,10 +39,10 @@ def test_the_local_base_commit_is_the_remote_submits_shape() -> None:
 
 
 def test_a_submit_with_and_without_a_base_commit_validates() -> None:
-    named = _fixture("control-action", "submit_request.with-base-commit")
+    named = _fixture(ACTIONS, "submit_request.with-base-commit")
     assert len(named["base_commit"]) == 40
     assert not list(SUBMIT.iter_errors(named))
-    assert not list(SUBMIT.iter_errors(_fixture("control-action", "submit_request.minimal")))
+    assert not list(SUBMIT.iter_errors(_fixture(ACTIONS, "submit_request.minimal")))
 
 
 def test_a_result_with_a_final_message_keeps_its_summary() -> None:
