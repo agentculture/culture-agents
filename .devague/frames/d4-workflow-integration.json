@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-09T05:41:04Z",
-  "updated": "2026-12-09T18:41:20Z",
+  "updated": "2026-12-09T19:00:39Z",
   "claims": [
     {
       "id": "c1",
@@ -1208,6 +1208,18 @@
         "h3",
         "h30",
         "c5"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l9",
+      "code": "assumption-for-measurement",
+      "what": "t16's acceptance stage used culture-rules' in-memory store only (no MongoDB stage), a node driven by single cycles and never its long-running loop, and the stub harness only",
+      "skipped_check": "the same results on MongoDB with the node service and one real harness (t17, on the real machine)",
+      "refs": [
+        "t16",
+        "c18"
       ],
       "origin": "llm",
       "status": "proposed"

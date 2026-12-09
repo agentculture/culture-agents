@@ -12,7 +12,7 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Build state (updated 2026-12-09, evening): waves 1 to 5 merged, wave 6 running
+## Build state (updated 2026-12-09, late evening): waves 1 to 6 built, no pull request open
 
 - culture-agents, branch `runs/d4-workflow-integration` (local, not pushed): `t1` to `t6` merged,
   version 0.20.0 with its changelog entry, every local gate green (the harness smoke check's live
@@ -25,14 +25,18 @@ This is working state, not a design document. The authoritative records are:
   After pull request 1 merges, update the cited client's source commit in
   `culture_rules/actors/agents_client.py` and `tests/fixtures/culture_agents_contract/SOURCE.json`
   (the digest does not change).
-- Wave 6 running: `t15` (guide, operations page, prompt files; worktree `d4-t15`) and `t16`
-  (`tests/acceptance/d4/`; worktree `d4-t16`, reads culture-rules from the integration worktree
-  through an environment variable). Then the OpenCode worker must follow the guide unaided.
+- Wave 6 done (late evening): `t15` merged on the culture-rules integration branch (guide
+  `docs/actors/agents.md`, operations page, four prompt files); the OpenCode worker followed the
+  guide unaided and a step resumed with its five outputs (stub harness, disposable MongoDB); the
+  guide's part 3 was then rewritten and a second worker reading was started. `t16` is on its own
+  branch `runs/d4-t16` in `../.worktrees.culture-agents/d4-t16` (for pull request 4, after pull
+  request 1 merges): 9 passed with `CULTURE_RULES_CHECKOUT` set to the integration worktree,
+  6 NOT VERIFIED skips without it. Only `t17` (the real machine, on the owner's go) is left to build.
 - **Blocked on the owner:** the pre-PR review. The cortex review of `t14` ran 46 minutes and ended
   with no report: the gateway says the cortex model is not served on this machine. Asked the owner:
   bring cortex back, or let Claude subagents review pull requests 1 and 2. No pull request is open.
 - Owner decisions today: `c39` (t9's outcomes where the spec was silent are accepted); the
-  60-second rule stays as the spec has it. Lapses `l2` to `l8` are proposed, the owner adjudicates;
+  60-second rule stays as the spec has it. Lapses `l2` to `l9` are proposed, the owner adjudicates;
   the full-suite halves of `l2` and `l3` were corrected by the agents later.
 - Before the new code reaches a node (`t17`): read the live stored agent actors' param names
   (`l7`: any of agent_id, harness, checkouts, caller marks the new kind), check MongoDB versions.
