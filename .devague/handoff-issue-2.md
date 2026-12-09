@@ -38,8 +38,26 @@ two's closing pull request (34, 0.19.8) is merged. What is owed, in order:
    `../.worktrees.culture-chat/hold-on-no-route` and `../.worktrees.lobes-cli/admission-349`
    (both merged); the test accounts and rooms on the node; the kept previous releases.
 6. **The owner's next request (2026-12-09): "continue with the phases and migration"**, that is
-   D4 (culture-rules), D5 (embodiment) and D6 (migration and deprecation) of issue 2. Each gate
-   starts with the devague flow (`/scope`, `/think`); none is framed yet.
+   D4 (culture-rules), D5 (embodiment) and D6 (migration and deprecation) of issue 2. Scoped on
+   2026-12-09 by reading the repositories (three read-only surveys); nothing is designed.
+   - **D4** has the frame `d4-workflow-integration` (now the current frame): the announcement,
+     8 proposed claims (`c2` to `c9`), scope entries `s1` to `s8`, and 4 pending questions in
+     `.devague/questions/d4-workflow-integration.md` (which gate first; where the core runs for
+     culture-rules' nodes; a run's question inside a workflow; what a step receives). Next:
+     the owner's answers, then `/think`, `/challenge`, `/spec-to-plan`. The seam is
+     culture-rules' `ActorPort` beside `BridgeAgentActor` (`culture_rules/actors/agent.py`);
+     culture-agents has no callback, so the node reads the run each cycle from a stored record.
+   - **D5** (surveyed, no frame): embodiment starts no run today; a late answer from the IRC
+     mesh returns as a fenced block in a later turn (`mesh_asks.py`, the model for a run's
+     result). The stopped plan `opencode-subagent` (16 tasks, none built, untracked in that
+     checkout) allowed delegation from typed turns only, which the gate's "a voice request
+     creates a run" contradicts. Embodiment forbids starting processes and pins dependencies.
+   - **D6** (surveyed, no frame): nine groups of the culture CLI drive the old stack; about 130
+     repositories declare a resident agent and carry a skill that runs `culture channel
+     message`; bots, webhooks, the guest ask agent, rooms, threads and history have no path;
+     no test compares culture-agents with cultureagent or agent-lifecycle. The CLI verbs, the
+     imports and resident agents in chat do not wait for D4 and D5; archiving cultureagent does.
+   - The owner's status page has these on its "D4 to D6" tab.
 
 Working rules that still hold: commit and push only for this delivery's pull requests; the owner
 merges; never print a secret or read an env file; one OpenCode run at a time with a 45-minute

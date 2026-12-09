@@ -11,6 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The part two acceptance record, corrected after its review.** Pull request 34 merged one commit before these: the record says its dates are the node's local time (UTC+2); the database-stop check says its passing run held the stream with a plain HTTPS client and that an open browser page through a stop is NOT VERIFIED; the record names who can reach the web socket on the node (the program's user, root, and any account that can become root); and the prompt files and `docs/d3/part-two.md` say culture-chat 0.14.1 to 0.14.9 are what the acceptance changed, settings included, where they said fixes and documentation only. The handoff note starts with what is owed next.
 - **Part two's delivery summary** (`docs/deliveries/2026-12-02-d3-part-two.md`) and its validation records: evidence `e1` to `e24` for the 22 obligations and deltas `b1` to `b5`, all proposed until the owner adjudicates. The run is partial: 15 of 19 tasks delivered, 4 partial, and 6 obligations only partly asserted by tests.
+- **The scope of D4, and a survey of D5 and D6.** The frame `d4-workflow-integration` holds what culture-rules has today and 8 proposed claims; the handoff note records what D5 and D6 touch. Nothing is designed or built.
 
 ## [0.19.8] - 2026-12-09
 
