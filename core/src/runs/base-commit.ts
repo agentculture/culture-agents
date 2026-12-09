@@ -25,3 +25,16 @@ export async function resolveBaseCommit(repo: string, ref: string, runner: Comma
   }
   return sha;
 }
+
+/** True when `sha` (a full commit id, checked by the schema) names a commit in `repo`; nothing is fetched. */
+export async function hasCommit(repo: string, sha: string, runner: CommandRunner = runCommand): Promise<boolean> {
+  // `sha` is a 40-hex commit id, never an option or a ref expression.
+  const res = await runner("git", ["cat-file", "-e", "--end-of-options", `${sha}^{commit}`], { cwd: repo, env: hostEnv() });
+  return res.code === 0;
+}
+
+/** Refuse a submit that names a base commit the repository lacks: `invalid`, field `/base_commit`, nothing stored. */
+export async function checkNamedBase(repo: string, sha: string, runner: CommandRunner = runCommand): Promise<void> {
+  if (await hasCommit(repo, sha, runner)) return;
+  throw invalid(`Repository ${repo} has no commit ${sha}; the core fetches nothing, so the commit must already be in the repository.`, "/base_commit");
+}

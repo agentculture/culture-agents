@@ -36,7 +36,7 @@ import {
 } from "../contract/index.js";
 import { existsSync } from "node:fs";
 import type { AllowlistState } from "../daemon/allowlist.js";
-import { resolveBaseCommit, startRef } from "./base-commit.js";
+import { checkNamedBase, resolveBaseCommit, startRef } from "./base-commit.js";
 import { ControlError, notFound } from "../daemon/errors.js";
 import type { DeferredKind, DeferredRequest, ControlOptions, RunListQuery, RunService, SubmitOptions } from "../daemon/ports.js";
 import { deriveRun } from "../store/derive.js";
@@ -189,12 +189,14 @@ export class StoreRunService implements RunService {
       // response stops the run with a cancel without the token on this core's socket (README: run tokens).
       if (replay !== null) return replay;
     }
+    // A base commit the request names (4.2) must already be in the repository; a remote submit's was checked by its route.
+    if (options.baseRef === undefined && request.base_commit !== undefined) await checkNamedBase(request.repo, request.base_commit);
     // Step 7: a limit the operator configured has room (none applies by default). The chain makes check and spawn one step.
     checkLimits(this.options.limits ?? NO_LIMITS, this.scan, request.repo);
     // Then the signals, decided on this host: a hold refuses any submit; unknown refuses a remote one and warns on a local one.
     const warnings = admitSubmit(await readAdmission(this.hostEnv(), this.now(), this.options.readHeatFile, this.options.catalog.gateway, entry.id), options.remote === true ? "remote" : "local");
     // Step 8: create the session and run, start the worker, acknowledge once durable.
-    const baseCommit = await resolveBaseCommit(request.repo, options.baseRef ?? startRef(entry.driver.options));
+    const baseCommit = await resolveBaseCommit(request.repo, options.baseRef ?? request.base_commit ?? startRef(entry.driver.options));
     const created = this.now();
     const run = buildRunId(request.agent_id, newUlid(created.getTime()));
     const record = newRunRecord(run, request, submitter, created, baseCommit);
