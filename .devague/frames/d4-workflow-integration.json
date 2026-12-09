@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-09T05:41:04Z",
-  "updated": "2026-12-09T17:52:19Z",
+  "updated": "2026-12-09T18:41:20Z",
   "claims": [
     {
       "id": "c1",
@@ -1168,6 +1168,46 @@
         "t3",
         "h13",
         "v6"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l6",
+      "code": "assumption-for-measurement",
+      "what": "t10's task agent showed 'timed out by the core's clock' with a fake core that keeps time by the test's clock, simulated the node's death by raising once inside a store write, and used no real core or harness; the stall tests use wall-clock timings",
+      "skipped_check": "the actor against the built core with the stub harness (planned in t16 and t17)",
+      "refs": [
+        "t10",
+        "h11",
+        "h24"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l7",
+      "code": "assumption-for-measurement",
+      "what": "t11's rule treats any stored agent actor whose params hold agent_id, harness, checkouts or caller as the new kind; that no live stored actor already uses one of these names was checked in code only, because the live actors in culture-rules' store were never read",
+      "skipped_check": "a read of the live stored agent actors' param names before the new code reaches a node",
+      "refs": [
+        "t11",
+        "c10",
+        "t17"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l8",
+      "code": "assumption-for-measurement",
+      "what": "t12's task agent simulated the node's stops (an exception raised from a patched submit, then a new node object), the store outage (a wrapper that raises on every call, not a replica-set failover) and two racing nodes (one after the other, no threads); the core's rule that without_token works only on its own socket was not tested against a real core",
+      "skipped_check": "the hooks against the built core with the stub harness, and a real store outage (planned in t16 and t17)",
+      "refs": [
+        "t12",
+        "h3",
+        "h30",
+        "c5"
       ],
       "origin": "llm",
       "status": "proposed"

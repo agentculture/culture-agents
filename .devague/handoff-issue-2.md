@@ -12,6 +12,31 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
+## Build state (updated 2026-12-09, evening): waves 1 to 5 merged, wave 6 running
+
+- culture-agents, branch `runs/d4-workflow-integration` (local, not pushed): `t1` to `t6` merged,
+  version 0.20.0 with its changelog entry, every local gate green (the harness smoke check's live
+  stage hangs while the cortex model is down; CI skips that stage). This is pull request 1.
+- culture-rules, branch `runs/d4-t14-remove-mesh-actor` in `../.worktrees.culture-rules/d4-t14`
+  (from main, version 0.48.0): pull request 2, ready.
+- culture-rules, integration branch `runs/d4-agents-actor` in
+  `../.worktrees.culture-rules/d4-agents-actor`: `t7` to `t13` merged, full suite 9429 passed.
+  No version bump yet: bump after pull request 2 lands (0.49.0), with `deploy/release.json`.
+  After pull request 1 merges, update the cited client's source commit in
+  `culture_rules/actors/agents_client.py` and `tests/fixtures/culture_agents_contract/SOURCE.json`
+  (the digest does not change).
+- Wave 6 running: `t15` (guide, operations page, prompt files; worktree `d4-t15`) and `t16`
+  (`tests/acceptance/d4/`; worktree `d4-t16`, reads culture-rules from the integration worktree
+  through an environment variable). Then the OpenCode worker must follow the guide unaided.
+- **Blocked on the owner:** the pre-PR review. The cortex review of `t14` ran 46 minutes and ended
+  with no report: the gateway says the cortex model is not served on this machine. Asked the owner:
+  bring cortex back, or let Claude subagents review pull requests 1 and 2. No pull request is open.
+- Owner decisions today: `c39` (t9's outcomes where the spec was silent are accepted); the
+  60-second rule stays as the spec has it. Lapses `l2` to `l8` are proposed, the owner adjudicates;
+  the full-suite halves of `l2` and `l3` were corrected by the agents later.
+- Before the new code reaches a node (`t17`): read the live stored agent actors' param names
+  (`l7`: any of agent_id, harness, checkouts, caller marks the new kind), check MongoDB versions.
+
 ## Start here: D4 is ready to build (written 2026-12-09, before a context compaction)
 
 The governing request: the owner said on 2026-12-09 "D3 is done and accepted" and "Let's do D4",
