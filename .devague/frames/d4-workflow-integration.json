@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-09T05:41:04Z",
-  "updated": "2026-12-09T07:32:27Z",
+  "updated": "2026-12-09T17:39:14Z",
   "claims": [
     {
       "id": "c1",
@@ -1109,6 +1109,43 @@
       ],
       "origin": "llm",
       "status": "approved"
+    },
+    {
+      "id": "l2",
+      "code": "assumption-for-measurement",
+      "what": "t8's task agent committed without a finished run of the full culture-rules suite (a subset of 472 tests passed; the full run was still going), and its token test ran on the memory store only, never the MongoDB store, with no document in the events collection",
+      "skipped_check": "uv run pytest -n auto to the end; the token search against the MongoDB store and the events collection",
+      "refs": [
+        "t8",
+        "h5",
+        "h20"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l3",
+      "code": "assumption-for-measurement",
+      "what": "t9's task agent committed without a finished run of the full culture-rules suite and without a baseline on the untouched branch; its expected task text for the bridge layout was derived by reading the bridge code, not by running the bridge",
+      "skipped_check": "uv run pytest -n auto to the end; the built task compared with real bridge output",
+      "refs": [
+        "t9",
+        "h28"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l4",
+      "code": "provenance-missing",
+      "what": "t6's task agent took the 7-day idempotency memory, the 30-day removal of run directories and the statement that no committed workflow uses the bridge from the spec and the contract without measuring them again; it finished in 83 seconds with 16 tool calls, so its claim that every cited line was opened is not yet checked by me",
+      "skipped_check": "each citation in docs/d4/callers.md opened at the surveyed commits by a second reader",
+      "refs": [
+        "t6",
+        "h17"
+      ],
+      "origin": "llm",
+      "status": "proposed"
     }
   ],
   "obligations": [

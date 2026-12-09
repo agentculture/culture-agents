@@ -134,7 +134,6 @@ def test_a_stopped_core_is_unavailable_not_refused(cc, real_client, real_core) -
 # -- what needs the core's tasks t2 and t3 (shapes are in the contract; behaviour is not yet) --
 
 
-@pytest.mark.skip(reason="needs t2: the core starts a local run from the submit's base_commit")
 def test_a_run_starts_from_the_base_commit_named(real_client, real_core) -> None:
     repo = real_core.add_repo()
     first = git(repo, "rev-parse", "HEAD")
@@ -145,7 +144,6 @@ def test_a_run_starts_from_the_base_commit_named(real_client, real_core) -> None
     assert done.run["base_commit"] == first
 
 
-@pytest.mark.skip(reason="needs t2: the core refuses a base_commit the repository lacks")
 def test_a_base_commit_the_repository_lacks_is_invalid_at_that_field(
     cc, real_client, real_core
 ) -> None:
