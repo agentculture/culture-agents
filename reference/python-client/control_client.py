@@ -263,17 +263,22 @@ class ControlClient:
         for attempt in range(1, KEYED_ATTEMPTS + 1):
             try:
                 return self._json("POST", route, body)
-            except CoreUnavailable as exc:
-                if attempt == KEYED_ATTEMPTS:
-                    exc.idempotency_key = key
-                    raise
-                time.sleep(self.pause)
-            except CoreRefused as exc:
-                if exc.code != "unavailable" or attempt == KEYED_ATTEMPTS:
-                    raise
-                after = exc.detail.get("retry_after_ms")
-                time.sleep(after / 1000 if isinstance(after, (int, float)) else self.pause)
+            except (CoreUnavailable, CoreRefused) as exc:
+                wait = self._retry_wait(exc, key, last=attempt == KEYED_ATTEMPTS)
+            time.sleep(wait)
         raise AssertionError("unreachable")  # pragma: no cover
+
+    def _retry_wait(self, exc: ClientError, key: str, *, last: bool) -> float:
+        """Seconds to wait before the request is sent again; raises ``exc`` when it is final."""
+        if isinstance(exc, CoreUnavailable):
+            if last:
+                exc.idempotency_key = key
+                raise exc
+            return self.pause
+        if last or not isinstance(exc, CoreRefused) or exc.code != "unavailable":
+            raise exc
+        after = exc.detail.get("retry_after_ms")
+        return after / 1000 if isinstance(after, (int, float)) else self.pause
 
     def submit(
         self,
