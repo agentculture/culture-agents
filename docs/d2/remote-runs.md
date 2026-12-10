@@ -61,8 +61,9 @@ and commits as a git bundle are API 3.3 (t26, `docs/d2/run-bundles.md`).
   (`placement`) without sending anything. A core of another MAJOR is refused
   `incompatible_version` both ways. So a fleet upgrades one host at a time.
 - **Bounded.** Every call to a member has a 5 second timeout and a read cap:
-  1 MiB for an answer, 8 MiB for a result or one page of events (the member
-  cuts a page to 4 MiB). Attach on the calling
+  1 MiB for an answer, 8 MiB for one page of events (the member
+  cuts a page to 4 MiB), a little over 16 MiB for a result (since 0.20.0: a
+  4.2 result may repeat the summary's text as its final message). Attach on the calling
   core reads the member's events a page at a time (at most 10 a call, every
   250 ms while there is nothing new) and streams them to the operator as SSE,
   so no read from the network is unbounded and no call can hang. A request

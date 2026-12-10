@@ -40,7 +40,7 @@ export type SubmitRequest = {
   session_id?: SessionId;
   parent_run_id?: RunId;
   caller_ref?: CallerRef;
-  /** The full commit id the run must start from (4.2), the same shape as the remote submit's. The core refuses the submit with `invalid` when the repository lacks that commit, and fetches nothing. When omitted, the run starts from the repository's HEAD at acceptance, as in 4.1. Either way the run's `base_commit` is the commit it starts from. */
+  /** The full commit id the run must start from (4.2), the same shape as the remote submit's. The core refuses the submit with `invalid` when the repository lacks that commit, and fetches nothing. When omitted, the run starts from the start ref the operator configured for the harness, which is the repository's HEAD unless another is configured, resolved at acceptance, as in 4.1. Either way the run's `base_commit` is the commit it starts from. */
   base_commit?: GitSha;
 };
 

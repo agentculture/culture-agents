@@ -239,6 +239,39 @@ def test_the_retries_stop_after_three_attempts(cc, client, fake) -> None:
     assert len(fake.seen("POST", "/v1/runs")) == 3
 
 
+def test_a_key_the_client_made_is_named_when_no_answer_came_and_replays_the_run(
+    cc, client, fake
+) -> None:
+    fake.post_stalls = [0.5] * 3  # every request takes effect once; no answer arrives in time
+    with pytest.raises(cc.CoreUnavailable) as caught:
+        submit(client)
+    key = caught.value.idempotency_key
+    assert key == fake.seen("POST", "/v1/runs")[0]["body"]["idempotency_key"]
+    assert key not in str(caught.value)
+    done = submit(client, idempotency_key=key)  # the caller repeats with the key it was told
+    assert done.idempotency_key == key
+    assert fake.effects("/v1/runs") == 1
+
+
+@pytest.mark.parametrize("verb", ["submit", "cancel"])
+def test_an_empty_key_is_refused_and_nothing_is_sent(client, fake, verb) -> None:
+    with pytest.raises(ValueError, match="idempotency_key"):
+        if verb == "submit":
+            submit(client, idempotency_key="")
+        else:
+            client.cancel(RUN_ID, without_token=True, idempotency_key="")
+    assert fake.seen("POST", "/v1/runs") == []
+    assert fake.seen("POST", f"/v1/runs/{RUN_ID}/cancel") == []
+
+
+def test_post_keyed_refuses_a_body_without_a_key_and_sends_nothing(client, fake) -> None:
+    body = fixture("control-action", "submit_request.with-base-commit")
+    body.pop("idempotency_key", None)
+    with pytest.raises(ValueError, match="idempotency_key"):
+        client.post_keyed("/v1/runs", body)
+    assert fake.seen("POST", "/v1/runs") == []
+
+
 def test_an_unavailable_answer_is_retried_then_succeeds(client, fake) -> None:
     fake.respond("POST /v1/runs", 503, fixture("error", "root.unavailable-retry-shortly"))
 

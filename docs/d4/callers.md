@@ -52,8 +52,9 @@ core on connect. The version rule is `contract/README.md`, "Changes in 4.2". Two
 
 1. **A base commit on the local submit.** `base_commit` is optional on `POST /v1/runs`. It is the full
    commit id the run starts from, the same field the remote submit already has. With it, a branch that
-   moves after the submit does not change the run. Without it, the run starts from the repository's HEAD
-   at acceptance, as in 4.1. The core looks the commit up in the repository and
+   moves after the submit does not change the run. Without it, the run starts from the start ref the
+   operator configured for the harness (the repository's HEAD unless another is configured), resolved
+   at acceptance, as in 4.1. A caller that needs one exact commit names it. The core looks the commit up in the repository and
    fetches nothing: a commit the checkout lacks is `invalid` with `field: "/base_commit"`, and no run is
    created. The commit is part of the idempotency digest, so the same key with another commit is
    `conflict`. The core looks the commit up with `git cat-file -e`, so a commit that exists

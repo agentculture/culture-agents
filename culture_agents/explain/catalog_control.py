@@ -98,7 +98,8 @@ same key, so one run exists),
 and `--base-commit <sha>` (alias `--base`; API 4.2): the full commit id (40 lower-case
 hexadecimal characters, checked before sending) that a run on this core starts from. The core
 refuses a commit the repository lacks with `invalid` and fetches nothing. Without it the run
-starts from the repository's HEAD. `--no-base` is for `--alias` only.
+starts from the harness's configured start ref (the repository's HEAD unless the operator
+set another). `--no-base` is for `--alias` only.
 
 ## The run's token and the caller reference (API 4.0)
 

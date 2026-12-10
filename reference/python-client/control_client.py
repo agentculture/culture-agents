@@ -53,13 +53,15 @@ class CoreUnavailable(ClientError):
     """The core did not answer: no socket, a refused or reset connection, or a timeout.
 
     This is not a refusal: the request may or may not have taken effect. A keyed request
-    may be repeated with the same key and the core returns the first result.
+    may be repeated with the same key and the core returns the first result;
+    ``idempotency_key`` is that key when a keyed request ended this way, else None.
     """
 
     def __init__(self, path: str, reason: str) -> None:
         super().__init__(f"cannot reach the core at {path}: {reason}")
         self.path = path
         self.reason = reason
+        self.idempotency_key: str | None = None
 
 
 class CoreRefused(ClientError):
@@ -249,8 +251,14 @@ class ControlClient:
 
         A timeout, a refused or reset connection and an ``unavailable`` answer are retried with
         the identical body and key, so the core takes effect once and replays the rest. Any other
-        typed refusal is final. After the last attempt the error is raised as it was.
+        typed refusal is final. After the last attempt the error is raised as it was; a
+        ``CoreUnavailable`` then names the key, so the caller can repeat the request with it.
+        A body without a key is refused here (``ValueError``) and nothing is sent: the core
+        could not tell its retry from a new request.
         """
+        key = body.get("idempotency_key")
+        if not isinstance(key, str) or not key:
+            raise ValueError("a keyed request needs a non-empty idempotency_key")
         self.connect()
         for attempt in range(1, KEYED_ATTEMPTS + 1):
             try:
@@ -258,6 +266,8 @@ class ControlClient:
             except (CoreUnavailable, CoreRefused) as exc:
                 retryable = isinstance(exc, CoreUnavailable) or exc.code == "unavailable"
                 if not retryable or attempt == KEYED_ATTEMPTS:
+                    if isinstance(exc, CoreUnavailable):
+                        exc.idempotency_key = key
                     raise
                 after = getattr(exc, "detail", {}).get("retry_after_ms")
                 time.sleep(after / 1000 if isinstance(after, (int, float)) else self.pause)
@@ -280,9 +290,10 @@ class ControlClient:
         ``base_commit`` is the full 40-hex commit the run starts from (API 4.2),
         ``deadline`` an absolute UTC time (RFC 3339, ``Z``), ``caller_ref`` the
         optional ``{"scheme": ..., "values": {...}}`` reference the core stores and
-        never acts on. Without a key one is made; it is in the returned Submission.
+        never acts on. Without a key (None) one is made; it is in the returned Submission,
+        or in the ``CoreUnavailable`` when no answer came. An empty key is refused.
         """
-        key = idempotency_key or f"ref-{uuid.uuid4().hex}"
+        key = f"ref-{uuid.uuid4().hex}" if idempotency_key is None else idempotency_key
         body = _drop_none(
             {
                 "agent_id": agent_id,
@@ -332,13 +343,9 @@ class ControlClient:
             authority["without_token"] = True
         if run_token is not None:
             authority["run_token"] = run_token
+        key = f"ref-{uuid.uuid4().hex}" if idempotency_key is None else idempotency_key
         body = _drop_none(
-            {
-                "caller": self.caller,
-                "reason": reason,
-                "idempotency_key": idempotency_key or f"ref-{uuid.uuid4().hex}",
-                **authority,
-            }
+            {"caller": self.caller, "reason": reason, "idempotency_key": key, **authority}
         )
         return self.post_keyed(f"/v1/runs/{quote(run_id, safe='')}/cancel", body)
 

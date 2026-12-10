@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { validate, type RemoteSubmitResponse, type RunResult } from "../../src/contract/index.js";
+import { MAX_RESULT_BYTES } from "../../src/daemon/fleet-routes.js";
+import { MAX_PAGE_BYTES } from "../../src/fleet/remote-attach.js";
 import { fleetCall } from "../../src/fleet/transport.js";
 import { loadTrust } from "../../src/fleet/trust.js";
 import { call } from "../daemon/harness.js";
@@ -77,6 +79,22 @@ test("a calling core of 4.1: thor leaves the final message out, and its client o
     // The calling core here is this build reporting 4.1, so its socket takes a 4.2 header too: the result
     // still has no final message, which shows thor left it out on the first hop.
     assert.equal("final_message" in (await clientResult(caller, runId, "4.2")), false, "thor sent none to a 4.1 core");
+  } finally {
+    await Promise.all([caller.stop(), exec.stop()]);
+  }
+});
+
+test("a result that 4.1 could carry is still read when the final message repeats its text", async () => {
+  const { exec, caller, runId } = await finishedRun();
+  try {
+    // Summary and final message of 5 MiB each: under 4.1's cap alone, over it together.
+    const big = "x".repeat(5 * 1024 * 1024);
+    assert.ok(big.length < MAX_PAGE_BYTES && 2 * big.length > MAX_PAGE_BYTES && 2 * big.length < MAX_RESULT_BYTES);
+    exec.service.results.set(runId, { branch: null, commits: [], summary: big, final_message: big } as Pick<RunResult, "branch" | "commits">);
+    assert.equal((await clientResult(caller, runId, "4.2")).final_message?.length, big.length);
+    const older = await clientResult(caller, runId, "4.1");
+    assert.equal("final_message" in older, false);
+    assert.equal(older.summary?.length, big.length);
   } finally {
     await Promise.all([caller.stop(), exec.stop()]);
   }

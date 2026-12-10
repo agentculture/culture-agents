@@ -26,10 +26,13 @@ export async function resolveBaseCommit(repo: string, ref: string, runner: Comma
   return sha;
 }
 
-/** True when `sha` (a full commit id, checked by the schema) names a commit in `repo`; nothing is fetched. */
+/**
+ * True when `sha` (a full commit id, checked by the schema) names a commit in `repo`; nothing is fetched.
+ * `GIT_NO_LAZY_FETCH` keeps git from asking a partial clone's promisor remote for a missing commit.
+ */
 export async function hasCommit(repo: string, sha: string, runner: CommandRunner = runCommand): Promise<boolean> {
   // `sha` is a 40-hex commit id, never an option or a ref expression.
-  const res = await runner("git", ["cat-file", "-e", "--end-of-options", `${sha}^{commit}`], { cwd: repo, env: hostEnv() });
+  const res = await runner("git", ["cat-file", "-e", "--end-of-options", `${sha}^{commit}`], { cwd: repo, env: { ...hostEnv(), GIT_NO_LAZY_FETCH: "1" } });
   return res.code === 0;
 }
 

@@ -155,9 +155,12 @@ export async function fleetRunsLogs(c: FleetRouteCall): Promise<void> {
   return sendJson(c.res, 200, "event#event_page", page);
 }
 
+/** A result's read cap. 4.2 may repeat the summary's text as the final message, so the cap is twice 4.1's and room for the rest. */
+export const MAX_RESULT_BYTES = 2 * MAX_PAGE_BYTES + 64 * 1024;
+
 export async function fleetRunsResult(c: FleetRouteCall): Promise<void> {
   const remote = remoteOf(c);
-  const result = await remote.request(memberOfRun(c), { method: "GET", path: runPath(c.runId, "/result"), status: 200, schema: "run#run_result", maxBytes: MAX_PAGE_BYTES, ...since33 }); // a summary may pass 1 MiB
+  const result = await remote.request(memberOfRun(c), { method: "GET", path: runPath(c.runId, "/result"), status: 200, schema: "run#run_result", maxBytes: MAX_RESULT_BYTES, ...since33 });
   return sendJson(c.res, 200, "run#run_result", resultFor(result as RunResult, requestVersion(c.req.headers))); // 4.2: the final message only to a 4.2 client
 }
 

@@ -66,7 +66,8 @@ SUBMIT_FLAGS = (
         names=("--base", "--base-commit"),
         dest="base",
         help="the full commit id the run starts from (API 4.2 on a local run, which defaults to "
-        "the repository's HEAD; with --alias the default is HEAD of this checkout)",
+        "the harness's configured start ref, the repository's HEAD unless the operator set "
+        "another; with --alias the default is HEAD of this checkout)",
     ),
     Flag(
         names=("--no-base",),

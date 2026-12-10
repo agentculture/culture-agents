@@ -1,7 +1,12 @@
 /** t2 (contract 4.2): the local submit runs the base commit it names, refuses one the repository lacks, and digests it. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+
+import { checkNamedBase, hasCommit } from "../../src/runs/base-commit.js";
 
 import { listRunIds } from "../../src/store/run-store.js";
 import { hostEnv } from "../../src/sandbox/host-command.js";
@@ -67,4 +72,25 @@ test("the base commit is part of the idempotency digest: the same key with anoth
   assert.equal(again.replayed, true);
   const other = await refused(env, "POST", "/v1/runs", "conflict", submitBody("fake", repo, { ...key, base_commit: second }));
   assert.equal(other.idempotency_key, "t2-key-1");
+});
+
+test("a commit only a partial clone's promisor remote holds is not fetched: the check says absent", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "ca-promisor-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const origin = join(dir, "origin");
+  const clone = join(dir, "clone");
+  git(dir, "init", "-q", "-b", "main", origin);
+  commit(origin, "a");
+  git(origin, "checkout", "-q", "-b", "other");
+  commit(origin, "b");
+  const elsewhere = git(origin, "rev-parse", "HEAD");
+  git(origin, "checkout", "-q", "main");
+  git(origin, "config", "uploadpack.allowFilter", "true");
+  git(origin, "config", "uploadpack.allowAnySHA1InWant", "true");
+  git(dir, "clone", "-q", "--filter=blob:none", "--single-branch", "--branch", "main", `file://${origin}`, clone);
+  assert.equal(await hasCommit(clone, elsewhere), false);
+  await assert.rejects(checkNamedBase(clone, elsewhere), new RegExp(`has no commit ${elsewhere}`));
+  // Still absent afterwards: the check did not bring it in. (Read with the same guard, or this read would fetch it.)
+  assert.throws(() => execFileSync("git", ["cat-file", "-e", `${elsewhere}^{commit}`], { cwd: clone, env: { ...hostEnv(), GIT_NO_LAZY_FETCH: "1" }, stdio: "ignore" }));
+  assert.equal(await hasCommit(clone, git(clone, "rev-parse", "HEAD")), true);
 });

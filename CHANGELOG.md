@@ -15,6 +15,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `docs/d4/callers.md`: what a direct caller of the control API (culture-rules, embodiment, other local agents) may rely on in D4, with the culture-rules side marked (planned)
 - The D4 records: the owner's acceptance of D3 part two (2026-12-09), the D4 spec, plan and split under `docs/specs/` and `docs/plans/`, and the handoff note
 
+### Fixed
+
+- Fixes from the review of this version, before its release: the named base commit is looked up with git's lazy fetch off, so a partial clone does not fetch a missing commit from its promisor remote; a remote run's result is read under a cap of a little over 16 MiB (it was 8 MiB), so a result 4.1 could carry is still read when its final message repeats the summary's text; the reference client refuses an empty idempotency key and a keyed request with no key before sending anything, and a `CoreUnavailable` after the last attempt names the key so the caller can repeat the request; the contract, the CLI help, `agents explain` and `docs/d4/callers.md` say that a submit without a base commit starts from the harness's configured start ref (the repository's HEAD unless the operator set another), not always HEAD
+
 ## [0.19.9] - 2026-12-09
 
 ### Fixed

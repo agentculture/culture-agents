@@ -23,6 +23,12 @@ older minor version than 4.2.
 - `post_keyed`: when the core does not answer (a timeout, a refused or reset
   connection, or an `unavailable` answer), the request is sent again, at most
   three times in all, with the same body and the same idempotency key.
+  A body without a key is refused before anything is sent.
+- Keys: `submit` and `cancel` make a key when none is given (`None`); an empty
+  key is refused. When no answer came after the last attempt, the
+  `CoreUnavailable` names the key in `idempotency_key`, and the same call with
+  that key returns the first result. A caller that must survive its own crash
+  chooses the key itself and stores it before it submits.
 - A refusal is raised as `CoreRefused` with the core's `code`, `message` and
   other fields (`field`, `retryable`, ...) as data, so a caller can map codes
   to its own outcomes. A core that does not answer is `CoreUnavailable`, never

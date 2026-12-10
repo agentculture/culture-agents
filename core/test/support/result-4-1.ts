@@ -25,7 +25,7 @@ function validator(): ValidateFunction {
     }
     const older = structuredClone(schema) as unknown as { $defs: Record<string, ObjectSchema> };
     const result = older.$defs["run_result"];
-    if (!result || result.additionalProperties !== false || !("final_message" in result.properties)) throw new Error("run_result is not the 4.2 shape this helper expects");
+    if (result?.additionalProperties !== false || !("final_message" in result.properties)) throw new Error("run_result is not the 4.2 shape this helper expects");
     delete result.properties["final_message"];
     ajv.addSchema(older);
   }

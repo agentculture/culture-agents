@@ -744,11 +744,13 @@ message in `agents runs result` (tasks t2, t3 and t4 of the D4 plan,
   is the remote submit's field (see [Remote runs](#remote-runs-32)) on the
   local submit: the same shape and the same rule. **(built, t2)**
 - **A commit the repository lacks.** The core resolves it in the submit's
-  `repo` and fetches nothing; a commit that is not there is `invalid` with
+  `repo` and fetches nothing, not from a partial clone's promisor remote
+  either; a commit that is not there is `invalid` with
   `field: "/base_commit"` and a message naming the commit, and no run is
   created. **(built, t2)**
-- **Without it** the run starts from the repository's HEAD at acceptance, as
-  in 4.1. Either way `run.base_commit` is the commit the run starts from.
+- **Without it** the run starts from the start ref the operator configured
+  for the harness, which is the repository's HEAD unless another is
+  configured, resolved at acceptance, as in 4.1. Either way `run.base_commit` is the commit the run starts from.
 - **Idempotency.** `base_commit` is part of the request digest like every
   other field (see [Idempotency keys](#idempotency-keys)): the same key with
   another commit is `conflict`. **(built, t2)**
