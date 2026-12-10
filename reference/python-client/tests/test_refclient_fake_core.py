@@ -253,14 +253,15 @@ def test_a_key_the_client_made_is_named_when_no_answer_came_and_replays_the_run(
     assert fake.effects("/v1/runs") == 1
 
 
-@pytest.mark.parametrize("verb", ["submit", "cancel"])
-def test_an_empty_key_is_refused_and_nothing_is_sent(client, fake, verb) -> None:
+def test_submit_refuses_an_empty_key_and_sends_nothing(client, fake) -> None:
     with pytest.raises(ValueError, match="idempotency_key"):
-        if verb == "submit":
-            submit(client, idempotency_key="")
-        else:
-            client.cancel(RUN_ID, without_token=True, idempotency_key="")
+        submit(client, idempotency_key="")
     assert fake.seen("POST", "/v1/runs") == []
+
+
+def test_cancel_refuses_an_empty_key_and_sends_nothing(client, fake) -> None:
+    with pytest.raises(ValueError, match="idempotency_key"):
+        client.cancel(RUN_ID, without_token=True, idempotency_key="")
     assert fake.seen("POST", f"/v1/runs/{RUN_ID}/cancel") == []
 
 
