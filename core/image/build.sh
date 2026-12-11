@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Build the run image (default tag culture-agents-run:dev).
 #
-#   core/image/build.sh [--tag NAME] [--opencode PATH] [--no-claude-compat]
+#   core/image/build.sh [--tag NAME] [--opencode PATH] [--claude-compat]
+#
+# --claude-compat adds a second copy of the Claude Code bridge under
+# /usr/lib/node_modules/@anthropic-ai/, for a gateway that still has OpenShell's
+# stock Claude profile. With the repo's profile (docs/openshell-install.md) the
+# copy must be absent: the bridge would start from it and every call to the
+# model would be denied. --no-claude-compat is accepted and is the default.
 #
 # Run `npm ci` in core/ first: the Claude Code bridge manifest and lockfile are
 # copied from the installed @ai-sdk/harness-claude-code so the baked bridge
@@ -14,13 +20,14 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 core="$(dirname "$here")"
 tag="culture-agents-run:dev"
 opencode_bin="${OPENCODE_BIN:-}"
-compat=1
+compat=0
 want_version="${OPENCODE_VERSION:-2.3.2}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --tag) tag="$2"; shift 2 ;;
     --opencode) opencode_bin="$2"; shift 2 ;;
+    --claude-compat) compat=1; shift ;;
     --no-claude-compat) compat=0; shift ;;
     *) echo "unknown argument: $1" >&2; exit 1 ;;
   esac

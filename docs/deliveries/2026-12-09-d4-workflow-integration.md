@@ -121,12 +121,14 @@ owner's word and are named above where they bear on a claim.
 
 ## Remaining Work / Follow-up
 
-- `t13` — show the agent run on the run's page in the web app, or decide it stays API only. Owner decision, then a culture-rules change.
-- `t17` — update culture-rules issue 154; upgrade the two nodes that are not on 0.49.0; check MongoDB's version on the other store members.
-- Three behaviours from the review of PR `#157`, for the owner: a submit answered outside the contract fails the step (keep, or block and ask again); a core down for about the step's timeout fails a blocked step, not retried; an edited actor can move a blocked step to another machine's core.
-- Tests that are missing: the record before the send, `config.idempotent` through the actor, an import boundary for `culture_agents`, a request log over a whole flow, a past deadline against the real store.
-- NOT VERIFIED on a real machine: Claude Code through the actor, aarch64, a loop, a lost submit answer, a store outage.
+Updated 2026-12-11, late evening, after the owner asked to close the open list.
+
+- `t13`, the three behaviours from the review of PR `#157` and the five missing tests: built in culture-rules PR `#159` (0.50.0), open. Until it is merged and rolled out, the live install has none of them.
+- Run on the real machine that evening and recorded in `docs/d4/acceptance.md` (rows 10 to 13): a lost submit answer, a loop, Claude Code through the actor, a store outage. Evidence `e22` to `e25`.
+- NOT VERIFIED: a real harness on aarch64 (one machine prepared up to the Claude provider's token), two nodes racing, the store's own member list.
+- Deferred by the owner to after D5: the two nodes that are not on 0.49.0.
 - Not built (planned): a run's question inside a workflow (decision E); the Jira conversation's move (decision G).
 - The rollout guide does not check that the wheel carries the web app, and `rollout verify` does not load the site: worth a guard in culture-rules.
-- The owner adjudicates lapses `l2` to `l11`, evidence `e1` to `e21`, obligations `o18` to `o21` and delta `b1`, and accepts D4 or says what is missing.
-- Left on the machine: two test actors, three test workflows and six run branches in the test checkout; removed on the owner's word.
+- The owner approved lapses `l2` to `l11`, evidence `e1` to `e24`, obligations `o18` to `o21` and delta `b1` on 2026-12-11. Evidence `e25` was filed after that and is proposed.
+- The owner has not yet accepted D4.
+- Left on the machine: see "Left behind" in `docs/d4/acceptance.md`.

@@ -58,6 +58,10 @@ Anything predating this boundary, or belonging to an unledgered frame, is not re
   - provenance: caused by `c6` — plan `d2-fleet-and-recovery`, frame `d2-fleet-and-recovery`
   - proof: best strength `execution`
     - evidence: integration — execution: pass (run 2026-11-27 @ 6cd81ca)
+- agents doctor has a sandbox check that warns when the OpenShell CLI or the gateway TLS files are missing and points at docs/openshell-install.md; asked for by the owner during t17 after the earlier OpenShell install was found lost (`d4-workflow-integration:b1`, added)
+  - provenance: caused by `c26` — plan `d4-workflow-integration`, frame `d4-workflow-integration`
+  - ⚠ unproven: no passing evidence on record
+    - evidence: none on record
 - The second required D1 harness is OpenCode v2, not Codex; Codex is reported as not verified. Both Claude Code and OpenCode passed the live stage (submit, steer, cancel, kill -9 and restart). (`issue-2-cross-repo-reorganization:b1`, amended)
   - provenance: caused by `d1` — plan `issue-2-cross-repo-reorganization`, frame `issue-2-cross-repo-reorganization`
   - proof: best strength `execution`
@@ -78,6 +82,6 @@ Anything predating this boundary, or belonging to an unledgered frame, is not re
 
 ## Ledger status
 
-- proposed deltas awaiting adjudication: 8
+- proposed deltas awaiting adjudication: 7
 - rejected deltas (excluded from this projection): 0
 - retired lineages (superseded with no live replacement): 0

@@ -9,9 +9,14 @@ Keep everything under `$HOME/.local/share/culture-agents/openshell`, never under
 `/tmp`: a setup made in a temporary directory was lost at a reboot, which is why
 this page exists. The paths below are placeholders you may change.
 
-What was run: the steps below, on an x86_64 Linux host, on 2026-12-11. Not done
-and not verified: aarch64, the Claude Code provider (`claude-sub`), and an
-upgrade of OpenShell.
+What was run: the steps below, on an x86_64 Linux host, on 2026-12-11. The same
+steps were run on an aarch64 host that day with the `aarch64` release files
+(`openshell-aarch64-unknown-linux-musl.tar.gz`,
+`openshell-gateway-aarch64-unknown-linux-gnu.tar.gz`), fetched with `curl` from
+the release's download address, up to the image build; no provider was created
+and no run with a real harness was made there. Not done and not verified: a
+real harness on aarch64 and an upgrade of OpenShell. On that host the gateway
+took about 12 seconds after its start before it accepted a connection.
 
 ## 1. Download and install the binaries
 
@@ -108,9 +113,23 @@ grant run --inject LOBES_GATEWAY_KEY=<secret name> -- \
   --credential LOBES_GATEWAY_KEY
 ```
 
-The Claude Code provider (`claude-sub`) uses
-`core/policy/profiles/culture-agents-claude-subscription.yaml`; it was not set
-up for this page and is NOT VERIFIED.
+The Claude Code provider is named `claude-sub` (the core's default) and uses
+`core/policy/profiles/culture-agents-claude-subscription.yaml`. The token comes
+from `claude setup-token`, kept in your secret manager:
+
+```bash
+"$DIR/bin/openshell" provider profile lint   -f core/policy/profiles/culture-agents-claude-subscription.yaml
+"$DIR/bin/openshell" provider profile import -f core/policy/profiles/culture-agents-claude-subscription.yaml
+grant run --inject CLAUDE_CODE_OAUTH_TOKEN=<secret name> -- \
+  "$DIR/bin/openshell" provider create --name claude-sub \
+  --type culture-agents-claude-subscription --credential CLAUDE_CODE_OAUTH_TOKEN
+```
+
+This profile lets only the bridge under `/usr/local/lib/ai-sdk-harness/` reach
+the model. An image built with `--claude-compat` (the default before 0.21.2)
+starts the bridge from a second copy elsewhere, and every Claude Code run then
+fails after about three minutes with "API Error: Connection refused". Rebuild
+the image (section 5) if yours is older.
 
 ## 5. The run image
 
@@ -124,7 +143,9 @@ header of `core/image/build.sh` says which version):
 core/image/build.sh      # builds culture-agents-run:dev
 ```
 
-The build was not run for this page: the image already existed on the host.
+`--tag NAME` builds under another name; the core then needs `"image": "NAME"`
+in the file of section 6 and a restart. The build was run on 2026-12-11 with
+`--tag` and both harnesses then completed a run from that image.
 
 ## 6. Tell the core where things are
 

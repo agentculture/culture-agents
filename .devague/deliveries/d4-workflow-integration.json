@@ -2,7 +2,7 @@
   "plan_slug": "d4-workflow-integration",
   "schema_version": 2,
   "created": "2026-12-11T17:04:26Z",
-  "updated": "2026-12-11T17:10:51Z",
+  "updated": "2026-12-11T19:23:34Z",
   "deviations": [],
   "evidence": [
     {
@@ -20,7 +20,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 1
     },
@@ -39,7 +39,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 2
     },
@@ -58,7 +58,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 3
     },
@@ -77,7 +77,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 4
     },
@@ -96,7 +96,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 5
     },
@@ -115,7 +115,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 6
     },
@@ -134,7 +134,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 7
     },
@@ -153,7 +153,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 8
     },
@@ -172,7 +172,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 9
     },
@@ -191,7 +191,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 10
     },
@@ -210,7 +210,7 @@
         "commit": "12efc14"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 11
     },
@@ -229,7 +229,7 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 12
     },
@@ -248,7 +248,7 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 13
     },
@@ -267,7 +267,7 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 14
     },
@@ -286,7 +286,7 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 15
     },
@@ -305,7 +305,7 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 16
     },
@@ -324,7 +324,7 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 17
     },
@@ -343,7 +343,7 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 18
     },
@@ -362,7 +362,7 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 19
     },
@@ -381,7 +381,7 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 20
     },
@@ -400,9 +400,85 @@
         "commit": "8b13d3a"
       },
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false,
       "seq": 21
+    },
+    {
+      "id": "e22",
+      "obligation_ref": "o19",
+      "test_ref": "live install, workflow d4-acceptance-agent-cut, run a0f2614c",
+      "behavior_text": "with the answers to 8 submits dropped by a socket in front of the live core, the step read blocked with status submitting, then waiting with a run id, then succeeded with five outputs; the core's run list grew by exactly one run",
+      "contract_text": "A lost acknowledgement retried with the same key gives one run and one step advance",
+      "evidence_type": "manual",
+      "strength": "execution",
+      "strength_basis": "run on the real machine with culture-rules 0.49.0 and core 0.20.0 as installed; the proxy counted 9 submits seen and 8 answers cut; stub harness",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T19:04:21",
+        "commit": "eb59c9e"
+      },
+      "origin": "llm",
+      "status": "approved",
+      "superseded": false,
+      "seq": 22
+    },
+    {
+      "id": "e23",
+      "obligation_ref": "o21",
+      "test_ref": "live install, workflow d4-acceptance-agent-loop, run a4a676c2",
+      "behavior_text": "a for_each loop over three items gave three agent runs with three distinct run ids, each on its own runs/<id> branch with one commit, in 26 seconds; each run's task carried its item in the bound inputs block",
+      "contract_text": "A workflow step dispatches an agent, waits for the run's terminal state and resumes, and the run is not owned by culture-rules",
+      "evidence_type": "manual",
+      "strength": "execution",
+      "strength_basis": "run on the real machine's live node; stub harness; an earlier loop run with a free-text instruction failed no_commit because the stub writes only what a files: line names",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T19:03:20",
+        "commit": "eb59c9e"
+      },
+      "origin": "llm",
+      "status": "approved",
+      "superseded": false,
+      "seq": 23
+    },
+    {
+      "id": "e24",
+      "obligation_ref": "o21",
+      "test_ref": "live install, workflow d4-acceptance-agent-claude, run af9bbb2e",
+      "behavior_text": "a step with the claude-code harness succeeded in 21 seconds with a final message, a runs/<id> branch and one commit (67bd3ae) that adds the requested file",
+      "contract_text": "A workflow step dispatches an agent, waits for the run's terminal state and resumes, and the run is not owned by culture-rules",
+      "evidence_type": "manual",
+      "strength": "execution",
+      "strength_basis": "run on the real machine (x86_64) after the claude-sub provider was created on the gateway and the run image rebuilt without the compatibility copy; a first run failed because the image's bridge path was not in the repo's provider profile",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T19:12:43",
+        "commit": "eb59c9e"
+      },
+      "origin": "llm",
+      "status": "approved",
+      "superseded": false,
+      "seq": 24
+    },
+    {
+      "id": "e25",
+      "obligation_ref": "o12",
+      "test_ref": "live install, workflow d4-acceptance-agent-task, run 1bc01bc5",
+      "behavior_text": "with the live store stopped for 61 seconds while a step waited, the agent run ended succeeded at the core 30 seconds into the outage; the node and the API stayed up; 7 seconds after the store started the step succeeded with its five outputs",
+      "contract_text": "a core or store that does not answer while a step waits changes nothing before the step's deadline",
+      "evidence_type": "manual",
+      "strength": "execution",
+      "strength_basis": "run once on the real machine's live store (one member up), culture-rules 0.49.0 and core 0.20.0 as installed; stub harness, 200 files",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T19:23:26",
+        "commit": "eb59c9e"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 25
     }
   ],
   "deltas": [
@@ -415,7 +491,7 @@
       ],
       "evidence_refs": [],
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "superseded": false
     }
   ],

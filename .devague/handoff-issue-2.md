@@ -12,7 +12,27 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Start here (2026-12-11, night): D4 is built and run on one real machine; pull request 4 is open
+## Start here (2026-12-11, late evening): D4's open list is being closed; two pull requests are open
+
+- Merged: culture-agents 36, 37, 38 (0.21.1); culture-rules 156, 157, 158 (0.49.1).
+- Open: culture-rules 159 (0.50.0: the three behaviours from the review of 157, five tests, the
+  agent run id in the web app) and the culture-agents pull request of this branch (0.21.2: rows
+  10 to 13 of `docs/d4/acceptance.md`, the Claude provider steps in `docs/openshell-install.md`,
+  the image build without the compatibility copy).
+- After 159 merges: build the wheel with the web app (`docs/operations/rollout.md` in
+  culture-rules), give the owner the rollout commands, then start a run from the web app and
+  read the agent run id on the run's page.
+- The owner's words of that evening: records approved (l2 to l11, e1 to e24, o18 to o21, b1);
+  the two nodes not on 0.49.0 wait until after D5; the store outage was allowed; an aarch64
+  machine was named for the real harness.
+- aarch64: that machine has OpenShell, the image and core 0.21.1. Missing: the Claude token in
+  its secret manager and the `claude-sub` provider (`docs/openshell-install.md`, section 4).
+  Then one run with `--harness claude-code` there closes the item.
+- This machine's core reads its image from `harness.json` (`culture-agents-run:nocompat`); the
+  file before the change is beside it.
+- Test actors, workflows and run branches are removed last. D4 is not yet accepted.
+
+## Earlier start (2026-12-11, night): D4 is built and run on one real machine; pull request 4 is open
 
 - Merged: culture-agents 36 (0.20.0), culture-rules 156 (0.48.0) and 157 (0.49.0). Open:
   culture-agents 37 (this branch, 0.21.0: the acceptance stage, `docs/d4/acceptance.md`, the
