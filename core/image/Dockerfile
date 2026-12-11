@@ -47,12 +47,14 @@ RUN pnpm install --frozen-lockfile \
  && ./node_modules/.bin/claude --version
 WORKDIR /
 
-# Compatibility copy for the profile the running gateway actually has
+# Optional compatibility copy for a gateway that has OpenShell's stock profile
 # (`claude-code-subscription`, binaries /usr/lib/node_modules/@anthropic-ai/**),
 # which does not list /usr/local/lib/ai-sdk-harness/**. A symlink would not do:
-# the policy matches the resolved executable path. Build with
-# CLAUDE_BRIDGE_COMPAT=0 once the gateway runs the repo's profile.
-ARG CLAUDE_BRIDGE_COMPAT=1
+# the policy matches the resolved executable path. Off by default: with the
+# repo's profile the shim below would start the bridge from the copy, a path
+# that profile does not list, and every call to the model is denied (seen on
+# 2026-12-11 as "API Error: Connection refused").
+ARG CLAUDE_BRIDGE_COMPAT=0
 RUN if [ "$CLAUDE_BRIDGE_COMPAT" = "1" ]; then \
       mkdir -p /usr/lib/node_modules/@anthropic-ai \
       && cp -a /usr/local/lib/ai-sdk-harness/claude-code \

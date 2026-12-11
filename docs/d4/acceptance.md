@@ -24,8 +24,13 @@ Before the upgrade, the 31 stored actors were read: none had a parameter named
 `agent_id`, `harness`, `checkouts`, `caller` or `socket_path`, so no stored
 actor changed kind.
 
-MongoDB: the store member on A reports 8.0.40. The other members of the store
-were **not checked**.
+MongoDB: the store member on A reports 8.0.40, outside the range that cannot
+start on the newer kernel. On 2026-12-11 the three other machines that answer
+were read: none of them runs a mongod of culture-rules' replica set (two run no
+mongod at all; the third runs only other products' databases, at 8.0.18). The
+fourth machine did not answer. The replica set's own member list was **not
+read** (it needs the store's credentials), so "A is the only member that is up"
+is what the process lists show, not what the set reports.
 
 ## Configuration made for the acceptance
 
@@ -54,8 +59,14 @@ CLI against A's API; `agents` is the culture-agents CLI on A's control socket.
 | 7 | A restart of the core while a step waits | a 200-file stub task; `systemctl --user restart culture-agents-core` while the step was `waiting` | the run stayed `running` (its worker is a process of its own); step `succeeded` with its five outputs (…W5TZ4S) |
 | 8 | A step with a real harness (OpenCode v2 in the OpenShell sandbox, the local model gateway's `worker` model) | instruction: create `d4-opencode.txt` with one given line | step `waiting`, `agent_run.status` `submitted` at 20 s; run `succeeded` at 34 s; `final_message` is the agent's own closing text; one commit (5bb83eb) on `runs/<run id>` whose file holds exactly the line asked for (…MT3Q3RX) |
 | 9 | The token is kept on the node, not served | `ls` and `stat` on the node's token directory; the API answers above | the directory is mode 0700 and empty after every run ended; no API answer carried a token |
+| 10 | A lost answer to a submit, on A | a socket in front of the live core that passes every request on and drops the answers to the first 8 submits (`tests/acceptance/d4/answer_cut.py`); an actor whose `socket_path` names it; one stub task | the step read `blocked` with `agent_run.status` `submitting` and no run id, then `waiting` with a run id, then `succeeded` with five outputs 35 s after the start; the socket counted 9 submits and 8 answers dropped; the core's run list grew by exactly one run (…FGZKCSE) |
+| 11 | An agent step inside a `for_each` loop, on A | a loop over `["alpha","beta","gamma"]` with the agent step as its body; instruction `files: d4-loop.txt` | three runs with three run ids, each on its own `runs/<run id>` branch with one commit; the loop's outputs are the three run ids and branches in order; 26 s in all; each run's task carried its item in the bound inputs block. A first try with a free-text instruction failed `no_commit`: the stub writes only what a `files:` line names |
+| 12 | A step with Claude Code (in the OpenShell sandbox, model `haiku`, provider `claude-sub`) | instruction: create `d4-claude.txt` with one given line and commit it | run `succeeded` 21 s after the start; `final_message` is the agent's closing text; one commit (67bd3ae) on `runs/<run id>` adds the file (…XFD07). A first try failed after 3.5 minutes with "API Error: Connection refused": the image's bridge ran from a path the provider profile does not list. The image was rebuilt without the compatibility copy (now the default of `core/image/build.sh`); OpenCode was run again from the new image and succeeded |
+| 13 | The store stopped while a step waits, on A | a 200-file stub task; `docker stop` on the store's container while the step was `waiting`, `docker start` 61 s later | the agent run ended `succeeded` at the core 30 s into the outage; the node and the API stayed up; 7 s after the store started the step `succeeded` with its five outputs (…CPV9QSV). The owner gave the word for the stop |
 
-Each row was run once.
+Rows 1 to 9 were run once in the afternoon; rows 10 to 13 once in the evening,
+after both pull requests were merged, still against culture-rules 0.49.0 and
+core 0.20.0 as installed.
 
 ## The four results of the success signal
 
@@ -64,7 +75,7 @@ Each row was run once.
 | A workflow step dispatches an agent through the control API | **seen** (rows 1 and 8) |
 | The step waits for the run's terminal state and resumes with its outputs | **seen** (rows 1, 6, 7, 8); the failing ends in rows 4 and 5 |
 | culture-rules does not own the session: the run is listed and cancelled with the `agents` CLI, and outlives the node | **seen** (rows 2, 4, 6) |
-| One run per step attempt across lost answers and restarts | **seen** for the restarts of rows 6 and 7 (one run each). A lost answer to a submit was not produced on A: NOT VERIFIED here; the mock stage covers it (`tests/acceptance/d4`) |
+| One run per step attempt across lost answers and restarts | **seen** for the restarts of rows 6 and 7 (one run each) and for the lost answers of row 10 (one run for 9 submits) |
 
 ## Also run the same day, not on the live install
 
@@ -81,26 +92,35 @@ with a stub core (all removed afterwards):
 
 ## NOT VERIFIED
 
-- Claude Code through the actor (its provider is not set up on the new gateway).
-- A real harness on aarch64.
-- An agent step inside a loop on a real node (unit tests only).
-- A lost answer to a submit, a store outage, and two nodes racing, on a real
-  machine.
-- MongoDB's version on the store members other than A's.
+- A real harness on aarch64. On the owner's word, machine B (aarch64) was
+  prepared on 2026-12-11: OpenShell 0.1.10 from the aarch64 release files with
+  their checksums, the gateway as a user unit (`Connected`), the run image built
+  there, core and CLI 0.21.1, `agents doctor`'s `sandbox` check passing, a stub
+  run after the upgrade. The core reports Claude Code unavailable for one
+  reason, "provider claude-sub is not available on the gateway": the token is
+  not on that machine and only the owner can put it there. No run with a real
+  harness was made on aarch64.
+- Two nodes racing on a real machine.
+- The replica set's member list (see "MongoDB" above).
 - A run's question inside a workflow: not built (planned).
 - The acceptance was made by the agent that built the feature, with the owner
   running the remote upgrade steps.
 
 ## Left behind
 
-- In culture-rules' store: actors `core-agent-run` and
-  `core-agent-run-opencode`; workflows `d4-acceptance-agent-task`,
-  `d4-acceptance-agent-deadline`, `d4-acceptance-agent-opencode`; the runs of
-  the rows above.
-- In the test checkout: four new `runs/<run id>` branches (rows 1, 6, 7, 8).
-  The cancelled and timed out runs left none. `agents branches remove --repo
-  <checkout>` works on every run branch of the checkout, not on these four, and
-  skips a branch whose commits no other ref holds; to delete exactly these, use
-  `git branch -D runs/<run id>` in the checkout.
-- The OpenShell gateway unit, enabled, and the core's `harness.json`, so the
-  OpenCode harness stays available.
+As of 2026-12-11, late evening. They are kept for one more check (a run started
+from the web app once culture-rules 0.50.0 is rolled out) and removed after it.
+
+- In culture-rules' store: five actors whose ids start `core-agent-run`
+  (stub, OpenCode, Claude Code, and one through the answer-dropping socket) and
+  six workflows whose ids start `d4-acceptance-agent-`; the runs of the rows
+  above.
+- In the test checkout on A: the `runs/<run id>` branches of the rows above.
+- On A: the `claude-sub` provider on the gateway; the image
+  `culture-agents-run:nocompat`, which the core's `harness.json` now names (the
+  file as it was is kept beside it).
+- On B: OpenShell under the user's data directory with its gateway unit, the
+  run image, core and CLI 0.21.1 beside 0.19.0 (the unit file as it was is kept
+  beside it), a checkout of this repository, and an allow-list entry for the
+  Claude Code harness on the test checkout (the list as it was is kept beside
+  it).

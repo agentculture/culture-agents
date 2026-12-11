@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.2] - 2026-12-11
+
+### Changed
+
+- `core/image/build.sh` builds the run image without the Claude bridge compatibility copy unless `--claude-compat` is given. With the repo provider profile the copy made every Claude Code run fail with "API Error: Connection refused".
+- `docs/d4/acceptance.md`: rows 10 to 13, run on the real machine on 2026-12-11 (a lost answer to a submit, an agent step in a loop, Claude Code through the actor, the store stopped while a step waited); what is still NOT VERIFIED; what was prepared on an aarch64 machine.
+- `docs/openshell-install.md`: the Claude Code provider steps as run, the image note, and what was run on aarch64.
+- The five prompt files, the handoff note and the D4 delivery summary say what was closed; the owner approved the delivery records (lapses, evidence, obligations, one delta).
+
 ## [0.21.1] - 2026-12-11
 
 ### Added
