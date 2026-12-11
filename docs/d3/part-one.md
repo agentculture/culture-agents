@@ -2,7 +2,7 @@
 
 Part one of D3 (the chat split) is the server, federation and agents side. Part two (person
 sign-in, the four access rules, the import of people's access data, the page, the drawing and
-compaction) is built in culture-chat and not accepted: `docs/d3/part-two.md` says what exists and
+compaction) is built in culture-chat and was accepted by the owner on 2026-12-09: `docs/d3/part-two.md` says what exists and
 what is missing. The spec of part one is `docs/specs/2026-11-30-d3-chat-split.md` and the plan is
 `docs/plans/2026-11-30-d3-chat-split.md`. The measured results are in
 `docs/d3/part-one-acceptance.md`. Most of part one is built in the sibling repository

@@ -63,9 +63,11 @@ SUBMIT_FLAGS = (
         help="seconds the run may take, counted on the executing core's clock",
     ),
     Flag(
-        names=("--base",),
+        names=("--base", "--base-commit"),
         dest="base",
-        help="with --alias: the commit to start from (default: HEAD of this checkout)",
+        help="the full commit id the run starts from (API 4.2 on a local run, which defaults to "
+        "the harness's configured start ref, the repository's HEAD unless the operator set "
+        "another; with --alias the default is HEAD of this checkout)",
     ),
     Flag(
         names=("--no-base",),

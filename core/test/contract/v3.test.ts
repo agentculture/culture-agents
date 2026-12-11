@@ -41,11 +41,11 @@ function valid<T>(schema: SchemaName, path: string): T {
   return result.value as T;
 }
 
-test("contract 3.0 and its MINOR additions are history: this core speaks API 4.1, and no 2.0 or 3.x client is compatible with it", () => {
-  assert.equal(apiVersion, "4.1");
+test("contract 3.0 and its MINOR additions are history: this core speaks API 4.2, and no 2.0 or 3.x client is compatible with it", () => {
+  assert.equal(apiVersion, "4.2");
   for (const old of ["2.0", "3.0", "3.1", "3.2", "3.3"]) {
     assert.equal(isCompatible(old, apiVersion), false, `a ${old} client is refused`);
-    assert.equal(isCompatible(apiVersion, old), false, `a 4.1 client refuses a ${old} core`);
+    assert.equal(isCompatible(apiVersion, old), false, `a 4.2 client refuses a ${old} core`);
   }
   assert.equal(exitCodeFor("incompatible_version"), 2);
   const refusal = valid<{ error: ErrorBody }>("error", "error/root.incompatible-version").error;
@@ -64,13 +64,12 @@ test("a run carries who submitted it and the commit it starts from", () => {
   assert.equal(old.base_commit, undefined);
 });
 
-test("no request shape can set the submitter or the base commit", () => {
+// 4.2 lets the local submit name its base commit (v4-2.test.ts); the submitter is still never a request field.
+test("no request shape can set the submitter", () => {
   const request = read<Record<string, unknown>>("valid/control-action/submit_request.minimal.json");
-  for (const field of ["submitter", "base_commit"]) {
-    const result = validate("control-action#submit_request", { ...request, [field]: field === "submitter" ? { kind: "local_user", uid: 0 } : "0".repeat(40) });
-    assert.equal(result.ok, false, field);
-    if (!result.ok) assert.deepEqual([result.issues[0]?.keyword, result.issues[0]?.path], ["additionalProperties", `/${field}`]);
-  }
+  const result = validate("control-action#submit_request", { ...request, submitter: { kind: "local_user", uid: 0 } });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.deepEqual([result.issues[0]?.keyword, result.issues[0]?.path], ["additionalProperties", "/submitter"]);
 });
 
 test("the limit error names the limit, and the idempotency conflict names the key", () => {

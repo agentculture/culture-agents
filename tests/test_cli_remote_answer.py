@@ -30,8 +30,8 @@ def remote(core):
     return core
 
 
-def test_the_cli_speaks_api_4_1() -> None:
-    assert _client.CLIENT_API_VERSION == "4.1"
+def test_the_cli_speaks_api_4_2_which_includes_the_4_1_answer() -> None:
+    assert _client.CLIENT_API_VERSION == "4.2"
 
 
 def test_answer_on_a_remote_run_goes_to_the_fleet_route_with_the_token(remote, capsys) -> None:
@@ -41,7 +41,7 @@ def test_answer_on_a_remote_run_goes_to_the_fleet_route_with_the_token(remote, c
     assert remote.seen("POST", f"/v1/runs/{RUN_ID}/answer") == [], "never the local route"
     sent = remote.seen("POST", f"/v1/fleet/runs/{RUN_ID}/answer")
     assert len(sent) == 1, "an answer is sent once, never retried"
-    assert sent[0]["version_header"] == "4.1"
+    assert sent[0]["version_header"] == "4.2"
     body = sent[0]["body"]
     assert_valid("control-action.json#/$defs/answer_request", body)
     assert body["run_token"] == TOKEN

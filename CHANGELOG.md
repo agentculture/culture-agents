@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-12-09
+
+### Added
+
+- **Control API 4.2, a MINOR addition for D4 (culture-rules integration).** A local submit may name the commit the run starts from (`base_commit`, the remote submit's field): the run starts from that commit even when the branch moves afterwards, a commit the repository does not hold is refused `invalid` at `/base_commit` with no run created, nothing is fetched, and the same idempotency key with another commit is `conflict`. A run's result carries the agent's final message (`final_message`) beside the unchanged `summary`: the text after the run's last tool output, absent when there is none, and sent only to a caller that announces 4.2 or later, on the local socket and on both hops of a remote result, so a 4.1 client still reads a 4.2 core
+- **The `agents` CLI speaks 4.2.** `agents runs submit --base-commit` (a second name for `--base`) works on a local submit and is checked before sending; `agents runs result` prints the final message in text mode and carries it in `--json`. A 4.2 CLI refuses a 4.1 core, as the client rule says
+- **A reference client of the control API** in `reference/python-client/`: one module from the standard library only, to be cited (copied) into a caller, not imported. It resolves the socket path, checks the version, submits (with base commit, deadline, idempotency key and caller reference), shows, reads a result, cancels with the token or without, and retries a lost answer with the same body and key. Its tests run in CI against the contract and against the built core with the stub harness
+- `docs/d4/callers.md`: what a direct caller of the control API (culture-rules, embodiment, other local agents) may rely on in D4, with the culture-rules side marked (planned)
+- The D4 records: the owner's acceptance of D3 part two (2026-12-09), the D4 spec, plan and split under `docs/specs/` and `docs/plans/`, and the handoff note
+
+### Fixed
+
+- Fixes from the review of this version, before its release: the named base commit is looked up with git's lazy fetch off, so a partial clone does not fetch a missing commit from its promisor remote; a remote run's result is read under a cap of a little over 16 MiB (it was 8 MiB), so a result 4.1 could carry is still read when its final message repeats the summary's text; the reference client refuses an empty idempotency key and a keyed request with no key before sending anything, and a `CoreUnavailable` after the last attempt names the key so the caller can repeat the request; the contract, the CLI help, `agents explain` and `docs/d4/callers.md` say that a submit without a base commit starts from the harness's configured start ref (the repository's HEAD unless the operator set another), not always HEAD
+
 ## [0.19.9] - 2026-12-09
 
 ### Fixed

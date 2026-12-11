@@ -25,6 +25,7 @@
  *
  * The run as another member sees it (`remoteView`) carries its `pending_questions` (4.1) only to a
  * caller whose version header is 4.1 or later (`remoteRunFor`); a 4.0 caller gets the 4.0 shape.
+ * Its result carries its `final_message` (4.2) only to a caller of 4.2 or later (`resultFor`).
  *
  * Every one of these routes requires the `Agents-Api-Version` header and serves a caller of the same
  * MAJOR whatever its MINOR (contract/README.md, "Calls between cores"). Bodies are capped (1 MiB).
@@ -48,7 +49,8 @@ import { matchAllowlist, type AllowlistState } from "../daemon/allowlist.js";
 import { ControlError, invalid, notFound, unsupported } from "../daemon/errors.js";
 import { checkBody, readJsonBody, sendJson } from "../daemon/http.js";
 import type { RunService } from "../daemon/ports.js";
-import { hostEnv, runCommand } from "../sandbox/host-command.js";
+import { hasCommit } from "../runs/base-commit.js";
+import { resultFor } from "../runs/scan.js";
 import { aliasList, resolveAlias, type AliasState } from "./aliases.js";
 import { BUNDLE_TIMEOUT_MS, markUnredacted, serveRunBundle } from "./bundle.js";
 import { MAX_PAGE_BYTES } from "./remote-attach.js";
@@ -79,12 +81,6 @@ interface Call {
   res: ServerResponse;
   url: URL;
   runId: string;
-}
-
-async function gitHasCommit(repo: string, sha: string): Promise<boolean> {
-  // `sha` is a 40-hex commit id (checked by the schema), never an option or a ref expression.
-  const res = await runCommand("git", ["cat-file", "-e", "--end-of-options", `${sha}^{commit}`], { cwd: repo, env: hostEnv() });
-  return res.code === 0;
 }
 
 /** Same MAJOR, any MINOR. Required on the remote-run routes; checked when present on the 3.1 routes (announce, members). */
@@ -130,7 +126,7 @@ async function localRequest(d: RunsDeps, r: RemoteSubmitRequest): Promise<Submit
   if (aliased === null) throw notFound(`${d.node} defines no alias ${r.alias}; its operator adds it to the fleet alias file (aliases.json).`);
   const repo = matchAllowlist(d.allowlist().entries, { agent_id: r.agent_id, harness: r.harness, repo: aliased });
   if (repo === null) throw new ControlError("denied", `No allow-list entry on ${d.node} permits agent ${r.agent_id} with harness ${r.harness} on alias ${r.alias}; that host's operator must add one.`);
-  if (r.base_commit !== undefined && !(await (d.hasCommit ?? gitHasCommit)(repo, r.base_commit))) {
+  if (r.base_commit !== undefined && !(await (d.hasCommit ?? hasCommit)(repo, r.base_commit))) {
     throw invalid(`The checkout that alias ${r.alias} names on ${d.node} has no commit ${r.base_commit}; push or fetch it there first (nothing was fetched).`, "/base_commit");
   }
   return {
@@ -217,7 +213,7 @@ type Handler = (c: Call) => Promise<void>;
 const RUN_ROUTES: Record<string, Handler> = {
   "GET ": async (c) => sendJson(c.res, 200, "remote", remoteView(await ownRun(c), requestVersion(c.req.headers))),
   "GET events": events,
-  "GET result": async (c) => sendJson(c.res, 200, "run#run_result", await c.d.service.getResult((await ownRun(c)).id)),
+  "GET result": async (c) => sendJson(c.res, 200, "run#run_result", resultFor(await c.d.service.getResult((await ownRun(c)).id), requestVersion(c.req.headers))),
   "GET bundle": async (c) => {
     allowReplyFor(c.req, BUNDLE_TIMEOUT_MS + FLEET_TIMEOUT_MS); // git may take up to BUNDLE_TIMEOUT_MS
     const run = await ownRun(c);

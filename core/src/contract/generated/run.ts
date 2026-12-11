@@ -72,12 +72,14 @@ export type RunList = {
   runs: Run[];
 };
 
-/** Response of GET /v1/runs/{run_id}/result; only served for a terminal run. */
+/** Response of GET /v1/runs/{run_id}/result; only served for a terminal run. `final_message` (4.2) is optional and sits beside `summary`. */
 export type RunResult = {
   run_id: RunId;
   state: TerminalState;
-  /** The harness's final assistant text, or null if it produced none. */
+  /** Every text output of the run joined in order, or null if it produced none. */
   summary: string | null;
+  /** The agent's final message (4.2): its text after the run's last tool output, joined in order; all its text when it used no tool. Absent when there is none, never empty, null or invented. Sent only to a caller of 4.2 or later (README: Changes in 4.2). */
+  final_message?: string;
   branch: string | null;
   /** Commits on `branch`, oldest first. Empty when there are none. */
   commits: GitSha[];

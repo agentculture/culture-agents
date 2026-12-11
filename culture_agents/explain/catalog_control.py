@@ -94,7 +94,12 @@ generates one and prints it; a repeat with the same request returns the first
 run; a changed request is `conflict`; after a timeout the CLI retries with the
 same key, so one run exists),
 `--caller` and `--caller-kind` (default `<node>-operator`, kind `operator`),
-`--session-id` and `--parent-run-id` (the core refuses both as `unsupported`).
+`--session-id` and `--parent-run-id` (the core refuses both as `unsupported`),
+and `--base-commit <sha>` (alias `--base`; API 4.2): the full commit id (40 lower-case
+hexadecimal characters, checked before sending) that a run on this core starts from. The core
+refuses a commit the repository lacks with `invalid` and fetches nothing. Without it the run
+starts from the harness's configured start ref (the repository's HEAD unless the operator
+set another). `--no-base` is for `--alias` only.
 
 ## The run's token and the caller reference (API 4.0)
 
@@ -133,7 +138,7 @@ nothing schedules). The repository is the alias that member defines (see
 `agents agents aliases --member <node>`). The deadline is `--deadline-in
 <seconds>`, a duration counted on that member's clock; an absolute
 `--deadline` is refused. The base commit is the HEAD of the git checkout you
-run the CLI in, unless `--base <sha>` names another or `--no-base` names none
+run the CLI in, unless `--base-commit <sha>` (or `--base`) names another or `--no-base` names none
 (the run then starts from the member's HEAD); the member refuses a commit its
 checkout lacks with `invalid` and fetches nothing. The response names the
 commit. The run's submitter on that member is this core's member name.
@@ -337,28 +342,6 @@ read it.
 
 {CORE_NOTE}"""
 
-_RESULT = f"""\
-# agents runs result <run_id>
-
-Shows the outcome of a terminal run: state, branch, commits, summary, error. On
-a run that is still active the core answers `conflict` (retryable); a run in
-state `unknown` is never reported as succeeded.
-
-On a run on another fleet member (API 3.3) the result is read from that member,
-and its branch `runs/<run_id>` is brought into the checkout the CLI runs in (or
-`--into <checkout>`) from a git bundle that this core reads from the member over
-the fleet transport: no shell on that host. The bundle holds only that run's
-ref and the commits after its base commit, so the checkout must hold the base.
-Outside a checkout, or with `--no-fetch`, nothing is fetched; `--json` carries
-`fetched` (null, or the branch, checkout and tip).
-
-## Usage
-
-    agents runs result <run_id> --json
-    agents runs result <run_id> --into ../culture-agents
-
-{CORE_NOTE}"""
-
 _AGENTS_ALIASES = f"""\
 # agents agents aliases --member <node>
 
@@ -390,5 +373,4 @@ CONTROL_ENTRIES: dict[tuple[str, ...], str] = {
     ("runs", "cancel"): _CANCEL,
     ("runs", "answer"): _ANSWER,
     ("runs", "logs"): _LOGS,
-    ("runs", "result"): _RESULT,
 }

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from culture_agents.explain.catalog_branches import BRANCH_ENTRIES
 from culture_agents.explain.catalog_control import CONTROL_ENTRIES
+from culture_agents.explain.catalog_result import RESULT_ENTRIES
 from culture_agents.explain.catalog_service import SERVICE_ENTRIES
 
 _ROOT = """\
@@ -158,6 +159,7 @@ ENTRIES: dict[tuple[str, ...], str] = {
     ("cli",): _CLI,
     ("cli", "overview"): _CLI,
     **CONTROL_ENTRIES,
+    **RESULT_ENTRIES,
     **BRANCH_ENTRIES,
     **SERVICE_ENTRIES,
 }

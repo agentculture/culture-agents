@@ -1,6 +1,6 @@
 [project]
 name = "culture-agents"
-version = "0.19.9"
+version = "0.20.0"
 description = "Control plane for AgentCulture agents: direct dispatch, sessions, and lifecycle (dispatch, attach, steer, delegate, cancel, resume, supervise) over harness adapters, independent of chat."
 readme = "README.md"
 license = "Apache-2.0"
@@ -97,7 +97,7 @@ exclude_dirs = ["tests"]
 skips = ["B101", "B404", "B603"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "reference/python-client/tests"]
 addopts = "-ra"
 
 # The npm package in core/ carries the same version as this one. While it is

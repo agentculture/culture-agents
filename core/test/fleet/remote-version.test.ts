@@ -1,7 +1,7 @@
-// t23 acceptance 3, carried to API 4.0 (t8 of the D3 plan) and 4.1: two cores on different MINOR
+// t23 acceptance 3, carried to API 4.0 (t8 of the D3 plan), 4.1 and 4.2: two cores on different MINOR
 // versions of one MAJOR call each other in both directions. thor stands for a core of a later MINOR: it
-// reports API 4.2 in its version, its announcements and the header of its calls; the calling core speaks
-// this build's 4.1. Under the client rule (C == S and y >= x) a 4.1 client would refuse a 4.0 core; between
+// reports API 4.3 in its version, its announcements and the header of its calls; the calling core speaks
+// this build's 4.2. Under the client rule (C == S and y >= x) a 4.1 client would refuse a 4.0 core; between
 // cores the rule is "same MAJOR" (contract/README.md, "Calls between cores"). A core still on 3.3 (a
 // fleet member not upgraded to 4.0) is refused both ways: the upgrade to 4.0 is coordinated.
 import assert from "node:assert/strict";
@@ -23,7 +23,7 @@ const direct = (from: Core, to: Core, path: string, version: string, body?: unkn
   fleetCall({ key: from.key, trust: loadTrust(join(from.fleetDir, "trust.json")), host: LOOPBACK, port: to.port(), method: body === undefined ? "GET" : "POST", path, ...(body !== undefined && { body: JSON.stringify(body) }), headers: { "Agents-Api-Version": version }, expectNode: to.node });
 
 test("the rule between cores is the same MAJOR, whatever the MINORs; the client rule is not symmetric", () => {
-  assert.equal(apiVersion, "4.1");
+  assert.equal(apiVersion, "4.2");
   assert.equal(isCompatible("4.1", "4.0"), false, "a 4.1 client refuses a 4.0 core");
   assert.equal(isCompatible("4.0", "4.1"), true, "a 4.0 client works with a 4.1 core");
   assert.equal(isPeerCompatible("4.0", "4.1"), true);
@@ -33,34 +33,34 @@ test("the rule between cores is the same MAJOR, whatever the MINORs; the client 
   assert.deepEqual([servesSince("4.0", "4.1"), servesSince("4.1", "4.1"), servesSince("4.9", "4.1"), servesSince("3.3", "4.0")], [false, true, true, false]);
 });
 
-test("this core (4.1) and a core that reports 4.2 call each other in both directions", async () => {
+test("this core (4.2) and a core that reports 4.3 call each other in both directions", async () => {
   const thorKey = newFleetKey();
   const callerKey = newFleetKey();
-  const thor = await startCore("thor", thorKey, [[CALLER_NODE, callerKey]], { apiVersion: "4.2" });
+  const thor = await startCore("thor", thorKey, [[CALLER_NODE, callerKey]], { apiVersion: "4.3" });
   const caller = await startCore(CALLER_NODE, callerKey, [["thor", thorKey]]);
   try {
-    // 4.1 -> 4.2: the announcement (header 4.1) is accepted, and each core lists the other with its version.
+    // 4.2 -> 4.3: the announcement (header 4.2) is accepted, and each core lists the other with its version.
     caller.announceTo(thor);
     await caller.fleet.announce();
     assert.equal(thor.fleet.members.view().members[0]?.api_version, apiVersion);
-    assert.equal(caller.fleet.members.view().members[0]?.api_version, "4.2");
+    assert.equal(caller.fleet.members.view().members[0]?.api_version, "4.3");
     const down = await Promise.all(["/v1/version", "/v1/fleet/members", "/v1/fleet/aliases"].map((path) => direct(caller, thor, path, apiVersion)));
     assert.deepEqual(down.map((r) => r.status), [200, 200, 200], down.map((r) => r.body.toString()).join("; "));
     assert.ok(validate("fleet", JSON.parse((await direct(caller, thor, "/v1/fleet/members", apiVersion)).body.toString())).ok);
 
-    // 4.2 -> 4.1: thor announces with header 4.2 and reads the caller's version and member list.
+    // 4.3 -> 4.2: thor announces with header 4.3 and reads the caller's version and member list.
     thor.announceTo(caller);
     await thor.fleet.announce();
-    const up = await Promise.all(["/v1/version", "/v1/fleet/members"].map((path) => direct(thor, caller, path, "4.2")));
+    const up = await Promise.all(["/v1/version", "/v1/fleet/members"].map((path) => direct(thor, caller, path, "4.3")));
     assert.deepEqual(up.map((r) => r.status), [200, 200], up.map((r) => r.body.toString()).join("; "));
-    const listed = JSON.parse((await direct(thor, caller, "/v1/fleet/members", "4.2")).body.toString()) as MemberList;
-    assert.equal(listed.members[0]?.api_version, "4.2", "the 4.1 core lists the 4.2 core");
-    // The 4.1 core serves its remote-run routes to a caller that sends another MINOR (here thor's 4.2 header).
+    const listed = JSON.parse((await direct(thor, caller, "/v1/fleet/members", "4.3")).body.toString()) as MemberList;
+    assert.equal(listed.members[0]?.api_version, "4.3", "the 4.2 core lists the 4.3 core");
+    // The 4.2 core serves its remote-run routes to a caller that sends another MINOR (here thor's 4.3 header).
     const agent = `${CALLER_NODE}-culture-agents`;
     writeFileSync(caller.env.allowlistPath, JSON.stringify({ version: 1, entries: [] }));
-    const aliases = await direct(thor, caller, "/v1/fleet/aliases", "4.2");
+    const aliases = await direct(thor, caller, "/v1/fleet/aliases", "4.3");
     assert.equal(aliases.status, 200, aliases.body.toString());
-    const remote = await direct(thor, caller, "/v1/fleet/runs", "4.2", submitBody({ agent_id: agent }));
+    const remote = await direct(thor, caller, "/v1/fleet/runs", "4.3", submitBody({ agent_id: agent }));
     assert.equal(errorOf(JSON.parse(remote.body.toString())).code, "not_found", "served (the caller defines no alias), not refused for its version");
   } finally {
     await caller.stop();

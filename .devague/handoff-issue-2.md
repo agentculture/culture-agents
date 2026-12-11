@@ -12,7 +12,130 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Start here (written 2026-12-09, 01:25 local, before a context compaction)
+## Build state (updated 2026-12-09, late evening): waves 1 to 6 built, no pull request open
+
+- culture-agents, branch `runs/d4-workflow-integration` (local, not pushed): `t1` to `t6` merged,
+  version 0.20.0 with its changelog entry, every local gate green (the harness smoke check's live
+  stage hangs while the cortex model is down; CI skips that stage). This is pull request 1.
+- culture-rules, branch `runs/d4-t14-remove-mesh-actor` in `../.worktrees.culture-rules/d4-t14`
+  (from main, version 0.48.0): pull request 2, ready.
+- culture-rules, integration branch `runs/d4-agents-actor` in
+  `../.worktrees.culture-rules/d4-agents-actor`: `t7` to `t13` merged, full suite 9429 passed.
+  No version bump yet: bump after pull request 2 lands (0.49.0), with `deploy/release.json`.
+  After pull request 1 merges, update the cited client's source commit in
+  `culture_rules/actors/agents_client.py` and `tests/fixtures/culture_agents_contract/SOURCE.json`
+  (the digest does not change).
+- Wave 6 done (late evening): `t15` merged on the culture-rules integration branch (guide
+  `docs/actors/agents.md`, operations page, four prompt files); the OpenCode worker followed the
+  guide unaided and a step resumed with its five outputs (stub harness, disposable MongoDB); the
+  guide's part 3 was then rewritten and a second worker reading was started. `t16` is on its own
+  branch `runs/d4-t16` in `../.worktrees.culture-agents/d4-t16` (for pull request 4, after pull
+  request 1 merges): 9 passed with `CULTURE_RULES_CHECKOUT` set to the integration worktree,
+  6 NOT VERIFIED skips without it. Only `t17` (the real machine, on the owner's go) is left to build.
+- **Owner's go for `t17` (2026-12-09, about 21:35):** "go for 2-4", "real harness opencode",
+  "other store members may be checked". That is: after pull requests 1 to 3 are merged, install
+  culture-agents 0.20.0 and then culture-rules' release on the x86_64 machine where the core runs
+  (restarting the two user units), configure one allow-list entry, one pinned actor and one test
+  workflow, and run and record the acceptance; the real-harness run uses OpenCode; the MongoDB
+  version of the other store members may be checked. The go covers that machine and those steps
+  only. Before the installs still do the read-only check of live stored agent actors' param
+  names (`l7`); tell the owner what was read.
+- **Review:** cortex is back (owner, 21:25); the review of `t14`'s branch was restarted at 21:30,
+  pull request 1's review follows, one run at a time.
+- **Earlier, now resolved:** the pre-PR review. The cortex review of `t14` ran 46 minutes and ended
+  with no report: the gateway says the cortex model is not served on this machine. Asked the owner:
+  bring cortex back, or let Claude subagents review pull requests 1 and 2. No pull request is open.
+- Owner decisions today: `c39` (t9's outcomes where the spec was silent are accepted); the
+  60-second rule stays as the spec has it. Lapses `l2` to `l9` are proposed, the owner adjudicates;
+  the full-suite halves of `l2` and `l3` were corrected by the agents later.
+- Before the new code reaches a node (`t17`): read the live stored agent actors' param names
+  (`l7`: any of agent_id, harness, checkouts, caller marks the new kind), check MongoDB versions.
+
+## Start here: D4 is ready to build (written 2026-12-09, before a context compaction)
+
+The governing request: the owner said on 2026-12-09 "D3 is done and accepted" and "Let's do D4",
+gate D4 of issue 2 (a culture-rules workflow step dispatches an agent through culture-agents),
+through the devague flow. Scope, frame, challenge and plan are done and confirmed by the owner.
+**Gate 2 is passed: the owner confirmed the assignment and the split on 2026-12-09.** No task has
+started; no worktree exists yet. **The next action is wave 1 of the fan-out.**
+
+### The records
+
+- Frame `d4-workflow-integration` (converged): claims `c1` to `c38`, conditions `h1` to `h31`,
+  scope entries `s1` to `s29`, obligations `o1` to `o17` (approved), lapse `l1` (approved).
+- Spec `docs/specs/2026-12-09-d4-workflow-integration.md`; plan
+  `docs/plans/2026-12-09-d4-workflow-integration.md` (17 tasks, 59 targets, all covered); split
+  `docs/plans/2026-12-09-d4-workflow-integration-split.md` (owner and model per task).
+- The owner's status page, artifact "Issue 2 Reorganization Map"
+  (<https://claude.ai/artifact/RoWVa9am389rfeHhFxEpD7>, version 24 or later): tabs Now, D0, D1,
+  PR 11 and 12, D2, D3, **D4** (`#d4`), D5 and D6 (`#later`), Map today (`#mapnow`), Map locked.
+  Source: `.local/share/culture-agents/acceptance/map/issue-2-map.html` under the home
+  directory. Edit it with a script or after a Read, then publish with the artifact's URL. The
+  raw file shows every tab at once in a local browser (the published page hides them); for a
+  local screenshot prepend a style that hides `[hidden]`. Keep it current after each wave.
+- Tracking issue in culture-rules: 154. Its issue 155 (MongoDB 8.0.21 to 8.0.36 cannot start on
+  the new kernel; this machine runs 8.0.40; the other store members were not checked) is
+  finding `s20` and a check inside `t17`.
+
+### What the owner decided (all 2026-12-09)
+
+- D3 accepted, both parts; its NOT VERIFIED checks stay so. D4 goes first, then D5 and D6.
+- A: the core on one machine, the actor pinned to it. B: a step names a clone URL and commit;
+  the stored actor maps the URL to a checkout on the core's machine. C: a step receives run id,
+  state, final message, branch, commit ids. D: control API 4.2 (a base commit on the local
+  submit; the final message in a result). F: the new actor beside the old ones; the unused
+  mesh actor and the agentirc extra removed in D4; bridge and colleague actors stay until D6.
+  H: one agent principal per culture-rules node; the allow-list is the authority.
+- **E and G are follow-ups to close later** (parks `v3`, `v4`): a run's question inside a
+  workflow is not in D4; the Jira conversation with the operate role stays on the cultureagent
+  bridge. Keep both visible on the status page.
+- The audience is also embodiment and other local agents that call the control API directly
+  (so the reference client lives in culture-agents, `c34`; D4 builds nothing inside embodiment).
+- Nothing fetches a commit into the checkout in D4 (`q6`); the deadline margin is 60 seconds
+  (`q7`).
+
+### The fan-out (approved)
+
+Waves: 1 `t1 t8 t9 t14`; 2 `t2 t3 t4 t5 t6`; 3 `t7`; 4 `t10`; 5 `t11 t12 t13`; 6 `t15 t16`;
+7 `t17`. culture-agents tasks: `t1` to `t6`, `t16`. culture-rules tasks: `t7` to `t15`. `t17` is
+this session's, and nothing is installed or changed on a machine without the owner's go.
+Models: opus for `t1`, `t3`, `t10`, `t12`, `t16`; sonnet for the rest; never the newest model
+for a subagent.
+
+- Briefs quote each task's summary, instruction, acceptance criteria and covers verbatim from
+  `devague plan waves --json`, name the CI gates of the task's repository (SonarCloud and the
+  secrets scan included), and say: test first, commit on the branch, run no devague command,
+  report any lapse instead of filing it.
+- Worktrees: `../.worktrees.culture-agents/<name>` from `runs/d4-workflow-integration`, and
+  `../.worktrees.culture-rules/<name>` from culture-rules' `main` (first make an integration
+  branch there, for example `runs/d4-agents-actor`, in its own worktree). Branch names start
+  with `runs/d4-`. **Never work in the culture-rules checkout itself**: it holds uncommitted
+  work of another task (`.devague/` files of qodo-bridge). Remove only worktrees this run made.
+- Merge a task only when its tests pass before and after the merge; file a lapse the moment a
+  subagent reports one; a divergence from the plan stops the run and goes through `/deviate`.
+- Four pull requests, the owner merges each: (1) culture-agents API 4.2, `t1` to `t6`, with the
+  records of 2026-12-09 and a version bump (minor: 0.20.0); (2) culture-rules `t14` alone;
+  (3) culture-rules `t7` to `t13` and `t15`; (4) culture-agents `t16` and `t17`. Before each:
+  every CI gate locally, then a review by OpenCode cortex (one run at a time, 45 minutes).
+  Read the bot review comments before calling a pull request ready.
+- After the last merge: `/validate-delivery` (the 17 obligations are what it checks), then
+  `/summarize-delivery`, then the five prompt files and the status page.
+
+### Plan risks and open parks
+
+`r1` the acceptance suite reports NOT VERIFIED in culture-agents' CI (no culture-rules code, no
+store there); `r2` nodes of mixed versions, the machine pin of `t11` is the guard; `r3` what a
+sandboxed run can reach was not compared with what bridge steps used (follow-up); `r4` if
+OpenCode's driver does not give text and tool outputs in order, `t3` stops and the owner
+decides. Frame parks not blocking: `v1` live actors and steps in culture-rules' store unread,
+`v5` MongoDB version on the other members, `v6` to `v8` as `r4`, `r3`, `r2`.
+
+### State of the checkout
+
+Branch `runs/d4-workflow-integration` (from `main` at 0.19.9), one local commit with the
+records, **not pushed**. No version bump yet (the first pull request makes it).
+
+## Before the acceptance (written 2026-12-09, 01:25 local, before a context compaction)
 
 The governing request is unchanged: deliver gate D3 of issue 2 through the devague flow. Part
 two's closing pull request (34, 0.19.8) is merged. What is owed, in order:

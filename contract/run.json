@@ -370,7 +370,7 @@
       }
     },
     "run_result": {
-      "description": "Response of GET /v1/runs/{run_id}/result; only served for a terminal run.",
+      "description": "Response of GET /v1/runs/{run_id}/result; only served for a terminal run. `final_message` (4.2) is optional and sits beside `summary`.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -390,11 +390,16 @@
           "$ref": "#/$defs/terminal_state"
         },
         "summary": {
-          "description": "The harness's final assistant text, or null if it produced none.",
+          "description": "Every text output of the run joined in order, or null if it produced none.",
           "type": [
             "string",
             "null"
           ]
+        },
+        "final_message": {
+          "description": "The agent's final message (4.2): its text after the run's last tool output, joined in order; all its text when it used no tool. Absent when there is none, never empty, null or invented. Sent only to a caller of 4.2 or later (README: Changes in 4.2).",
+          "type": "string",
+          "minLength": 1
         },
         "branch": {
           "$ref": "#/properties/branch"

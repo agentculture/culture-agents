@@ -13,7 +13,8 @@ import {
   type Submitter,
 } from "../contract/index.js";
 import { memberListOff } from "../fleet/members.js";
-import type { Remote } from "../fleet/remote.js";
+import { requestVersion, type Remote } from "../fleet/remote.js";
+import { resultFor } from "../runs/scan.js";
 import { matchAllowlist, type AllowlistState } from "./allowlist.js";
 import { branchesList, branchesRemove } from "./branch-routes.js";
 import {
@@ -353,7 +354,7 @@ export async function handle(ctx: RouteContext, req: IncomingMessage, res: Serve
       return runsLogs(call);
     case "runs.result":
       await requireRun(ctx, p["run_id"] ?? "");
-      return sendJson(res, 200, "run#run_result", await svc.getResult(p["run_id"] ?? ""));
+      return sendJson(res, 200, "run#run_result", resultFor(await svc.getResult(p["run_id"] ?? ""), requestVersion(req.headers)));
     case "runs.steer":
       return steerOrCancel(call, true);
     case "runs.cancel":
