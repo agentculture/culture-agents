@@ -123,7 +123,7 @@ owner's word and are named above where they bear on a claim.
 
 Updated 2026-12-11, late evening, after the owner asked to close the open list.
 
-- `t13`, the three behaviours from the review of PR `#157` and the five missing tests: built in culture-rules PR `#159` (0.50.0), open. Until it is merged and rolled out, the live install has none of them.
+- `t13`, the three behaviours from the review of PR `#157` and the five missing tests: delivered in culture-rules PR `#159` (0.50.0), merged and rolled out on 2026-12-12. A review of that pull request found one defect that could run a step twice and eight smaller ones; all were fixed before the merge. The agent run id was then read on the live site (`docs/d4/acceptance.md`, row 14).
 - Run on the real machine that evening and recorded in `docs/d4/acceptance.md` (rows 10 to 13): a lost submit answer, a loop, Claude Code through the actor, a store outage. Evidence `e22` to `e25`.
 - NOT VERIFIED: a real harness on aarch64 (one machine prepared up to the Claude provider's token), two nodes racing, the store's own member list.
 - Deferred by the owner to after D5: the two nodes that are not on 0.49.0.
@@ -131,4 +131,4 @@ Updated 2026-12-11, late evening, after the owner asked to close the open list.
 - The rollout guide does not check that the wheel carries the web app, and `rollout verify` does not load the site: worth a guard in culture-rules.
 - The owner approved lapses `l2` to `l11`, evidence `e1` to `e24`, obligations `o18` to `o21` and delta `b1` on 2026-12-11. Evidence `e25` was filed after that and is proposed.
 - The owner has not yet accepted D4.
-- Left on the machine: see "Left behind" in `docs/d4/acceptance.md`.
+- The test actors, workflows and run branches were removed on 2026-12-12. Left on the machines: see "Left behind" in `docs/d4/acceptance.md`.

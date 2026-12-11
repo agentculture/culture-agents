@@ -63,6 +63,7 @@ CLI against A's API; `agents` is the culture-agents CLI on A's control socket.
 | 11 | An agent step inside a `for_each` loop, on A | a loop over `["alpha","beta","gamma"]` with the agent step as its body; instruction `files: d4-loop.txt` | three runs with three run ids, each on its own `runs/<run id>` branch with one commit; the loop's outputs are the three run ids and branches in order; 26 s in all; each run's task carried its item in the bound inputs block. A first try with a free-text instruction failed `no_commit`: the stub writes only what a `files:` line names |
 | 12 | A step with Claude Code (in the OpenShell sandbox, model `haiku`, provider `claude-sub`) | instruction: create `d4-claude.txt` with one given line and commit it | run `succeeded` 21 s after the start; `final_message` is the agent's closing text; one commit (67bd3ae) on `runs/<run id>` adds the file (…XFD07). A first try failed after 3.5 minutes with "API Error: Connection refused": the image's bridge ran from a path the provider profile does not list. The image was rebuilt without the compatibility copy (now the default of `core/image/build.sh`); OpenCode was run again from the new image and succeeded |
 | 13 | The store stopped while a step waits, on A | a 200-file stub task; `docker stop` on the store's container while the step was `waiting`, `docker start` 61 s later | the agent run ended `succeeded` at the core 30 s into the outage; the node and the API stayed up; 7 s after the store started the step `succeeded` with its five outputs (…CPV9QSV). The owner gave the word for the stop |
+| 14 | The agent run on the run's page, on the live site after culture-rules 0.50.0 | a run of the stub task `hang` started from the web app's Run dialog; the Detailed view; then `agents runs cancel <run id> --without-token` | the step's card read "waiting on core", "agent run", the full run id and "submitted"; after the cancel it read "failed on core", the same id and "terminal · cancelled" (…46YG6Y). The Simple view shows no step state and so no run id |
 
 Rows 1 to 9 were run once in the afternoon; rows 10 to 13 once in the evening,
 after both pull requests were merged, still against culture-rules 0.49.0 and
@@ -106,18 +107,28 @@ with a stub core (all removed afterwards):
 - The acceptance was made by the agent that built the feature, with the owner
   running the remote upgrade steps.
 
+## The 0.50.0 rollout (2026-12-12)
+
+culture-rules 0.50.0 (the three behaviours left by the review of 0.49.0, the
+agent run on the run's page) was rolled out with `culture-rules rollout`, each
+step from the release's own CLI: `idle`, `pause`, `upgrade` for A and the two
+aarch64 machines, the two migration dry runs (nothing to move), `enable`,
+`resume`, `verify`. The engine was paused for about one minute. The wheel was
+built with the web app, and the site's page was loaded after the upgrade.
+`verify` fails on one check, as for 0.49.0: the two nodes the owner deferred
+are not on the release. Row 14 was run after it.
+
 ## Left behind
 
-As of 2026-12-11, late evening. They are kept for one more check (a run started
-from the web app once culture-rules 0.50.0 is rolled out) and removed after it.
+As of 2026-12-12.
 
-- In culture-rules' store: five actors whose ids start `core-agent-run`
-  (stub, OpenCode, Claude Code, and one through the answer-dropping socket) and
-  six workflows whose ids start `d4-acceptance-agent-`; the runs of the rows
-  above.
-- In the test checkout on A: the `runs/<run id>` branches of the rows above.
+- Removed: the six `d4-acceptance-agent-` workflows and the four
+  `core-agent-run` actors (soft-deleted in culture-rules' store, so they can be
+  restored; not purged), and the twelve `runs/<run id>` branches the tests made
+  in the test checkout on A.
+- Still in culture-rules' store: the runs of the rows above.
 - On A: the `claude-sub` provider on the gateway; the image
-  `culture-agents-run:nocompat`, which the core's `harness.json` now names (the
+  `culture-agents-run:nocompat`, which the core's `harness.json` names (the
   file as it was is kept beside it).
 - On B: OpenShell under the user's data directory with its gateway unit, the
   run image, core and CLI 0.21.1 beside 0.19.0 (the unit file as it was is kept

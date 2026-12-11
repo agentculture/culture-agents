@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.3] - 2026-12-12
+
+### Changed
+
+- `docs/d4/acceptance.md`: row 14 (the agent run id read on the live site after culture-rules 0.50.0), the 0.50.0 rollout, and what was removed and what is left on the machines.
+- The five prompt files, the handoff note and the D4 delivery summary say culture-rules 0.50.0 is rolled out and what is still open.
+
 ## [0.21.2] - 2026-12-11
 
 ### Changed
