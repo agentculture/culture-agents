@@ -98,7 +98,12 @@ without chat.
   probe results; `docs/specs/` and `docs/plans/` hold the confirmed spec and
   plan; `spikes/` is throwaway probe code, never built or checked.
 
-**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), D4 through D6, `pause`,
+- D4 (culture-rules integration; `docs/d4/acceptance.md` is the record): control API 4.2 here (a base commit on the local submit, the final message in a run's result), the reference client in `reference/python-client/` and `tests/acceptance/d4/`; culture-rules 0.49.0 holds the run-agent actor, with which a workflow step dispatches a run through this control API, waits for its terminal state and resumes with five outputs, without owning the session. Run on one real machine (x86_64) on 2026-12-11 with the stub harness and with OpenCode; not yet accepted by the owner. Gaps:
+  - NOT VERIFIED: Claude Code through the actor, a real harness on aarch64, an agent step inside a loop on a real node, a lost answer to a submit on a real machine, MongoDB's version on the other store members.
+  - A run's question inside a workflow is not built (planned).
+  - `agents doctor` has a `sandbox` check that says when OpenShell is not set up; `docs/openshell-install.md` gives the install route (run on x86_64 only).
+
+**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), D5 and D6, `pause`,
 `resume` and delegation (both answer `unsupported`), `artifacts` (no route or
 verb) (planned), an ask path in the Claude Code and OpenCode drivers, Codex,
 chat code in the core (chat reaches a run only through culture-chat's run

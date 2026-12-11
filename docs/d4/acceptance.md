@@ -1,0 +1,104 @@
+# D4 acceptance: a culture-rules workflow step dispatches an agent
+
+Run on 2026-12-11 on one real machine, called A here (x86_64, Linux): the
+machine where the culture-agents core and a culture-rules node run as systemd
+user units under the same user. Machines are named by role; no host name,
+address or token is in this record. Run ids are shortened to the last part.
+
+## What was installed
+
+| Product | Before | After | How |
+|---|---|---|---|
+| culture-agents core | 0.19.7, control API 4.1 | 0.20.0, control API 4.2 | the released npm package in a directory of its own, the unit restarted; no run was active |
+| `agents` CLI | 0.19.7 | 0.20.0 | the released package |
+| culture-rules, API and node on A | 0.47.0 | 0.49.0 | the release's own rollout (`rollout pause`, `upgrade`, `enable`, `resume`) with the published wheel, its sha256 checked against the index |
+| culture-rules nodes elsewhere | 0.47.0 | 0.49.0 on two; one did not answer over ssh and stays 0.47.0; one is disabled and stays 0.45.1 | the owner ran these steps; `rollout verify` fails on those two nodes only |
+| OpenShell | none (an earlier install lived in a temporary directory and was lost at a reboot) | 0.1.10, gateway as a systemd user unit | release tarballs, sha256 checked; see [../openshell-install.md](../openshell-install.md) |
+
+The core was upgraded before culture-rules, as the rollout order requires. The
+engine was paused for about 12 minutes: the rollout's `enable` step refuses
+while an online node is older than the release, and the remote upgrades waited
+for the owner.
+
+Before the upgrade, the 31 stored actors were read: none had a parameter named
+`agent_id`, `harness`, `checkouts`, `caller` or `socket_path`, so no stored
+actor changed kind.
+
+MongoDB: the store member on A reports 8.0.40. The other members of the store
+were **not checked**.
+
+## Configuration made for the acceptance
+
+- No new allow-list entry: the core already allowed the agent on the test
+  checkout with the `stub` and `opencode` harnesses.
+- Two stored actors of the new kind, pinned to A's node: one with the stub
+  harness, one with OpenCode. Both map one clone URL to the test checkout.
+- Three workflows with one agent step each, started directly (no rule): one per
+  actor, and one whose step has `timeout_s: 70`.
+
+They are still in the store (see "Left behind").
+
+## Results
+
+Each row: the command, then what was seen. `cr` is the released culture-rules
+CLI against A's API; `agents` is the culture-agents CLI on A's control socket.
+
+| # | Check | Command | Seen |
+|---|---|---|---|
+| 1 | A step with the stub harness resumes with five outputs | `cr workflows run <workflow> --apply --input instruction="files: d4-accept-1.txt" --input repo=<clone URL> --input head_sha=<40 hex>`, then `cr runs show <run>` | run `succeeded` 13 s after the start; outputs `run_id` (…FN8MZ8), `state` `succeeded`, `final_message` "stub wrote 1 file(s): d4-accept-1.txt", `branch` `runs/<run id>`, `commits` with one id (4fd938a) |
+| 2 | The run is an ordinary culture-agents run | `agents runs list` | the run of row 1 is listed, `succeeded`, harness `stub` |
+| 3 | The commits are on the branch | `git log -1 --stat runs/<run id>` in the checkout | commit 4fd938a adds `d4-accept-1.txt`, authored by "culture-agents run" |
+| 4 | An operator's cancel fails the step | task `hang`; `agents runs cancel <run id> --without-token` | step `waiting` with `agent_run.status` `submitted`; after the cancel the step `failed` with "cancelled: run … ended cancelled", `terminal_state` `cancelled` (…XF45H7) |
+| 5 | A run ended by the step's deadline | task `hang` on the workflow with `timeout_s: 70` (the run's deadline is 10 s) | 19 s after the start the step `failed` with "timed_out: run … ended timed_out", `terminal_state` `timed_out` (…N8K8W5T) |
+| 6 | A restart of the node while a step waits | a 200-file stub task; `systemctl --user restart culture-rules-node` while the step was `waiting` | the run stayed `running` at the core; the new node process delivered it; step `succeeded` with its five outputs (…K50YPYS) |
+| 7 | A restart of the core while a step waits | a 200-file stub task; `systemctl --user restart culture-agents-core` while the step was `waiting` | the run stayed `running` (its worker is a process of its own); step `succeeded` with its five outputs (…W5TZ4S) |
+| 8 | A step with a real harness (OpenCode v2 in the OpenShell sandbox, the local model gateway's `worker` model) | instruction: create `d4-opencode.txt` with one given line | step `waiting`, `agent_run.status` `submitted` at 20 s; run `succeeded` at 34 s; `final_message` is the agent's own closing text; one commit (5bb83eb) on `runs/<run id>` whose file holds exactly the line asked for (…MT3Q3RX) |
+| 9 | The token is kept on the node, not served | `ls` and `stat` on the node's token directory; the API answers above | the directory is mode 0700 and empty after every run ended; no API answer carried a token |
+
+Each row was run once.
+
+## The four results of the success signal
+
+| Result | Status |
+|---|---|
+| A workflow step dispatches an agent through the control API | **seen** (rows 1 and 8) |
+| The step waits for the run's terminal state and resumes with its outputs | **seen** (rows 1, 6, 7, 8); the failing ends in rows 4 and 5 |
+| culture-rules does not own the session: the run is listed and cancelled with the `agents` CLI, and outlives the node | **seen** (rows 2, 4, 6) |
+| One run per step attempt across lost answers and restarts | **seen** for the restarts of rows 6 and 7 (one run each). A lost answer to a submit was not produced on A: NOT VERIFIED here; the mock stage covers it (`tests/acceptance/d4`) |
+
+## Also run the same day, not on the live install
+
+Against a disposable MongoDB, API and node at the merged culture-rules code,
+with a stub core (all removed afterwards):
+
+- a workflow run cancelled while its agent run was active: the node cancelled
+  the run with its kept token, the core showed `cancelled`, the token file was
+  removed;
+- the core down at submit: the step `blocked`, `agent_run.status` `submitting`
+  with no run id; it succeeded after the core returned;
+- the core killed while a step waited: the step stayed `waiting` and succeeded
+  after the restart.
+
+## NOT VERIFIED
+
+- Claude Code through the actor (its provider is not set up on the new gateway).
+- A real harness on aarch64.
+- An agent step inside a loop on a real node (unit tests only).
+- A lost answer to a submit, a store outage, and two nodes racing, on a real
+  machine.
+- MongoDB's version on the store members other than A's.
+- A run's question inside a workflow: not built (planned).
+- The acceptance was made by the agent that built the feature, with the owner
+  running the remote upgrade steps.
+
+## Left behind
+
+- In culture-rules' store: actors `core-agent-run` and
+  `core-agent-run-opencode`; workflows `d4-acceptance-agent-task`,
+  `d4-acceptance-agent-deadline`, `d4-acceptance-agent-opencode`; the runs of
+  the rows above.
+- In the test checkout: four new `runs/<run id>` branches (rows 1, 6, 7, 8).
+  The cancelled and timed out runs left none. Remove them with
+  `agents branches remove --repo <checkout>`.
+- The OpenShell gateway unit, enabled, and the core's `harness.json`, so the
+  OpenCode harness stays available.

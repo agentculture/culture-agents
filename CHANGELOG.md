@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.0] - 2026-12-11
+
+### Added
+
+- The D4 acceptance stage (`tests/acceptance/d4/`): a culture-rules workflow step through culture-rules' run-agent actor against the built core with the stub harness. It needs a culture-rules checkout (`CULTURE_RULES_CHECKOUT`); without one every test reads NOT VERIFIED, as in CI
+- The D4 acceptance record (`docs/d4/acceptance.md`): the run on one real machine on 2026-12-11 with core 0.20.0 and culture-rules 0.49.0, with the stub harness and with OpenCode, and what is NOT VERIFIED
+- `agents doctor` has a `sandbox` check: it says when the OpenShell CLI or the gateway's TLS directory a real harness needs is not set up, as a warning that leaves `healthy` true, and points at the new `docs/openshell-install.md` (the user-level install route, run on x86_64)
+
+### Changed
+
+- The five prompt files say D4 is built and was run on one real machine, not yet accepted by the owner
+
 ## [0.20.0] - 2026-12-09
 
 ### Added
