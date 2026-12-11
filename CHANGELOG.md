@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.1] - 2026-12-11
+
+### Added
+
+- The D4 delivery summary (`docs/deliveries/2026-12-09-d4-workflow-integration.md`): planned against delivered for the 17 tasks, the drift (among it a rollout that removed the live web app for about 2.5 hours), the claims with their evidence and confidence, and the remaining work
+- The delivery records behind it in `.devague/`: obligations `o18` to `o21`, evidence `e1` to `e21`, behavioral delta `b1` and lapses `l10` and `l11`, all proposed until the owner adjudicates
+
 ## [0.21.0] - 2026-12-11
 
 ### Added
