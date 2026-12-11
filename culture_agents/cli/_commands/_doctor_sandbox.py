@@ -28,7 +28,12 @@ FIRST_COMMAND = (
 TLS_FILES = ("ca.crt", "client/tls.crt", "client/tls.key")
 
 
-def _config_file() -> dict:
+def _config_file() -> tuple[dict, str]:
+    """The harness config file's object and, when it is there but unusable, why.
+
+    A missing file is fine (the defaults apply). A file that cannot be read or is not
+    a JSON object is a problem of its own: the core refuses to start on it.
+    """
     explicit = os.environ.get("CULTURE_AGENTS_HARNESS_CONFIG")
     if explicit:
         path = Path(explicit)
@@ -36,10 +41,18 @@ def _config_file() -> dict:
         base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
         path = Path(base) / "culture-agents" / "harness.json"
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}, ""
+    except OSError as exc:
+        return {}, f"the harness config file {path} cannot be read ({type(exc).__name__})"
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return {}, f"the harness config file {path} is not valid JSON"
+    if not isinstance(data, dict):
+        return {}, f"the harness config file {path} is not a JSON object"
+    return data, ""
 
 
 def _string(value: object) -> str:
@@ -64,9 +77,16 @@ def _tls_dir(config: dict) -> str:
     )
 
 
+def _is_file(path: Path) -> bool:
+    try:
+        return path.is_file()
+    except OSError:  # a directory this user cannot enter reads as absent, not as a crash
+        return False
+
+
 def _problems() -> list[str]:
-    config = _config_file()
-    problems = []
+    config, unreadable = _config_file()
+    problems = [unreadable] if unreadable else []
     if not _binary_found(config):
         problems.append("the OpenShell CLI not found (openshellBin, or `openshell` on PATH)")
     tls = _tls_dir(config)
@@ -75,7 +95,7 @@ def _problems() -> list[str]:
             "no gateway TLS directory is configured (gateway.tlsDir or OPENSHELL_LOCAL_TLS_DIR)"
         )
     else:
-        absent = [f for f in TLS_FILES if not (Path(tls) / f).is_file()]
+        absent = [f for f in TLS_FILES if not _is_file(Path(tls) / f)]
         if absent:
             problems.append(f"the gateway TLS directory {tls} lacks {', '.join(absent)}")
     return problems

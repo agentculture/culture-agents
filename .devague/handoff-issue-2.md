@@ -12,32 +12,25 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Current state (2026-12-11): pull requests 1 and 2 merged, 3 open, 4 waits for the real machine
+## Start here (2026-12-11, night): D4 is built and run on one real machine; pull request 4 is open
 
-- Pull request 1, culture-agents #36 (control API 4.2, version 0.20.0): squash merged as `3cb3151`.
-- Pull request 2, culture-rules #156 (the mesh actor removed, 0.48.0): squash merged as `5374805b`.
-- Pull request 3, culture-rules #157 (the run-agent actor, 0.49.0): open, one verified commit on
-  `runs/d4-agents-actor` (worktree `../.worktrees.culture-rules/d4-agents-actor`). The cited
-  client names culture-agents main `3cb3151`. Full suite locally 9422 passed, 10 skipped. Read its
-  CI, SonarCloud and review comments, answer every thread, then the owner merges.
-- Pull request 4 (this branch, `runs/d4-acceptance`, worktree `../.worktrees.culture-agents/d4-t16`,
-  on merged main): the acceptance stage `tests/acceptance/d4` (9 passed against pull request 3's
-  code with the merged core on 2026-12-11) and, once `t17` has run, `docs/d4/acceptance.md`. It
-  needs a version bump (0.20.1) before it opens.
-- `t17` (the real machine) starts after pull request 3 merges; the owner's go and its limits are in
-  the section below. First the read-only check of live stored agent actors' param names (`l7`),
-  told to the owner.
-- culture-rules requires verified commits: a branch is recreated as one commit made through the
-  GitHub API (`~/.local/share/culture-agents/acceptance/tools/signed_commit.py`), then the trees are
-  compared. That path cannot set executable bits.
-- The pre-PR reviews by OpenCode cortex ran hours past their 45 minutes; each was stopped and its
-  session resumed for the report. Their findings are applied in pull requests 1 and 3.
-- Filed: culture-chat issue 19 (its opt-in contract check fails against a 4.2 checkout; the bridge
-  is not affected).
-- Still to do after the last merge: the five prompt files here (D4 built), culture-rules issue 154,
-  `/validate-delivery`, `/summarize-delivery`; the owner adjudicates lapses `l2` to `l9`.
+- Merged: culture-agents 36 (0.20.0), culture-rules 156 (0.48.0) and 157 (0.49.0). Open:
+  culture-agents 37 (this branch, 0.21.0: the acceptance stage, `docs/d4/acceptance.md`, the
+  doctor `sandbox` check, `docs/openshell-install.md`) and culture-rules 158 (guide corrections,
+  0.49.1).
+- The real machine run (plan task `t17`) is done and recorded in `docs/d4/acceptance.md`: core
+  0.20.0, culture-rules 0.49.0 by its own rollout (the owner ran the remote steps; two nodes are
+  not on the release), OpenShell 0.1.10 installed again in a durable place, a live step with the
+  stub harness and with OpenCode.
+- The live culture-rules API is reached with the released CLI and the admin token injected by
+  `grant run` (never printed, no env file read).
+- Left for the owner: accept D4 or say what is missing; three behaviours from the review of 157
+  (a submit answered outside the contract; a long outage failing a blocked step; keeping the
+  first machine and socket for an attempt); lapses l2 to l9; whether the test actors, workflows
+  and run branches are removed.
+- After the last merge: `/validate-delivery`, `/summarize-delivery`, culture-rules issue 154.
 
-## Build state on 2026-12-09, late evening (superseded by the section above)
+## Build state (updated 2026-12-09, late evening): waves 1 to 6 built, no pull request open
 
 - culture-agents, branch `runs/d4-workflow-integration` (local, not pushed): `t1` to `t6` merged,
   version 0.20.0 with its changelog entry, every local gate green (the harness smoke check's live

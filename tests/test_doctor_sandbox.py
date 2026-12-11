@@ -153,3 +153,39 @@ def test_text_output_marks_the_warning(
     out = capsys.readouterr().out
     assert "[warn] sandbox:" in out
     assert "hint: " in out
+
+
+def test_a_config_file_that_is_not_json_is_reported_even_when_all_else_is_present(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = tmp_path / "harness.json"
+    cfg.write_text("{not json", encoding="utf-8")
+    monkeypatch.setenv(CONFIG_ENV, str(cfg))
+    monkeypatch.setenv(BIN_ENV, str(_fake_bin(tmp_path / "bin")))
+    monkeypatch.setenv(TLS_ENV, str(_tls_dir(tmp_path / "tls")))
+    check = sandbox_check()
+    assert check["passed"] is False
+    assert "is not valid JSON" in str(check["message"])
+
+
+def test_a_config_file_that_is_not_an_object_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = tmp_path / "harness.json"
+    cfg.write_text("[]", encoding="utf-8")
+    monkeypatch.setenv(CONFIG_ENV, str(cfg))
+    assert "is not a JSON object" in str(sandbox_check()["message"])
+
+
+def test_a_tls_directory_that_cannot_be_entered_reads_as_absent_not_a_crash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(self: Path) -> bool:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setenv(BIN_ENV, str(_fake_bin(tmp_path / "bin")))
+    monkeypatch.setenv(TLS_ENV, str(_tls_dir(tmp_path / "tls")))
+    monkeypatch.setattr(Path, "is_file", refuse)
+    check = sandbox_check()
+    assert check["passed"] is False
+    assert "lacks ca.crt" in str(check["message"])

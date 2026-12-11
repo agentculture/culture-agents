@@ -16,8 +16,9 @@ upgrade of OpenShell.
 ## 1. Download and install the binaries
 
 ```bash
-DIR=$HOME/.local/share/culture-agents/openshell
-mkdir -p "$DIR/download" "$DIR/bin" $HOME/.local/bin
+set -e    # stop at the first failure: nothing is unpacked after a failed checksum
+DIR="${XDG_DATA_HOME:-$HOME/.local/share}/culture-agents/openshell"
+mkdir -p "$DIR/download" "$DIR/bin"
 cd "$DIR/download"
 for f in openshell-x86_64-unknown-linux-musl.tar.gz \
          openshell-gateway-x86_64-unknown-linux-gnu.tar.gz \
@@ -25,16 +26,21 @@ for f in openshell-x86_64-unknown-linux-musl.tar.gz \
          openshell-gateway-checksums-sha256.txt; do
   gh release download v0.1.10 --repo NVIDIA/OpenShell -p "$f"
 done
-sha256sum -c --ignore-missing openshell-checksums-sha256.txt
-sha256sum -c --ignore-missing openshell-gateway-checksums-sha256.txt
+# each line must print "<file>: OK"; grep fails, and the block stops, when one does not
+sha256sum -c --ignore-missing openshell-checksums-sha256.txt \
+  | grep -x 'openshell-x86_64-unknown-linux-musl.tar.gz: OK'
+sha256sum -c --ignore-missing openshell-gateway-checksums-sha256.txt \
+  | grep -x 'openshell-gateway-x86_64-unknown-linux-gnu.tar.gz: OK'
 tar -xzf openshell-x86_64-unknown-linux-musl.tar.gz
 tar -xzf openshell-gateway-x86_64-unknown-linux-gnu.tar.gz
 install -m 0755 openshell openshell-gateway "$DIR/bin/"
-ln -sf "$DIR/bin/openshell" $HOME/.local/bin/openshell
-ln -sf "$DIR/bin/openshell-gateway" $HOME/.local/bin/openshell-gateway
+set +e
 ```
 
-Check that both `sha256sum -c` lines say `OK` before you unpack. If the names
+Run the block in a shell of its own (`bash`, then paste), so `set -e` does not
+close your login shell. The commands below call the two programs by their full
+path, `"$DIR/bin/openshell"`, so an older `openshell` on your PATH is never the
+one that runs; the core is given the same path in step 6. If the names
 of the unpacked files differ in a later release, install the two executables
 under the names `openshell` and `openshell-gateway`.
 
@@ -73,18 +79,24 @@ systemctl --user enable --now culture-agents-openshell-gateway.service
 It binds 127.0.0.1:17670. Register it with the CLI and check:
 
 ```bash
-OPENSHELL_LOCAL_TLS_DIR="$DIR/tls" openshell gateway add https://127.0.0.1:17670 \
-  --local --name openshell
-openshell status        # says Connected
+export OPENSHELL_LOCAL_TLS_DIR="$DIR/tls"
+"$DIR/bin/openshell" gateway add https://127.0.0.1:17670 --local --name openshell
+"$DIR/bin/openshell" status        # says Connected
 ```
 
 ## 4. The OpenCode credential provider
 
+OpenCode needs a model to talk to: an OpenAI-compatible **model gateway on the
+host, port 8001**, serving the model the core names (`gateway/worker` unless
+`opencode.model` says otherwise). This page does not install one. Without it the
+provider below is created and the harness reads `available`, but a run's turn
+fails when it calls the model.
+
 Run these from the root of a culture-agents checkout:
 
 ```bash
-openshell provider profile lint -f core/policy/profiles/culture-agents-local-gateway.yaml
-openshell provider profile import -f core/policy/profiles/culture-agents-local-gateway.yaml
+"$DIR/bin/openshell" provider profile lint -f core/policy/profiles/culture-agents-local-gateway.yaml
+"$DIR/bin/openshell" provider profile import -f core/policy/profiles/culture-agents-local-gateway.yaml
 ```
 
 Then create the provider. The key is supplied by your secret manager for that
@@ -92,7 +104,7 @@ one process; never type it on the command line. For example, with `grant`:
 
 ```bash
 grant run --inject LOBES_GATEWAY_KEY=<secret name> -- \
-  openshell provider create --name lobes --type culture-agents-local-gateway \
+  "$DIR/bin/openshell" provider create --name lobes --type culture-agents-local-gateway \
   --credential LOBES_GATEWAY_KEY
 ```
 
@@ -102,13 +114,22 @@ up for this page and is NOT VERIFIED.
 
 ## 5. The run image
 
+The image is built from a culture-agents checkout and needs a running Docker
+daemon, `npm ci` run in `core/` first, and an OpenCode binary of the version the
+script expects (`--opencode PATH`, `$OPENCODE_BIN` or `opencode` on PATH; the
+header of `core/image/build.sh` says which version):
+
 ```bash
+(cd core && npm ci)
 core/image/build.sh      # builds culture-agents-run:dev
 ```
 
+The build was not run for this page: the image already existed on the host.
+
 ## 6. Tell the core where things are
 
-Write `$HOME/.config/culture-agents/harness.json`:
+Write `${XDG_CONFIG_HOME:-$HOME/.config}/culture-agents/harness.json` (the core
+reads it from there; `CULTURE_AGENTS_HARNESS_CONFIG` names another file):
 
 ```json
 {"gateway": {"tlsDir": "<dir>/tls", "name": "openshell"}, "openshellBin": "<dir>/bin/openshell"}

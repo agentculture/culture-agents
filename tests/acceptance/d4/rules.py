@@ -76,6 +76,16 @@ def token_state_root() -> Path:
     return root
 
 
+_UNUSABLE = (
+    "ModuleNotFoundError",
+    "ImportError",
+    "SyntaxError",
+    "Unknown option",
+    "unknown option",
+)
+"""Marks in the driver's failure of a checkout or interpreter that cannot run it at all."""
+
+
 class Rules:
     """One driver process: a store, the stored actor, and the node built over them."""
 
@@ -110,7 +120,7 @@ class Rules:
             found = self.call("setup", host=HOST, actor_id=ACTOR_ID, params=params)
         except DriverFailed as exc:
             text = str(exc)
-            if "ModuleNotFoundError" in text or "ImportError" in text:
+            if any(mark in text for mark in _UNUSABLE):
                 last = text.strip().splitlines()[-1]
                 not_verified(f"the culture-rules checkout does not import ({last})")
             raise

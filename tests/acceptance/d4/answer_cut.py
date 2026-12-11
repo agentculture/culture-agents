@@ -91,5 +91,9 @@ class AnswerCut:
 
     def close(self) -> None:
         self._closed.set()
+        try:  # wake a blocked accept(): closing from another thread does not, on Linux
+            self._server.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
         self._server.close()
         self._thread.join(5)

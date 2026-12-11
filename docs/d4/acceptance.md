@@ -49,7 +49,7 @@ CLI against A's API; `agents` is the culture-agents CLI on A's control socket.
 | 2 | The run is an ordinary culture-agents run | `agents runs list` | the run of row 1 is listed, `succeeded`, harness `stub` |
 | 3 | The commits are on the branch | `git log -1 --stat runs/<run id>` in the checkout | commit 4fd938a adds `d4-accept-1.txt`, authored by "culture-agents run" |
 | 4 | An operator's cancel fails the step | task `hang`; `agents runs cancel <run id> --without-token` | step `waiting` with `agent_run.status` `submitted`; after the cancel the step `failed` with "cancelled: run … ended cancelled", `terminal_state` `cancelled` (…XF45H7) |
-| 5 | A run ended by the step's deadline | task `hang` on the workflow with `timeout_s: 70` (the run's deadline is 10 s) | 19 s after the start the step `failed` with "timed_out: run … ended timed_out", `terminal_state` `timed_out` (…N8K8W5T) |
+| 5 | A run ended by its own deadline, which the actor sets to the step's less 60 s | task `hang` on the workflow with `timeout_s: 70` (so the run's deadline is 10 s) | 19 s after the start, well before the step's own 70 s, the step `failed` with "timed_out: run … ended timed_out", `terminal_state` `timed_out` (…N8K8W5T) |
 | 6 | A restart of the node while a step waits | a 200-file stub task; `systemctl --user restart culture-rules-node` while the step was `waiting` | the run stayed `running` at the core; the new node process delivered it; step `succeeded` with its five outputs (…K50YPYS) |
 | 7 | A restart of the core while a step waits | a 200-file stub task; `systemctl --user restart culture-agents-core` while the step was `waiting` | the run stayed `running` (its worker is a process of its own); step `succeeded` with its five outputs (…W5TZ4S) |
 | 8 | A step with a real harness (OpenCode v2 in the OpenShell sandbox, the local model gateway's `worker` model) | instruction: create `d4-opencode.txt` with one given line | step `waiting`, `agent_run.status` `submitted` at 20 s; run `succeeded` at 34 s; `final_message` is the agent's own closing text; one commit (5bb83eb) on `runs/<run id>` whose file holds exactly the line asked for (…MT3Q3RX) |
@@ -98,7 +98,9 @@ with a stub core (all removed afterwards):
   `d4-acceptance-agent-deadline`, `d4-acceptance-agent-opencode`; the runs of
   the rows above.
 - In the test checkout: four new `runs/<run id>` branches (rows 1, 6, 7, 8).
-  The cancelled and timed out runs left none. Remove them with
-  `agents branches remove --repo <checkout>`.
+  The cancelled and timed out runs left none. `agents branches remove --repo
+  <checkout>` works on every run branch of the checkout, not on these four, and
+  skips a branch whose commits no other ref holds; to delete exactly these, use
+  `git branch -D runs/<run id>` in the checkout.
 - The OpenShell gateway unit, enabled, and the core's `harness.json`, so the
   OpenCode harness stays available.

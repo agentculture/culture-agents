@@ -30,7 +30,7 @@ CULTURE_RULES_CHECKOUT=/path/to/culture-rules uv run pytest tests/acceptance/d4 
 The interpreter is `CULTURE_RULES_PYTHON` if set, else the checkout's
 `.venv/bin/python`, else the interpreter running pytest. culture-rules needs
 Python 3.12 or newer and no third-party package. The actor's run tokens go in
-a throwaway directory under `~/.local/state`, which is removed afterwards.
+a throwaway directory under `$HOME/.local/state`, which is removed afterwards.
 culture-rules refuses a token directory under `/tmp`.
 
 `CULTURE_AGENTS_ACCEPTANCE_REPORT=<file>` appends each check's measurements
