@@ -5,7 +5,7 @@ Without OpenShell the core reports them `unavailable`, and `agents doctor`
 warns under the check `sandbox`. The stub harness needs none of this. This page
 installs OpenShell 0.1.10 at user level, with no root, in a durable place.
 
-Keep everything under `~/.local/share/culture-agents/openshell`, never under
+Keep everything under `$HOME/.local/share/culture-agents/openshell`, never under
 `/tmp`: a setup made in a temporary directory was lost at a reboot, which is why
 this page exists. The paths below are placeholders you may change.
 
@@ -16,8 +16,8 @@ upgrade of OpenShell.
 ## 1. Download and install the binaries
 
 ```bash
-DIR=~/.local/share/culture-agents/openshell
-mkdir -p "$DIR/download" "$DIR/bin" ~/.local/bin
+DIR=$HOME/.local/share/culture-agents/openshell
+mkdir -p "$DIR/download" "$DIR/bin" $HOME/.local/bin
 cd "$DIR/download"
 for f in openshell-x86_64-unknown-linux-musl.tar.gz \
          openshell-gateway-x86_64-unknown-linux-gnu.tar.gz \
@@ -30,8 +30,8 @@ sha256sum -c --ignore-missing openshell-gateway-checksums-sha256.txt
 tar -xzf openshell-x86_64-unknown-linux-musl.tar.gz
 tar -xzf openshell-gateway-x86_64-unknown-linux-gnu.tar.gz
 install -m 0755 openshell openshell-gateway "$DIR/bin/"
-ln -sf "$DIR/bin/openshell" ~/.local/bin/openshell
-ln -sf "$DIR/bin/openshell-gateway" ~/.local/bin/openshell-gateway
+ln -sf "$DIR/bin/openshell" $HOME/.local/bin/openshell
+ln -sf "$DIR/bin/openshell-gateway" $HOME/.local/bin/openshell-gateway
 ```
 
 Check that both `sha256sum -c` lines say `OK` before you unpack. If the names
@@ -50,7 +50,7 @@ The directory must then hold `ca.crt`, `client/tls.crt` and `client/tls.key`;
 
 ## 3. The gateway as a systemd user unit
 
-Write `~/.config/systemd/user/culture-agents-openshell-gateway.service`:
+Write `$HOME/.config/systemd/user/culture-agents-openshell-gateway.service`:
 
 ```ini
 [Unit]
@@ -108,7 +108,7 @@ core/image/build.sh      # builds culture-agents-run:dev
 
 ## 6. Tell the core where things are
 
-Write `~/.config/culture-agents/harness.json`:
+Write `$HOME/.config/culture-agents/harness.json`:
 
 ```json
 {"gateway": {"tlsDir": "<dir>/tls", "name": "openshell"}, "openshellBin": "<dir>/bin/openshell"}

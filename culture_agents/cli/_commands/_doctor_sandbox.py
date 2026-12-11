@@ -50,11 +50,8 @@ def _binary_found(config: dict) -> bool:
     configured = os.environ.get("CULTURE_AGENTS_OPENSHELL_BIN") or _string(
         config.get("openshellBin")
     )
-    if not configured:
-        return shutil.which("openshell") is not None
-    if os.sep in configured:
-        return os.access(configured, os.X_OK) and Path(configured).is_file()
-    return shutil.which(configured) is not None
+    # shutil.which answers for a bare name on PATH and for a path alike.
+    return shutil.which(configured or "openshell") is not None
 
 
 def _tls_dir(config: dict) -> str:
