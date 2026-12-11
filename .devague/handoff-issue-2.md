@@ -12,6 +12,24 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
+## Start here (2026-12-11, night): D4 is built and run on one real machine; pull request 4 is open
+
+- Merged: culture-agents 36 (0.20.0), culture-rules 156 (0.48.0) and 157 (0.49.0). Open:
+  culture-agents 37 (this branch, 0.21.0: the acceptance stage, `docs/d4/acceptance.md`, the
+  doctor `sandbox` check, `docs/openshell-install.md`) and culture-rules 158 (guide corrections,
+  0.49.1).
+- The real machine run (plan task `t17`) is done and recorded in `docs/d4/acceptance.md`: core
+  0.20.0, culture-rules 0.49.0 by its own rollout (the owner ran the remote steps; two nodes are
+  not on the release), OpenShell 0.1.10 installed again in a durable place, a live step with the
+  stub harness and with OpenCode.
+- The live culture-rules API is reached with the released CLI and the admin token injected by
+  `grant run` (never printed, no env file read).
+- Left for the owner: accept D4 or say what is missing; three behaviours from the review of 157
+  (a submit answered outside the contract; a long outage failing a blocked step; keeping the
+  first machine and socket for an attempt); lapses l2 to l9; whether the test actors, workflows
+  and run branches are removed.
+- After the last merge: `/validate-delivery`, `/summarize-delivery`, culture-rules issue 154.
+
 ## Build state (updated 2026-12-09, late evening): waves 1 to 6 built, no pull request open
 
 - culture-agents, branch `runs/d4-workflow-integration` (local, not pushed): `t1` to `t6` merged,

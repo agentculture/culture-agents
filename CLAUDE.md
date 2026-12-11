@@ -93,7 +93,12 @@ host, part two across hosts) and D3 part one (D3 part two is built in culture-ch
   - Open owner decisions: who the operator is on the page (an `operators` list in the web program's configuration, empty by default, chosen by the builder), the compact program's model name, and whether the drawing is a page of its own.
   - The irc-lens list (`docs/d3/part-two.md`, "What people use in irc-lens today") marks 14 of 35 items present, 7 absent by decision and 14 missing without a decision: part two is not ready for D6 while an item is missing without a decision.
 
-**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), D4 through D6, `pause`
+- D4 (culture-rules integration; `docs/d4/acceptance.md` is the record): control API 4.2 here (a base commit on the local submit, the final message in a run's result), the reference client in `reference/python-client/` and `tests/acceptance/d4/`; culture-rules 0.49.0 holds the run-agent actor, with which a workflow step dispatches a run through this control API, waits for its terminal state and resumes with five outputs, without owning the session. Run on one real machine (x86_64) on 2026-12-11 with the stub harness and with OpenCode; not yet accepted by the owner. Gaps:
+  - NOT VERIFIED: Claude Code through the actor, a real harness on aarch64, an agent step inside a loop on a real node, a lost answer to a submit on a real machine, MongoDB's version on the other store members.
+  - A run's question inside a workflow is not built (planned).
+  - `agents doctor` has a `sandbox` check that says when OpenShell is not set up; `docs/openshell-install.md` gives the install route (run on x86_64 only).
+
+**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), D5 and D6, `pause`
 and `resume` (both answer `unsupported`, as does delegation), `artifacts` (no
 route or verb) (planned), an ask path in the Claude Code and OpenCode drivers,
 Codex, and any chat code in the core (chat reaches a run only through
@@ -279,7 +284,7 @@ single-host spike: dispatch, inspect, steer and cancel without chat → **D2** f
 culture-rules integration → **D5** embodiment integration → **D6** migration
 and deprecation. D2 is built (part two accepted with the stub harness); D3 part one is built
 (`docs/d3/part-one.md`); D3 part two is built in culture-chat, exercised on one real machine and accepted by the owner on 2026-12-09
-(`docs/d3/part-two.md`); D4 to D6 are not (planned).
+(`docs/d3/part-two.md`); D4 is built and was run on one real machine (`docs/d4/acceptance.md`), not yet accepted by the owner; D5 and D6 are not (planned).
 
 ## Code architecture (what exists today)
 

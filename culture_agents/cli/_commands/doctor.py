@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 
+from culture_agents.cli._commands._doctor_sandbox import CHECK_ID, sandbox_check
 from culture_agents.cli._commands.whoami import find_culture_yaml, read_agent_fields
 from culture_agents.cli._output import emit_result
 
@@ -104,7 +105,7 @@ def _diagnose() -> dict[str, object]:
             "message": "no culture.yaml found alongside the package; identity checks skipped",
             "remediation": "",
         }
-        return {"healthy": True, "checks": [check, _api_version_check()]}
+        return {"healthy": True, "checks": [check, sandbox_check(), _api_version_check()]}
 
     root = cfg.parent
     fields = read_agent_fields()
@@ -181,23 +182,32 @@ def _diagnose() -> dict[str, object]:
         }
     )
 
-    checks.append(_api_version_check())
-    healthy = all(c["passed"] for c in checks)
+    checks.extend([sandbox_check(), _api_version_check()])
+    # The sandbox check is advisory: the stub harness works without it.
+    healthy = all(c["passed"] for c in checks if c["id"] != CHECK_ID)
     return {"healthy": healthy, "checks": checks}
+
+
+def _mark(check: dict[str, object]) -> str:
+    if check["passed"]:
+        return "ok"
+    return "warn" if check["id"] == CHECK_ID else "FAIL"
+
+
+def _text_report(report: dict[str, object]) -> str:
+    status = "healthy" if report["healthy"] else "unhealthy"
+    lines = [f"agents doctor: {status}", ""]
+    for check in report["checks"]:  # type: ignore[union-attr]
+        lines.append(f"[{_mark(check)}] {check['id']}: {check['message']}")
+        if not check["passed"] and check["remediation"]:
+            lines.append(f"  hint: {check['remediation']}")
+    return "\n".join(lines)
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
     report = _diagnose()
-    json_mode = bool(getattr(args, "json", False))
-    if json_mode:
+    if bool(getattr(args, "json", False)):
         emit_result(report, json_mode=True)
     else:
-        status = "healthy" if report["healthy"] else "unhealthy"
-        lines = [f"agents doctor: {status}", ""]
-        for check in report["checks"]:
-            mark = "ok" if check["passed"] else "FAIL"
-            lines.append(f"[{mark}] {check['id']}: {check['message']}")
-            if not check["passed"] and check["remediation"]:
-                lines.append(f"  hint: {check['remediation']}")
-        emit_result("\n".join(lines), json_mode=False)
+        emit_result(_text_report(report), json_mode=False)
     return 0 if report["healthy"] else 1
