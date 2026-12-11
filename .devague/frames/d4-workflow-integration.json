@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-09T05:41:04Z",
-  "updated": "2026-12-09T19:00:39Z",
+  "updated": "2026-12-11T17:10:45Z",
   "claims": [
     {
       "id": "c1",
@@ -1223,6 +1223,28 @@
       ],
       "origin": "llm",
       "status": "proposed"
+    },
+    {
+      "id": "l10",
+      "code": "assumption-for-measurement",
+      "what": "t17 rollout: I installed the PyPI wheel of culture-rules 0.49.0, which carries no web app, although docs/operations/rollout.md says to build the wheel with the web included; I assumed the published wheel was the release artifact and did not open it. The live web app answered Not Found for about 2.5 hours until the owner noticed",
+      "skipped_check": "list the wheel's contents for web_dist, or load the site's root after the upgrade; rollout verify does not check it",
+      "refs": [
+        "plan task t17; docs/d4/acceptance.md"
+      ],
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "l11",
+      "code": "control-absent",
+      "what": "t17 acceptance: every check was made through the CLI and the API; the web app, which is how the owner uses workflows, was never opened, and the record did not say so until the owner asked",
+      "skipped_check": "open the workflow and a run's page in the web app after the upgrade",
+      "refs": [
+        "plan task t17; docs/d4/acceptance.md"
+      ],
+      "origin": "llm",
+      "status": "proposed"
     }
   ],
   "obligations": [
@@ -1378,6 +1400,42 @@
       "source_text": "culture-rules does not become the session owner: it does not steer, answer or supervise the run, and a run outlives a stop of the culture-rules node; culture-agents holds no workflow state",
       "origin": "llm",
       "status": "approved"
+    },
+    {
+      "id": "o18",
+      "claim_id": "c18",
+      "seam": "the real machine: culture-rules 0.49.0 node and API, culture-agents core 0.20.0",
+      "behavior": "A workflow run and a direct caller each start a run through the same control API; the workflow run id, the step and the agent run id are distinct; cancelling one run leaves the other running",
+      "source_text": "Issue 2's test 4 passes on a real machine: a culture-rules workflow and a direct caller each start a run through the same control API, and the workflow run id, the step and the agent run id stay distinct. culture-rules issue 154's three results pass: a lost acknowledgement retried with the same key gives one run and one step advance; a branch moved after the submit still runs the requested commit and leaves the remote branch alone; the step waits on the run's terminal state without owning the session",
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "o19",
+      "claim_id": "c18",
+      "seam": "tests/acceptance/d4 against the built core, stub harness, in-memory store",
+      "behavior": "A lost acknowledgement retried with the same key gives one run and one step advance; a branch moved after the submit still runs the requested commit",
+      "source_text": "Issue 2's test 4 passes on a real machine: a culture-rules workflow and a direct caller each start a run through the same control API, and the workflow run id, the step and the agent run id stay distinct. culture-rules issue 154's three results pass: a lost acknowledgement retried with the same key gives one run and one step advance; a branch moved after the submit still runs the requested commit and leaves the remote branch alone; the step waits on the run's terminal state without owning the session",
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "o20",
+      "claim_id": "c26",
+      "seam": "the real machine: a live workflow step on the stub harness and on OpenCode",
+      "behavior": "The step's run is listed by agents runs list, is cancelled by its operator there, ends by its deadline, returns its commits on a runs/<id> branch; the step resumes with run id, state, final message, branch and commits; a restart of the node or of the core loses nothing",
+      "source_text": "A workflow author points a step at an agent actor that dispatches through culture-agents. The step's work is a run of the one control plane: it is listed by agents runs list, can be watched or cancelled by its operator there, lives in a sandbox, ends by the step's own deadline, and its commits return on a `runs/<id>` branch. The step resumes with the run id, state, final message, branch and commits, and a restart of the node or of the core loses nothing",
+      "origin": "llm",
+      "status": "proposed"
+    },
+    {
+      "id": "o21",
+      "claim_id": "c1",
+      "seam": "the real machine: a live workflow step with a real harness (OpenCode in the OpenShell sandbox)",
+      "behavior": "A workflow step dispatches an agent, waits for the run's terminal state and resumes, and the run is not owned by culture-rules",
+      "source_text": "D4 is built: a culture-rules workflow step dispatches an agent through culture-agents, waits for the run's terminal event, and resumes, without owning the agent's session",
+      "origin": "llm",
+      "status": "proposed"
     }
   ]
 }

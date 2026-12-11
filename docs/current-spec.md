@@ -2,7 +2,8 @@
 
 ## Coverage boundary
 
-This projection is complete only over the behavior ledger: 2 of 2 plans have a ledgered delivery (`d2-fleet-and-recovery`, `issue-2-cross-repo-reorganization`), spanning `2026-11-24T22:42:35Z` (plan `issue-2-cross-repo-reorganization`) through `2026-11-26T18:20:06Z` (plan `d2-fleet-and-recovery`).
+This projection is complete only over the behavior ledger: 4 of 5 plans have a ledgered delivery (`d2-fleet-and-recovery`, `d3-part-two`, `d4-workflow-integration`, `issue-2-cross-repo-reorganization`), spanning `2026-11-24T22:42:35Z` (plan `issue-2-cross-repo-reorganization`) through `2026-12-11T17:04:26Z` (plan `d4-workflow-integration`).
+1 of 5 frame have no ledgered delivery at all (`d3-chat-split`) — nothing in this document reflects them.
 Anything predating this boundary, or belonging to an unledgered frame, is not reflected here by construction.
 
 ## Current behavior
@@ -77,6 +78,6 @@ Anything predating this boundary, or belonging to an unledgered frame, is not re
 
 ## Ledger status
 
-- proposed deltas awaiting adjudication: 2
+- proposed deltas awaiting adjudication: 8
 - rejected deltas (excluded from this projection): 0
 - retired lineages (superseded with no live replacement): 0

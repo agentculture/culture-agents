@@ -1,0 +1,423 @@
+{
+  "plan_slug": "d4-workflow-integration",
+  "schema_version": 2,
+  "created": "2026-12-11T17:04:26Z",
+  "updated": "2026-12-11T17:10:51Z",
+  "deviations": [],
+  "evidence": [
+    {
+      "id": "e1",
+      "obligation_ref": "o18",
+      "test_ref": "docs/d4/acceptance.md plus a run made at 2026-12-11T17:02Z on the real machine: workflow run ...6432e7, step work, agent run ...TX7WPRP, direct run ...Y38WXPB",
+      "behavior_text": "both runs listed running by agents runs list with different ids; the direct run cancelled with its own token read cancelled while the workflow's run stayed running and its step waiting",
+      "contract_text": "a workflow and a direct caller each start a run through the same control API and the ids stay distinct",
+      "evidence_type": "manual",
+      "strength": "execution",
+      "strength_basis": "run once by the building agent on the real machine after the merge; not in the committed record",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:04:07",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 1
+    },
+    {
+      "id": "e2",
+      "obligation_ref": "o19",
+      "test_ref": "tests/acceptance/d4/test_lost_ack_and_direct_caller.py::test_a_lost_acknowledgement_retried_with_the_same_key_gives_one_run_and_one_advance and test_workflow_step.py::test_a_branch_moved_after_the_submit_still_runs_the_named_commit",
+      "behavior_text": "one run and one step advance after a cut answer; the named commit runs after the branch moved",
+      "contract_text": "a lost acknowledgement retried with the same key gives one run and one step advance; a branch moved after the submit still runs the requested commit",
+      "evidence_type": "integration",
+      "strength": "execution",
+      "strength_basis": "9 of 9 passed at culture-agents 12efc14 against culture-rules main 8b13d3a with the real core and the stub harness; in-memory store, not a real machine; CI reads NOT VERIFIED",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:04:07",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 2
+    },
+    {
+      "id": "e3",
+      "obligation_ref": "o20",
+      "test_ref": "docs/d4/acceptance.md rows 1 to 7 and 9 (real machine, 2026-12-11, each once)",
+      "behavior_text": "five outputs in 13 s; run listed; operator cancel fails the step as cancelled; run timed_out at its 10 s deadline; commit on runs/<id>; node restart and core restart mid-run both end succeeded",
+      "contract_text": "the step's work is an ordinary run: listed, cancellable, deadline-bound, commits on a runs/<id> branch, five outputs, restarts lose nothing",
+      "evidence_type": "manual",
+      "strength": "execution",
+      "strength_basis": "each row run once by the building agent on the live install; the sandbox part holds only for row 8, the stub runs outside a sandbox",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:04:07",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 3
+    },
+    {
+      "id": "e4",
+      "obligation_ref": "o21",
+      "test_ref": "docs/d4/acceptance.md row 8 (real machine, 2026-12-11, once)",
+      "behavior_text": "an OpenCode run submitted by a live workflow step ended succeeded in 34 s; final_message is the agent's text; one commit holds exactly the line asked for",
+      "contract_text": "a workflow step dispatches an agent, waits for the terminal state and resumes without owning the session",
+      "evidence_type": "manual",
+      "strength": "execution",
+      "strength_basis": "one run with one real harness on x86_64; Claude Code and aarch64 not run",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:04:07",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 4
+    },
+    {
+      "id": "e5",
+      "obligation_ref": "o1",
+      "test_ref": "core/test/runs/idempotency.test.ts, core/test/runs/run-token.test.ts, core/test/store/idempotency.test.ts",
+      "behavior_text": "one run and replayed true on a repeated key, conflict on a changed body, key kept while the run directory exists",
+      "contract_text": "the same key with the same body gives one run; another body is a conflict",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "21 tests passed, run by a subagent at this commit; the no-token-on-replay assertion was not read line by line",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 5
+    },
+    {
+      "id": "e6",
+      "obligation_ref": "o2",
+      "test_ref": "core/test/runs/base-commit-named.test.ts; reference/python-client/tests/test_refclient_real_core.py",
+      "behavior_text": "the named base commit runs although the branch moved; HEAD without one; a missing commit is invalid at /base_commit",
+      "contract_text": "a base commit in the body is the commit that runs",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "5 core tests and the reference client suite (68) passed",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 6
+    },
+    {
+      "id": "e7",
+      "obligation_ref": "o3",
+      "test_ref": "core/test/worker/worker.test.ts; core/test/daemon/api.test.ts",
+      "behavior_text": "deadline expiry ends timed_out at the worker; a past deadline is invalid",
+      "contract_text": "a deadline ends the run timed_out on the core's clock; a past deadline is invalid before a run exists",
+      "evidence_type": "automated",
+      "strength": "coverage",
+      "strength_basis": "PARTIAL: the past deadline is tested against a stub service, not the real store; a real-core submit with a deadline is asserted only in reattach.test.ts, which was not run; no skewed-clock test. Seen once on the real machine (acceptance row 5)",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 7
+    },
+    {
+      "id": "e8",
+      "obligation_ref": "o4",
+      "test_ref": "core/test/runs/final-message-routes.test.ts; core/test/runs/control.test.ts; core/test/daemon/api.test.ts",
+      "behavior_text": "final_message beside summary, absent when none, a 4.1 client gets the 4.1 shape, an active run answers conflict",
+      "contract_text": "the result carries the final message as its own field",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "22 tests passed",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 8
+    },
+    {
+      "id": "e9",
+      "obligation_ref": "o5",
+      "test_ref": "core/test/runs/owner-cancel.test.ts; core/test/fleet/remote-token-e2e.test.ts; core/test/runs/control.test.ts",
+      "behavior_text": "cancel accepted with the token, denied with a wrong one, accepted without one only on the core's own socket and recorded, conflict on an ended run",
+      "contract_text": "the cancel rules of the run token",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "12 tests passed",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 9
+    },
+    {
+      "id": "e10",
+      "obligation_ref": "o15",
+      "test_ref": "reference/python-client/tests (68 tests)",
+      "behavior_text": "standard library only, refuses another major, retries a keyed request with the same body and key, the fake core serves the contract fixtures",
+      "contract_text": "the reference client's rules",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "68 passed; that every test uses fixtures was not checked",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 10
+    },
+    {
+      "id": "e11",
+      "obligation_ref": "o16",
+      "test_ref": "core/test/daemon/api.test.ts; core/test/runs/run-token.test.ts; reference client real-core tests",
+      "behavior_text": "a submit differing in agent, harness or repo is denied; the caller reference is recorded as given",
+      "contract_text": "the allow-list matches exactly; the caller is recorded",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "24 tests passed; exactness is shown one differing field at a time against a stub service",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "12efc14"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 11
+    },
+    {
+      "id": "e12",
+      "obligation_ref": "o6",
+      "test_ref": "culture-rules tests/actors/test_run_agent_hooks.py (cancel tests)",
+      "behavior_text": "only this node's recorded runs are cancelled; a run started beside by another caller stays running",
+      "contract_text": "the cancel hook touches only its own runs",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "part of 355 passed at culture-rules main",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 12
+    },
+    {
+      "id": "e13",
+      "obligation_ref": "o7",
+      "test_ref": "culture-rules tests/actors/test_run_agent_hooks.py; test_run_agent_review_fixes.py",
+      "behavior_text": "one read per open record per cycle; a terminal state delivered once, also with two nodes racing; another machine's record left alone",
+      "contract_text": "the deliver hook",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "part of 355 passed",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 13
+    },
+    {
+      "id": "e14",
+      "obligation_ref": "o8",
+      "test_ref": "culture-rules tests/actors/test_run_agent.py; test_run_agent_hooks_outages.py; test_run_mapping.py",
+      "behavior_text": "invoke returns accepted, blocked or failed by the table and never completed",
+      "contract_text": "ActorPort.invoke outcomes",
+      "evidence_type": "automated",
+      "strength": "coverage",
+      "strength_basis": "PARTIAL: no test asserts the record is written before the submit is sent except through an injected crash",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 14
+    },
+    {
+      "id": "e15",
+      "obligation_ref": "o9",
+      "test_ref": "culture-rules tests/actors/test_run_records.py; test_run_token_never_stored.py; test_run_agent_hooks_outages.py",
+      "behavior_text": "the record names run, step, attempt, actor, machine and later the run id; the token is in no store document, audit entry or log line",
+      "contract_text": "the record of a submitted run",
+      "evidence_type": "automated",
+      "strength": "coverage",
+      "strength_basis": "PARTIAL: the before-the-send order is shown only by a crash injected in submit",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 15
+    },
+    {
+      "id": "e16",
+      "obligation_ref": "o10",
+      "test_ref": "culture-rules tests/actors/test_run_tokens.py; test_run_token_never_stored.py",
+      "behavior_text": "0600 file in a 0700 directory, /tmp refused also through a symlink, removed at the terminal state",
+      "contract_text": "the token file",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "part of 355 passed; also seen on the real machine (acceptance row 9)",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 16
+    },
+    {
+      "id": "e17",
+      "obligation_ref": "o11",
+      "test_ref": "culture-rules tests/actors/test_run_agent.py; test_run_mapping.py",
+      "behavior_text": "exactly five outputs on success; every other terminal state fails the step; unknown retried only when idempotent",
+      "contract_text": "step outputs",
+      "evidence_type": "automated",
+      "strength": "coverage",
+      "strength_basis": "PARTIAL: config.idempotent is asserted on the mapping function only, never through the actor; end to end only succeeded and timed_out",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 17
+    },
+    {
+      "id": "e18",
+      "obligation_ref": "o12",
+      "test_ref": "culture-rules tests/actors/test_run_mapping.py; test_run_agent_hooks_outages.py",
+      "behavior_text": "each refusal code gives the table's outcome; a silent core or store changes nothing before the deadline",
+      "contract_text": "the core's refusals",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "part of 355 passed; the conflict-with-run-id branch is not named in these tests",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 18
+    },
+    {
+      "id": "e19",
+      "obligation_ref": "o13",
+      "test_ref": "culture-rules tests/node/test_run_agent_kind.py",
+      "behavior_text": "new parameters build the new actor, bridge_url the bridge actor, both refused, no machine refused",
+      "contract_text": "the actor factory",
+      "evidence_type": "automated",
+      "strength": "execution",
+      "strength_basis": "part of 355 passed",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 19
+    },
+    {
+      "id": "e20",
+      "obligation_ref": "o14",
+      "test_ref": "culture-rules tests/test_zero_deps.py; tests/actors/test_agents_client.py",
+      "behavior_text": "no runtime dependency; the cited client is standard library only and matches its recorded digest",
+      "contract_text": "the package boundary",
+      "evidence_type": "automated",
+      "strength": "coverage",
+      "strength_basis": "PARTIAL: no test forbids an import of culture_agents across the package (a grep finds none); the digest is compared with a recorded value, not with the source in culture-agents",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 20
+    },
+    {
+      "id": "e21",
+      "obligation_ref": "o17",
+      "test_ref": "culture-rules tests/actors/test_run_agent_hooks.py; test_run_agent_hooks_outages.py",
+      "behavior_text": "the client has no steer and no answer call; a stopped node leaves the run running",
+      "contract_text": "culture-rules sends submit, read and cancel only",
+      "evidence_type": "automated",
+      "strength": "coverage",
+      "strength_basis": "PARTIAL: shown by absent methods, not by a log of requests over a whole flow; seen on the real machine for the node stop (acceptance row 6)",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-11T17:20:00",
+        "commit": "8b13d3a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 21
+    }
+  ],
+  "deltas": [
+    {
+      "id": "b1",
+      "kind": "added",
+      "behavior_text": "agents doctor has a sandbox check that warns when the OpenShell CLI or the gateway TLS files are missing and points at docs/openshell-install.md; asked for by the owner during t17 after the earlier OpenShell install was found lost",
+      "caused_by": [
+        "c26"
+      ],
+      "evidence_refs": [],
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false
+    }
+  ],
+  "supersessions": []
+}
