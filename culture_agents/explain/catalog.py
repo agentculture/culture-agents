@@ -122,6 +122,10 @@ Checks the agent-identity invariants `steward doctor` verifies:
 prompt-file-present and backend-consistency (`claude` → `CLAUDE.md`), plus a
 skills-present check. Exits 1 when unhealthy.
 
+A `sandbox` check warns (it never makes the report unhealthy) when the OpenShell
+CLI or the gateway TLS files the Claude Code and OpenCode harnesses need are
+missing; `docs/openshell-install.md` says how to install them.
+
 prompt-file-present requires the *resident* prompt the declared backend
 actually reads. Other harness prompt files recognized under the same backend
 name (`AGENTS.override.md`, `.pi/SYSTEM.md`, `QWEN.md`) belong to

@@ -135,7 +135,8 @@ systemctl --user status culture-agents-core.service
 
 - It installs no npm package and upgrades nothing. The operator installs and
   builds the core (`npm ci && npm run build` in `core/`, or the npm package)
-  and points `--core-main` at it. After an upgrade of the core in place, restart
+  and points `--core-main` at it. The sandbox the real harnesses need (OpenShell)
+  is installed separately: see [openshell-install.md](openshell-install.md). After an upgrade of the core in place, restart
   the unit (`systemctl --user restart culture-agents-core.service`); the
   workers of running runs are left running and the new core takes them back.
 - It does not work without systemd, and it was written for Linux. The rest of

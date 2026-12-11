@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 
+from culture_agents.cli._commands._doctor_sandbox import CHECK_ID, sandbox_check
 from culture_agents.cli._commands.whoami import find_culture_yaml, read_agent_fields
 from culture_agents.cli._output import emit_result
 
@@ -104,7 +105,7 @@ def _diagnose() -> dict[str, object]:
             "message": "no culture.yaml found alongside the package; identity checks skipped",
             "remediation": "",
         }
-        return {"healthy": True, "checks": [check, _api_version_check()]}
+        return {"healthy": True, "checks": [check, sandbox_check(), _api_version_check()]}
 
     root = cfg.parent
     fields = read_agent_fields()
@@ -181,8 +182,10 @@ def _diagnose() -> dict[str, object]:
         }
     )
 
+    checks.append(sandbox_check())
     checks.append(_api_version_check())
-    healthy = all(c["passed"] for c in checks)
+    # The sandbox check is advisory: the stub harness works without it.
+    healthy = all(c["passed"] for c in checks if c["id"] != CHECK_ID)
     return {"healthy": healthy, "checks": checks}
 
 
@@ -195,7 +198,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         status = "healthy" if report["healthy"] else "unhealthy"
         lines = [f"agents doctor: {status}", ""]
         for check in report["checks"]:
-            mark = "ok" if check["passed"] else "FAIL"
+            advisory = check["id"] == CHECK_ID
+            mark = "ok" if check["passed"] else ("warn" if advisory else "FAIL")
             lines.append(f"[{mark}] {check['id']}: {check['message']}")
             if not check["passed"] and check["remediation"]:
                 lines.append(f"  hint: {check['remediation']}")
