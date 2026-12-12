@@ -57,7 +57,9 @@ export type TurnEvent =
   | { type: "output"; data: OutputData }
   | { type: "error"; error: ErrorBody }
   /** The harness asks its operator and holds the turn until `TurnHandle.answer`. */
-  | { type: "question"; question: AskedQuestion };
+  | { type: "question"; question: AskedQuestion }
+  /** The harness dropped the question it raised as `ref` (answered elsewhere, or cancelled). */
+  | { type: "withdraw"; ref: string };
 
 /** How a turn ended, as the harness's own authority reports it. */
 export type TurnOutcome =

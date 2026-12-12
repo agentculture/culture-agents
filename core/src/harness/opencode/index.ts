@@ -8,7 +8,7 @@ import { guardDriver } from "../common/guard.js";
 import { RunDriver } from "../common/run-driver.js";
 import { SandboxWorkspaceFactory, type SandboxSettings } from "../common/sandbox-workspace.js";
 import { OpenCodeBackend, type OpenCodeSettings } from "./backend.js";
-import { openCodeCore, OPENCODE_TRANSPORT } from "./capabilities.js";
+import { openCodeAnswer, openCodeCore, OPENCODE_ASK_PATH, OPENCODE_TRANSPORT } from "./capabilities.js";
 
 export interface OpenCodeDriverOptions {
   sandbox: SandboxSettings;
@@ -19,12 +19,12 @@ export interface OpenCodeDriverOptions {
 export function createDriver(context: DriverContext): Driver {
   const options = context.options as OpenCodeDriverOptions;
   const run = context.run;
-  const driver = new RunDriver(new SandboxWorkspaceFactory(run.id, run.repo, options.sandbox, undefined, run.base_commit), new OpenCodeBackend(options.opencode), {
+  const driver = new RunDriver(new SandboxWorkspaceFactory(run.id, run.repo, options.sandbox, undefined, run.base_commit), new OpenCodeBackend(options.opencode, undefined, {}, OPENCODE_ASK_PATH), {
     task: run.task,
     commitMessage: `run ${run.id}: changes by opencode`,
     ...(options.stopSettleMs === undefined ? {} : { stopSettleMs: options.stopSettleMs }),
     ...(options.sandbox.retainFailedSandboxDays === undefined ? {} : { retainFailedDays: options.sandbox.retainFailedSandboxDays }),
   });
-  const doc = capabilityDocument({ harness: "opencode", available: true, version: null, transport: OPENCODE_TRANSPORT, core: openCodeCore() });
+  const doc = capabilityDocument({ harness: "opencode", available: true, version: null, transport: OPENCODE_TRANSPORT, core: openCodeCore(), answer: openCodeAnswer() });
   return guardDriver(driver, doc);
 }

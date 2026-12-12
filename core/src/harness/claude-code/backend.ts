@@ -1,14 +1,17 @@
 /**
  * Claude Code through the AI SDK `HarnessAgent`: one session per run, one turn per run. Steer is
  * the adapter's `submitUserMessage` (via `experimental_steerTurn`); interrupt aborts the turn's
- * signal. The agent is created by an injectable factory so the sequencing can be tested without
- * the AI SDK; the real factory is in `agent.ts`.
+ * signal; a question is answered into the same turn with `continueStream` (turn.ts). The agent is
+ * created by an injectable factory so the sequencing can be tested without the AI SDK; the real
+ * factory is in `agent.ts`.
  */
 import { withTimeout } from "../../sandbox/timeout.js";
-import { EventQueue, errorMessage } from "../common/queue.js";
+import { errorMessage } from "../common/queue.js";
 import { tapWriter } from "../common/text.js";
-import type { HarnessBackend, HarnessSession, Sink, TurnEvent, TurnHandle, TurnOutcome, Workspace } from "../common/types.js";
-import { ClaudePartMapper, type StreamPart } from "./map.js";
+import type { HarnessBackend, HarnessSession, Sink, Workspace } from "../common/types.js";
+import type { QuestionToolResult } from "./ask.js";
+import type { StreamPart } from "./map.js";
+import { startClaudeTurn } from "./turn.js";
 
 /** The slice of a `HarnessAgentSession` the backend uses. */
 export interface AgentSessionLike {
@@ -20,6 +23,8 @@ export interface AgentSessionLike {
 export interface AgentLike {
   createSession(options: { sessionId: string; abortSignal?: AbortSignal }): Promise<AgentSessionLike>;
   stream(options: { session: AgentSessionLike; prompt: string; abortSignal: AbortSignal }): Promise<{ fullStream: AsyncIterable<StreamPart> }>;
+  /** Continue the turn that waits for these question results (the adapter's `continueStream`). */
+  continueStream(options: { session: AgentSessionLike; toolResults: QuestionToolResult[]; abortSignal: AbortSignal }): Promise<{ fullStream: AsyncIterable<StreamPart> }>;
 }
 
 export interface AgentFactoryInput<W> {
@@ -49,6 +54,8 @@ export class ClaudeCodeBackend<W extends Workspace> implements HarnessBackend<W>
     /** Optional file that receives every raw stream part (live-test recording). */
     private readonly tap?: string,
     private readonly closeTimeoutMs: number = SESSION_CLOSE_TIMEOUT_MS,
+    /** Whether the ask path is on (CLAUDE_CODE_ASK_PATH in capabilities.ts); off, a question ends the turn as failed. */
+    private readonly ask: boolean = false,
   ) {}
 
   async open(workspace: W, signal: AbortSignal, sink: Sink): Promise<HarnessSession> {
@@ -61,41 +68,11 @@ export class ClaudeCodeBackend<W extends Workspace> implements HarnessBackend<W>
     const session = await agent.createSession({ sessionId: sessionIdFor(this.runId), abortSignal: signal });
     let closed: Promise<void> | null = null;
     return {
-      startTurn: (task) => startTurn(agent, session, task, tapWriter(this.tap)),
+      startTurn: (task) => startClaudeTurn(agent, session, task, { ask: this.ask, tap: tapWriter(this.tap) }),
       close: () =>
         (closed ??= withTimeout("closing the Claude Code session", this.closeTimeoutMs, () => session.destroy()).catch((err: unknown) => {
           sink({ type: "output", data: { channel: "diagnostic", text: `claude-code: ${errorMessage(err).slice(0, 500)}` } });
         })),
     };
   }
-}
-
-async function startTurn(agent: AgentLike, session: AgentSessionLike, task: string, tap?: (raw: unknown) => void): Promise<TurnHandle> {
-  const abort = new AbortController();
-  const result = await agent.stream({ session, prompt: task, abortSignal: abort.signal });
-  const queue = new EventQueue<TurnEvent>();
-  const mapper = new ClaudePartMapper();
-  const outcome = (async (): Promise<TurnOutcome> => {
-    let out: TurnOutcome;
-    try {
-      for await (const part of result.fullStream) {
-        tap?.(part);
-        for (const event of mapper.map(part)) queue.push(event);
-      }
-      out = mapper.outcome();
-    } catch (err) {
-      out = abort.signal.aborted
-        ? { kind: "interrupted" }
-        : { kind: "failed", error: { code: "internal", message: `The Claude Code stream failed: ${errorMessage(err)}`.slice(0, 2000), retryable: false } };
-    }
-    if (abort.signal.aborted && out.kind !== "interrupted") out = { kind: "interrupted" };
-    queue.end();
-    return out;
-  })();
-  return {
-    events: queue,
-    outcome,
-    steer: (text) => session.experimental_steerTurn(text),
-    interrupt: async () => abort.abort(new Error("cancelled by the operator")),
-  };
 }

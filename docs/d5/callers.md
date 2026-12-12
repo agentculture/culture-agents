@@ -63,9 +63,14 @@ correlation between a conversation and a run is carried in the caller reference.
    Gwen's lane stores the cursor and attaches again from it after a restart (planned). Terminal states
    are `succeeded`, `failed`, `cancelled`, `timed_out`, `unknown` and `unanswered`; `succeeded` means
    the turn ended cleanly, not that the task was done.
-4. **Questions.** `runs.answer` works end to end only with the stub harness today. Claude Code and
-   OpenCode report `answer` unsupported; a real ask path is task t4 (planned), after the probe of t1.
-   Until it is built, a question from a real harness cannot reach Gwen.
+4. **Questions.** `runs.answer` works with the stub harness, and the ask path of Claude Code and
+   OpenCode is built (task t4); the live run per harness is recorded in `docs/d5/ask-path-live.md`.
+   Read the harness's `answer` capability before relying on it: a driver whose live run failed reports
+   it unsupported. A real harness raises a question when its model calls its own question tool; one
+   call that holds several questions appears as several questions, and the run continues once each has
+   its answer. A question has `text`, `choices` (by id), `free_text` and `multiple`; answer with
+   `answer`, `choice_ids` or both. While a question waits, a steer to such a run is refused; a cancel
+   ends the run. Tool approvals are not raised by either driver.
 5. **No preemption.** Steer lands in the running turn.
 
 ## What a relay author may rely on
@@ -81,8 +86,8 @@ correlation between a conversation and a run is carried in the caller reference.
 ## Not built
 
 Everything of D5 beyond the reference client, the 4.2 control API and the caller reference
-itself is (planned): the ask path of Claude Code
-and OpenCode (t4), every embodiment task, the relay guide and configuration (t26), and the acceptance
+itself is (planned), except the ask path of Claude Code and OpenCode (t4, built; its live runs are
+recorded in `docs/d5/ask-path-live.md`): every embodiment task, the relay guide and configuration (t26), and the acceptance
 on the rig (t27 to t29).
 
 ## Posted on the sibling repositories

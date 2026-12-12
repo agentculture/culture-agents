@@ -28,8 +28,10 @@ older minor version than 4.2.
   running turn; it is not preemption.
 - `answer(run_id, question_id, run_token=..., answer=... | choice_ids=... |
   decision=...)`: answers one pending question (`show` lists them in
-  `pending_questions`). Only the stub harness asks today; the others answer
-  `unsupported`, which is raised as `CoreRefused` with that code.
+  `pending_questions`). The stub harness asks, and so do Claude Code and
+  OpenCode (D5 task t4; their live runs are recorded in
+  `docs/d5/ask-path-live.md`); a harness that cannot ask answers `unsupported`,
+  which is raised as `CoreRefused` with that code.
 - `read_events(run_id, after=0, limit=None)`: one page of the stored events with
   cursor greater than `after`, oldest first (`events`, `last_cursor`, `more`).
   Read again with the last cursor you got to resume.
