@@ -1,0 +1,85 @@
+"""Follow a run's events and resume, over ``ControlClient.read_events``. Standard library only.
+
+CITE THIS FILE WITH ``control_client.py``, DO NOT IMPORT EITHER. Both files are cited together
+(see ``README.md``). The cited part is between the ``cited: begin`` and ``cited: end`` lines;
+this docstring is the original's own. It needs a client with ``read_events`` and ``show``.
+"""
+
+# --- cited: begin ---
+import time
+from collections.abc import Callable, Iterator
+from typing import Any
+
+TERMINAL_STATES = frozenset(
+    {"succeeded", "failed", "cancelled", "timed_out", "unanswered", "unknown"}
+)
+POLL = 0.5
+PAGE = 50
+
+
+class EventGap(Exception):
+    """The core returned an event whose cursor is not the one after the last: events are missing."""
+
+    def __init__(self, expected: int, got: int) -> None:
+        super().__init__(f"expected the event with cursor {expected}, the core sent {got}")
+        self.expected = expected
+        self.got = got
+
+
+def _is_terminal(event: dict[str, Any]) -> bool:
+    data = event.get("data")
+    return (
+        event.get("kind") == "run.state"
+        and isinstance(data, dict)
+        and (data.get("to") in TERMINAL_STATES)
+    )
+
+
+def follow_events(
+    client: Any,
+    run_id: str,
+    after: int = 0,
+    *,
+    limit: int = PAGE,
+    poll: float = POLL,
+    max_idle: int | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Iterator[dict[str, Any]]:
+    """Yield the events of ``run_id`` with cursor > ``after``, each once and in order.
+
+    It reads pages until the run's terminal ``run.state`` event, then ends. While a live run has
+    nothing new it waits ``poll`` seconds and asks again; ``max_idle`` (None: no limit) ends the
+    follow after that many empty reads in a row. A cursor that skips raises ``EventGap``.
+
+    To resume after any break (a ``CoreUnavailable`` from the client, a stop of the caller's
+    own), call it again with ``after`` set to the ``cursor`` of the last event it yielded.
+    """
+    cursor, idle = after, 0
+    while True:
+        page = client.read_events(run_id, cursor, limit)
+        for event in page["events"]:
+            if event["cursor"] != cursor + 1:
+                raise EventGap(cursor + 1, event["cursor"])
+            cursor = event["cursor"]
+            yield event
+            if _is_terminal(event):
+                return
+        if page["events"]:
+            idle = 0
+            if page["more"]:
+                continue
+        elif _finished(client.show(run_id), cursor):
+            return
+        else:
+            idle += 1
+            if max_idle is not None and idle >= max_idle:
+                return
+        sleep(poll)
+
+
+def _finished(run: dict[str, Any], cursor: int) -> bool:
+    """True when the run is terminal and every event of it has been read."""
+    return bool(run.get("terminal")) and run.get("cursor", 0) <= cursor
+
+
+# --- cited: end ---

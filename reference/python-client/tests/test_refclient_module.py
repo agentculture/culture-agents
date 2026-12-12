@@ -10,14 +10,17 @@ from pathlib import Path
 import pytest
 from refclient_support import MODULE_PATH, REPO_ROOT
 
+EVENTS_PATH = MODULE_PATH.with_name("control_events.py")
 SOURCE = MODULE_PATH.read_text(encoding="utf-8")
+EVENTS_SOURCE = EVENTS_PATH.read_text(encoding="utf-8")
+BOTH = [SOURCE, EVENTS_SOURCE]
 BEGIN = "# --- cited: begin ---"
 END = "# --- cited: end ---"
 
 
-def _imported_roots() -> set[str]:
+def _imported_roots(source: str = SOURCE) -> set[str]:
     roots = set()
-    for node in ast.walk(ast.parse(SOURCE)):
+    for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             roots.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -30,15 +33,25 @@ def test_it_imports_nothing_outside_the_standard_library() -> None:
     assert _imported_roots() <= set(sys.stdlib_module_names)
 
 
+def test_the_event_module_imports_nothing_outside_the_standard_library() -> None:
+    assert _imported_roots(EVENTS_SOURCE) <= set(sys.stdlib_module_names)
+
+
+def test_the_two_files_do_not_import_each_other() -> None:
+    assert "control_events" not in _imported_roots()
+    assert "control_client" not in _imported_roots(EVENTS_SOURCE)
+
+
 def test_it_does_not_import_this_repository_or_read_its_contract() -> None:
     assert "culture_agents" not in _imported_roots()
     assert "contract/" not in SOURCE.replace("``contract/api.json``", "")
 
 
-def test_the_cited_part_is_marked_once_and_in_order() -> None:
-    assert SOURCE.count(BEGIN) == 1
-    assert SOURCE.count(END) == 1
-    assert SOURCE.index(BEGIN) < SOURCE.index(END)
+@pytest.mark.parametrize("source", BOTH, ids=["client", "events"])
+def test_the_cited_part_is_marked_once_and_in_order(source) -> None:
+    assert source.count(BEGIN) == 1
+    assert source.count(END) == 1
+    assert source.index(BEGIN) < source.index(END)
 
 
 def test_the_header_gives_the_contract_version_and_says_cite_not_import() -> None:
@@ -52,16 +65,30 @@ def test_the_version_constant_is_the_contracts_version(cc) -> None:
     assert cc.CONTRACT_VERSION == api["api_version"]
 
 
-def test_the_module_stays_under_the_line_cap() -> None:
-    assert len(SOURCE.splitlines()) <= 400
+@pytest.mark.parametrize("source", BOTH, ids=["client", "events"])
+def test_the_module_stays_under_the_line_cap(source) -> None:
+    assert len(source.splitlines()) <= 400
 
 
-def test_the_module_never_prints_or_logs() -> None:
+def test_the_event_module_says_it_is_cited_with_the_client() -> None:
+    header = EVENTS_SOURCE[: EVENTS_SOURCE.index(BEGIN)]
+    assert "control_client.py" in header
+    assert "cited together" in header
+
+
+def test_the_readme_says_the_two_files_are_cited_together() -> None:
+    readme = " ".join((MODULE_PATH.parent / "README.md").read_text(encoding="utf-8").split())
+    assert "control_events.py" in readme
+    assert "cited together" in readme
+
+
+@pytest.mark.parametrize("source", BOTH, ids=["client", "events"])
+def test_the_module_never_prints_or_logs(source) -> None:
     calls = [
-        ast.unparse(node.func) for node in ast.walk(ast.parse(SOURCE)) if isinstance(node, ast.Call)
+        ast.unparse(node.func) for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Call)
     ]
     assert not [c for c in calls if c == "print" or c.startswith(("logging.", "logger."))]
-    assert "import logging" not in SOURCE
+    assert "import logging" not in source
 
 
 @pytest.mark.parametrize(

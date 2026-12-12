@@ -119,6 +119,8 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if parts.path.endswith("/attach") and method == "GET":
             return self._attach(core, query)
+        if core.page_events and parts.path.endswith("/events") and method == "GET":
+            return self._json(200, core.event_page(parts.path, query))
         if (
             parts.path.startswith("/v1/harnesses/")
             and "GET /v1/harnesses/{id}" not in core.overrides
@@ -198,6 +200,9 @@ class FakeCore:
         self.attach_cutoffs: list[int | None | bytes | tuple[int, Any]] = []
         #: Stop the core right after the next attach stream has been sent.
         self.stop_after_attach = False
+        #: Serve the events route from ``events`` (honouring ``after`` and ``limit``) instead of
+        #: the contract's one fixed page.
+        self.page_events = False
         #: One entry per POST: sleep this long before answering (the request was recorded
         #: and, as in a real core, took effect). Used to make the client time out.
         self.post_stalls: list[float] = []
@@ -222,6 +227,19 @@ class FakeCore:
             self._server.server_close()
             self._server = None
         self.socket_path.unlink(missing_ok=True)
+
+    def event_page(self, path: str, query: dict[str, str]) -> dict[str, Any]:
+        """One page of ``events`` as the contract's ``event_page``: cursor > after, up to limit."""
+        after, limit = int(query.get("after", 0)), int(query.get("limit", 50))
+        later = [e for e in self.events if e["cursor"] > after]
+        run_id = path.split("/")[-2]
+        last = self.events[-1]["cursor"] if self.events else 0
+        return {
+            "run_id": run_id,
+            "events": later[:limit],
+            "last_cursor": last,
+            "more": len(later) > limit,
+        }
 
     def respond(self, key: str, status: int, payload: Any) -> None:
         """Replace one route's answer (``key`` like ``"POST /v1/runs"``, or ``attach``)."""
