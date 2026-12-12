@@ -93,7 +93,7 @@ host, part two across hosts) and D3 part one (D3 part two is built in culture-ch
   - Open owner decisions: who the operator is on the page (an `operators` list in the web program's configuration, empty by default, chosen by the builder), the compact program's model name, and whether the drawing is a page of its own.
   - The irc-lens list (`docs/d3/part-two.md`, "What people use in irc-lens today") marks 14 of 35 items present, 7 absent by decision and 14 missing without a decision: part two is not ready for D6 while an item is missing without a decision.
 
-- D4 (culture-rules integration; `docs/d4/acceptance.md` is the record): control API 4.2 here (a base commit on the local submit, the final message in a run's result), the reference client in `reference/python-client/` and `tests/acceptance/d4/`; culture-rules 0.49.0 holds the run-agent actor, with which a workflow step dispatches a run through this control API, waits for its terminal state and resumes with five outputs, without owning the session. Run on one real machine (x86_64) on 2026-12-11 with the stub harness and with OpenCode; not yet accepted by the owner. Gaps:
+- D4 (culture-rules integration; `docs/d4/acceptance.md` is the record): control API 4.2 here (a base commit on the local submit, the final message in a run's result), the reference client in `reference/python-client/` and `tests/acceptance/d4/`; culture-rules 0.49.0 holds the run-agent actor, with which a workflow step dispatches a run through this control API, waits for its terminal state and resumes with five outputs, without owning the session. Run on one real machine (x86_64) on 2026-12-11 with the stub harness and with OpenCode; accepted by the owner on 2026-12-12, with the checks listed below still NOT VERIFIED. Gaps:
   - culture-rules 0.50.0 (rolled out 2026-12-12) closes what the review of 0.49.0 left: a submit answered outside the contract is a lost answer, a blocked attempt whose core was never reached gets a new attempt, an attempt keeps its first machine and socket, and a run's page in the web app shows a step's agent run id (seen on the live site).
   - Also run there the same evening: Claude Code through the actor, an agent step inside a loop, a lost answer to a submit, and the store stopped for a minute while a step waited.
   - NOT VERIFIED: a real harness on aarch64 (one aarch64 machine is prepared up to the Claude provider's token, which only the owner can put there), two nodes racing, the store's own member list.
@@ -286,7 +286,7 @@ single-host spike: dispatch, inspect, steer and cancel without chat → **D2** f
 culture-rules integration → **D5** embodiment integration → **D6** migration
 and deprecation. D2 is built (part two accepted with the stub harness); D3 part one is built
 (`docs/d3/part-one.md`); D3 part two is built in culture-chat, exercised on one real machine and accepted by the owner on 2026-12-09
-(`docs/d3/part-two.md`); D4 is built and was run on one real machine (`docs/d4/acceptance.md`), not yet accepted by the owner; D5 and D6 are not (planned).
+(`docs/d3/part-two.md`); D4 is built and was run on one real machine (`docs/d4/acceptance.md`) and accepted by the owner on 2026-12-12; D5 has a confirmed spec (`docs/specs/2026-12-12-d5-embodiment-integration.md`, with the page design in `docs/d5/design/`) and nothing of it is built (planned); D6 is not built (planned).
 
 ## Code architecture (what exists today)
 

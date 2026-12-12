@@ -12,7 +12,100 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Start here (2026-12-12): D4's open list is closed except three items; D4 awaits the owner's acceptance
+## Start here (2026-12-12, later): D4 is accepted; D5 is scoped and waits for the owner's answers
+
+- The owner accepted D4 on 2026-12-12 ("D4 accepted, let's /scope D5"). Recorded in
+  `docs/d4/acceptance.md`, the delivery summary and the five prompt files, on branch
+  `runs/d5-embodiment-integration` (not committed, no pull request: the owner has not asked).
+- D5 frame: `d5-embodiment-integration` (`.devague/frames/`), the current frame. The scope leg is
+  done in two rounds: 29 findings (`s1` to `s29`), 34 proposed claims (`c2` to `c25`, `c28` to
+  `c37`), two requirements stated by the owner (`c26`, `c27`), and nine open questions (`q2` to
+  `q10`, each with a recommendation). The announcement `c1` was reworded and reads proposed again.
+  Nothing is built.
+- Owner, 2026-12-12 (second message): chat in D5 is Gwen's text interface (`q1` resolved, `c3`
+  reworded); Gwen also starts or continues a conversation on events of workflows, agents and chat
+  (`c26`); events reach her through culture-rules, which catches an event a surface raised and
+  relays it by a workflow (`c27`); surfaces named: culture-agents, culture-chat, culture-library,
+  pocket (read as pocketsync and its pocketchat site, to be confirmed), xteink.
+- Owner, 2026-12-12 (third message): issue 90 is added to D5 now (`c38`, `q3` resolved, `c13` and
+  `c24` reworded), and an event must show in the chat and the audio in a better way than a fixed
+  notice, also mid conversation (`c39`). My proposal is `c40` to `c44` with `q11` and `q12`: the
+  arrival is written to disk and shown in the chat at once; Gwen takes it into the running turn
+  or starts a turn; in the audio a tone, then her words at the next gap, never over the operator;
+  a stay_silent tool on every turn, measured on the rig. Counts now: 30 findings, 39 proposed
+  claims, 4 stated by the owner, 10 open questions (`q2`, `q4` to `q12`).
+- Owner, 2026-12-12 (fourth message): "Confirm recommendations, accept for q4 - yes in D5.
+  proactive turns ships on, push to the phone (web) in D5. Phone actual app - via D5.5 follow up."
+  Recorded: `q2` and `q4` to `q12` resolved; `c45` (a real ask path for Claude Code and OpenCode
+  in D5), `c46` (proactive turns ship on), `c47` (web push in D5), `c48` (a phone app is D5.5,
+  not D5); `c6` reworded. The answers closed the questions, not the claims: 41 claims are still
+  proposed and need the owner's word. One new question, `q13`: web push needs elliptic-curve
+  cryptography, which embodiment's dependency rule does not allow today (`c49`; recommended: the
+  `cryptography` package). Counts now: 31 findings, 41 proposed claims, 8 stated by the owner.
+- Owner, 2026-12-12 (fifth message): `q13` resolved: pywebpush and cryptography are approved for
+  embodiment, as needed; the owner adds the web app to the home screen; the phone app is
+  postponed completely to a new set of work (`c48` reworded, no longer "D5.5"). No question is
+  open. The 41 proposed claims still need the owner's word.
+- Owner, 2026-12-12 (sixth message): "Claims accepted. confirm all, and /think and demo the web
+  design via a new artifact so it can be part of the spec." Done: the 43 proposed claims are
+  confirmed; the design canvas "Gwen's page for D5" is published
+  (<https://claude.ai/artifact/XPVu2m93tHFZRMMAYtCMxH>), with its five files copied to
+  `docs/d5/design/` and to `~/.local/share/culture-agents/acceptance/d5-design/` (`c51`); the
+  frame has an audience, before and after states, a reason and seven success signals (`c52` to
+  `c62`) and one condition per claim (`h1` to `h49`), all proposed; two unknowns are parked
+  (`v1`: the Claude Code driver and a question; `v2`: web push behind Cloudflare Access). The
+  review list is `.devague/reviews/d5-embodiment-integration.md`.
+- Owner, 2026-12-12 (on the design): high semantic density (one word with a dot, not a phrase)
+  and contained colour (dots and one accent, no coloured surfaces). The canvas and both copies
+  were redrawn to it; recorded as `c63` (confirmed) with `h50` (proposed).
+- Owner, 2026-12-12 (on the design, second note): the embeddings tumbler goes on Gwen's main
+  screen, small, dots only (`c64`); the same in culture-chat is a follow-up at D6 or later
+  (`c65`). Drawn on `Main.dc.html`. Finding `s32`: the viewer (`@culture.dev/embeddings-tumbler`
+  0.13.0) hides controls and search by mount options, but its provenance block cannot be
+  removed. Proposed: `c66` (mount the released file, vectors with no text), `h51`, `h52`. Open
+  questions: `q14` (the provenance block) and `q15` (which points), each with a recommendation.
+- Owner, 2026-12-12: "the points reflect the context with semantic chunking" (`q15` resolved,
+  `c67`). Proposed: `c68` (the context is chunked by meaning and embedded off the turn thread),
+  `h53`, and `q16` (how "by meaning" is decided; recommended: sentence embeddings with a measured
+  similarity threshold). Finding `s33`: nothing in embodiment chunks a context by meaning today.
+- Owner, 2026-12-12: the viewer is a collapsible view at the top of the chat window, under the
+  menu bar; on scroll the viewer and the input stay and only the history scrolls (`c69`
+  confirmed, `h54` proposed). Redrawn on `Main.dc.html` and `PhoneChat.dc.html`.
+- Owner, 2026-12-12 (last messages): "confirm all ... claims approved, and conditions approved";
+  the embeddings-tumbler work is ours, with a pull request there, and cross-repository work is
+  approved for this session (`c70`); the still strip of the design is added through
+  embeddings-tumbler (`c71`) and Gwen's page uses it at first, instead of the moving view
+  (`c72`). `q14` and `q16` resolved as recommended. The frame converged and the spec is exported:
+  `docs/specs/2026-12-12-d5-embodiment-integration.md` (72 claims, 55 conditions, 33 findings,
+  parks `v1` and `v2`). Two things to know: `h55` on `c67` carries the text the owner approved
+  as `h53`, attached and confirmed by me to pass the gate (told to the owner); and after every
+  `devague export` the bare angle-bracket tokens in two claim lines must be put in backticks
+  again (the scope findings are fixed in state).
+- `/challenge` run on 2026-12-12 at the rigorous depth (owner: "And add obligations"). Filed, all
+  proposed: lapses `l1` to `l4`; rewordings of `c34`, `c37` (the inlet gets a credential of its
+  own, never the install secret) and `c66`, `c68` (the still strip first); findings `c73` to
+  `c86` with conditions `h56` to `h68`; questions `q17` (a spoken request starts a run at once?)
+  and `q18` (proactive speech with others in the room?); parks `v3`, `v4`; obligations `o1` to
+  `o16`; scope entries `s34` to `s45`, the last one listing what the pass did not read. The
+  frame is open again until the owner adjudicates; then `converge`, `export` (and put the bare
+  angle-bracket tokens of the claim lines in backticks again), then `/spec-to-plan`.
+- What the surveys found, in short: nothing in embodiment starts a run or takes an event; Gwen's
+  live unit (0.25.1, a detached worktree; main is 0.25.3) and the core run on this machine under
+  one user; the mesh ask book and the mesh agent turn are the models for a run book and for a turn
+  the operator did not start; the relay needs no new code in culture-rules (a rule per type, a
+  workflow, `http.call` on an actor on this machine) and its code may not name Gwen; three
+  surfaces raise bus events today (culture-agents, off on this machine; culture-library, one
+  event; pocketsync) and three do not; a run event carries no content; the page has no unread
+  notion; the reference client lacks steer, answer, list and the event stream; there is no latency
+  baseline. The culture-rules checkout here is four commits behind its main.
+- Next: the owner adjudicates the challenge pass; then re-export and `/spec-to-plan`. Not
+  committed: the owner has not asked for a commit or a pull request.
+- Embodiment work is filed as issues there and built as part of this project (decision `c61` of
+  D2); its checkout has uncommitted and untracked files that are not mine: do not touch them.
+- Still open from D4: the Claude token on the aarch64 machine (owner's step), the two nodes not
+  on the culture-rules release (after D5), follow-ups E and G.
+
+## Earlier start (2026-12-12): D4's open list is closed except three items; D4 awaits the owner's acceptance
 
 - Merged: culture-agents 36 to 39 (0.21.2); culture-rules 156 to 159 (0.50.0). culture-rules
   0.50.0 is rolled out on the main machine and the two aarch64 machines; the owner let me drive
