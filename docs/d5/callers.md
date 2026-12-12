@@ -10,10 +10,10 @@ socket, the allow-list, the refusal codes); read that first. The spec is
 `docs/plans/2026-12-12-d5-embodiment-integration.md`.
 
 **State of the build.** On disk today: control API 4.2, the `agents` CLI and the reference client in
-`reference/python-client/`, which has `submit`, `show`, `result` and `cancel` and a `caller_ref`
-argument on `submit`. Task t3 of the plan is adding `steer`, `answer`, `list_runs` and an event read
-that returns events after a cursor and can resume; until it merges they are (planned). Everything else of
-D5 is (planned). No statement here is a measured result of D5.
+`reference/python-client/`, which has `submit`, `show`, `result`, `cancel`, `steer`, `answer`, `list_runs` and
+`read_events`, a `caller_ref` argument on `submit`, and a second file, `control_events.py`, whose
+`follow_events` reads a run's events after a cursor and can resume (plan task t3; the two files are
+cited together). Everything else of D5 is (planned). No statement here is a measured result of D5.
 
 ## Decision 5 is closed
 
@@ -47,7 +47,9 @@ correlation between a conversation and a run is carried in the caller reference.
 1. **The client.** The reference client in `reference/python-client/`, cited into embodiment and not
    installed (embodiment task t7, planned). It is standard library only. Today it connects to the
    core's Unix socket, checks the version, sends an idempotency key, and has `submit`, `show`,
-   `result` and `cancel`. `steer`, `answer`, `list_runs` and the event read are task t3 (planned).
+   `result`, `cancel`, `steer`, `answer`, `list_runs` and the event read. The event read polls the
+   events route; it does not use the attach stream. A repeated steer with the same key is replayed
+   once; a repeated answer that did arrive comes back as a refusal, never as a second delivery.
    Gwen's agent needs an allow-list entry for its agent, harness and repository, written by the core's
    operator; nothing is dispatched without one (`docs/d4/callers.md`).
 2. **The token.** A submit returns `run_token` once and never on a replay. `steer`, `cancel` and
@@ -78,10 +80,10 @@ correlation between a conversation and a run is carried in the caller reference.
 
 ## Not built
 
-Everything of D5 beyond the reference client's four verbs, the 4.2 control API and the caller reference
-itself is (planned): the client's steer, answer, list and event read (t3), the ask path of Claude Code
+Everything of D5 beyond the reference client, the 4.2 control API and the caller reference
+itself is (planned): the ask path of Claude Code
 and OpenCode (t4), every embodiment task, the relay guide and configuration (t26), and the acceptance
-on the rig (t27 to t29). The main agent updates this page after t3 merges.
+on the rig (t27 to t29).
 
 ## Posted on the sibling repositories
 
