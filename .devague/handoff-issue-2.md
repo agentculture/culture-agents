@@ -12,7 +12,60 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Start here (2026-12-12, later): D4 is accepted; D5 is scoped and waits for the owner's answers
+## Start here (2026-12-12, evening): D5 is planned; the split waits for the owner's go
+
+**Do not start building.** The owner's last words on it: "Wait for me to approve - no go given
+yet. I want to see the assignment and think." No worktree and no task agent exists. The next
+action is the owner's: a go, or edits to the split.
+
+- **Gate:** D5 (embodiment integration). D4 was accepted by the owner on 2026-12-12.
+- **Records, all on branch `runs/d5-embodiment-integration`, pull request 41 (0.21.4, open):**
+  - spec: `docs/specs/2026-12-12-d5-embodiment-integration.md` (frame `d5-embodiment-integration`:
+    86 claims, 68 conditions, 45 scope findings, 16 approved obligations `o1` to `o16`, 4 approved
+    lapses `l1` to `l4`, 4 parks `v1` to `v4`);
+  - plan: `docs/plans/2026-12-12-d5-embodiment-integration.md` (29 confirmed tasks, 13 waves, 7
+    risks `r1` to `r7`);
+  - split proposal, not approved: `docs/plans/2026-12-12-d5-embodiment-integration-split.md`
+    (opus for `t4`, `t6`, `t10`, `t15`, `t17`, `t19`; sonnet for the other 17 subagent tasks; the
+    main agent for `t1`, `t2`, `t26` to `t29`);
+  - design: `docs/d5/design/` (five files), the canvas "Gwen's page for D5"
+    (<https://claude.ai/artifact/XPVu2m93tHFZRMMAYtCMxH>), and a copy in the acceptance directory
+    outside the repository, beside the status page's source.
+- **Pull request 41:** after the last push check SonarCloud again (it failed on `role="img"`
+  spans in the design files, replaced by svg dots with a title) and the `test` job that runs the
+  scanner. Qodo is paused (the workspace is out of credits). Commits there are authored as the
+  owner by `-c user.name` and `-c user.email` on the command line, because git has no identity
+  configured on this machine.
+- **What D5 is (the owner's decisions of 2026-12-12):** Gwen starts a run from spoken or typed
+  words, at once, and "stop" cancels; chat means Gwen's own text interface; events reach her
+  through culture-rules (a rule, a workflow, `http.call` to an inlet with its own credential);
+  she reads the runs she started herself; issue 90 is in D5; arrivals show in the chat at once and
+  are heard as a tone and then her words at a gap; proactive turns ship on; web push is in D5
+  (pywebpush and cryptography approved for embodiment); a real ask path for Claude Code and
+  OpenCode is in D5; the still embeddings strip sits on top of the chat, collapsible, built
+  through embeddings-tumbler, and comes before the moving view; its points are the context,
+  cut by sentence similarity; a phone app is postponed to a new set of work; the same strip for
+  culture-chat is D6 or later. Cross-repository work is approved for that session only: ask
+  again in a new session before working in embodiment, embeddings-tumbler or culture-rules.
+- **Design rules from the owner:** one word with a dot, not a phrase; colour only in the dots
+  and one accent.
+- **When the go comes:** wave 1 is `t1`, `t2`, `t3`, `t5`, `t6`, `t8`, `t9`, `t10`, `t11`, `t13`,
+  `t14`. Worktrees go under the sibling directory named `.worktrees.` plus the repository's
+  name, with work-scoped branch prefixes; embodiment work starts from its main in new worktrees
+  (its checkout has uncommitted and untracked files that are not ours, and its live unit runs
+  0.25.1 from a detached worktree). Briefs quote `devague plan waves --json` verbatim and name
+  each repository's CI gates. `t15` to `t20` are a chain: they share `embodiment/daemon/app.py`.
+- **The owner is needed for:** `t2` (web push on the phone), `t26` (the live culture-rules
+  configuration and turning run events on), `t27` and `t28` (the rig), `t29` (the allow-list
+  entry and the acceptance).
+- **After an export:** put the bare angle-bracket tokens of the claim lines in backticks again
+  in the spec, or markdownlint fails. Never write a per-user dot path in this note: the harness
+  smoke check fails on it.
+- **Still open from D4:** the Claude token on the aarch64 machine (the owner's step), the two
+  nodes not on the culture-rules release (after D5), follow-ups E and G.
+- **Status page:** the D5 tab has the assignment table; republish after every change.
+
+## Earlier (2026-12-12): D5 from scope to plan, as it happened
 
 - The owner accepted D4 on 2026-12-12 ("D4 accepted, let's /scope D5"). Recorded in
   `docs/d4/acceptance.md`, the delivery summary and the five prompt files, on branch
