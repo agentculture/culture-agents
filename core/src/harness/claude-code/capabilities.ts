@@ -2,8 +2,8 @@
  * What Claude Code can do as this core drives it, measured live (core/test/harness/LIVE-RESULTS.md).
  * A capability that has not passed live is declared unsupported.
  */
-import type { CapabilitySet } from "../../contract/index.js";
-import { supported } from "../common/capabilities.js";
+import type { Capability, CapabilitySet } from "../../contract/index.js";
+import { NO_ASK_PATH, supported, unsupported } from "../common/capabilities.js";
 
 export const CLAUDE_CODE_TRANSPORT = "AI SDK HarnessAgent with the Claude Code adapter, bridged into an OpenShell sandbox";
 
@@ -22,4 +22,25 @@ export function claudeCodeCore(): Pick<CapabilitySet, "submit" | "stream" | "ste
       "Work not yet committed when the run is cancelled is not collected.",
     ),
   };
+}
+
+/**
+ * Whether this driver's ask path is on. It is reported supported only when a live run proved it
+ * (docs/d5/ask-path-live.md); set it to false when that run fails. One constant decides both what
+ * the capability report says and what the driver does: off, the driver raises no question and a
+ * question from the model ends the turn as failed, as before the ask path existed.
+ */
+export const CLAUDE_CODE_ASK_PATH = true;
+
+/** The `answer` capability of the Claude Code driver, from its constant. */
+export function claudeCodeAnswer(on: boolean = CLAUDE_CODE_ASK_PATH): Capability {
+  if (!on) return unsupported(NO_ASK_PATH);
+  return supported(
+    "A question is the model's AskUserQuestion tool (askUserQuestions in the AI SDK adapter). Each question of one call is its own question here, with the call's options as choices and free text accepted; the turn continues, the same turn, once every question of the call has its answer. Picked choices given together with free text reach the model as one text: the choices' labels, then the text.",
+    "Tool approvals are not raised: the driver runs Claude Code with allow-all permissions, so only the model's own questions reach the operator.",
+    "While a question waits, a steer is refused and not delivered; a cancel ends the wait and the run.",
+    "The question waits in the worker process and the harness's session: a core restart keeps it, but if the worker ends, the question ends with the run.",
+    "A question has its own time limit of 12 hours, or less when the operator configured less; the run's deadline pauses while it is pending. No real harness was measured holding a question for longer than 5 minutes, and the adapter's own question timeout (left at the Claude Code default) was not found.",
+    "The live run of this path is recorded in docs/d5/ask-path-live.md.",
+  );
 }

@@ -11,6 +11,18 @@ export interface SessionInfo {
   time: { created: number; updated: number; busy?: number; idle?: number };
 }
 
+/** A form the server holds for the operator (`Form.Info`); read structurally by forms.ts. */
+export interface FormInfo {
+  id: string;
+  sessionID?: string;
+  title?: string;
+  metadata?: Record<string, unknown>;
+  fields?: unknown;
+}
+
+/** A form's answer: one value per field key (`Form.Answer`). */
+export type FormAnswer = Record<string, string | number | boolean | string[]>;
+
 /** One event from `GET /api/event` (the server's `V2Event`). */
 export interface V2Event {
   id?: string;
@@ -109,6 +121,17 @@ export class OpenCodeClient {
   async activeSessions(signal?: AbortSignal): Promise<Set<string>> {
     const res = await this.json<{ data: Record<string, unknown> }>("GET", "/api/session/active", undefined, signal);
     return new Set(Object.keys(res.data));
+  }
+
+  /** `GET /api/session/{id}/form`: the forms that wait for an answer. */
+  async forms(sessionId: string, signal?: AbortSignal): Promise<FormInfo[]> {
+    const res = await this.json<{ data?: unknown }>("GET", `/api/session/${encodeURIComponent(sessionId)}/form`, undefined, signal);
+    return Array.isArray(res.data) ? (res.data as FormInfo[]) : [];
+  }
+
+  /** `POST /api/session/{id}/form/{formID}/reply` with the form's answer; the execution continues. */
+  async replyForm(sessionId: string, formId: string, answer: FormAnswer, signal?: AbortSignal): Promise<void> {
+    await this.call("POST", `/api/session/${encodeURIComponent(sessionId)}/form/${encodeURIComponent(formId)}/reply`, { answer }, signal);
   }
 
   /**

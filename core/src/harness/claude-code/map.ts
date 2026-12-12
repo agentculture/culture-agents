@@ -5,12 +5,21 @@
  */
 import { label, stringify } from "../common/text.js";
 import type { TurnEvent, TurnOutcome } from "../common/types.js";
+import { ASK_TOOL } from "./ask.js";
+
+/** A question call the host must answer, seen in the stream and not yet given a result. */
+export interface AskedCall {
+  toolCallId: string;
+  input: unknown;
+}
 
 /** The fields of a stream part this mapper reads. */
 export interface StreamPart {
   type: string;
   text?: unknown;
   toolName?: unknown;
+  toolCallId?: unknown;
+  providerExecuted?: unknown;
   input?: unknown;
   output?: unknown;
   error?: unknown;
@@ -55,11 +64,40 @@ function unfinishedReason(finishReason: string | null): string {
 const toolName = (part: StreamPart) => (typeof part.toolName === "string" && part.toolName !== "" ? part.toolName.slice(0, 200) : undefined);
 
 export class ClaudePartMapper {
+  /** The question calls of the current stream still waiting for their result (only when asking is on). */
+  private readonly asked = new Map<string, AskedCall>();
   private currentText = "";
   private lastText = "";
   private finishReason: string | null = null;
   private aborted = false;
   private readonly errors: string[] = [];
+
+  /** `ask`: whether the driver's ask path is on; off, a question call is only output, as before it existed. */
+  constructor(private readonly ask = false) {}
+
+  /**
+   * The question calls the stream ended waiting for, and clears them for the next stream. Empty
+   * unless the stream ended with `tool-calls`: only then does the turn wait for the host.
+   */
+  takeAsked(): AskedCall[] {
+    const calls = this.finishReason === "tool-calls" ? [...this.asked.values()] : [];
+    this.asked.clear();
+    return calls;
+  }
+
+  /** A new stream continues the turn: its own finish part decides the outcome. */
+  continued(): void {
+    this.finishReason = null;
+  }
+
+  private noteCall(part: StreamPart): void {
+    const id = typeof part.toolCallId === "string" ? part.toolCallId : "";
+    if (this.ask && id !== "" && part.toolName === ASK_TOOL && part.providerExecuted !== true) this.asked.set(id, { toolCallId: id, input: part.input });
+  }
+
+  private noteResult(part: StreamPart): void {
+    if (typeof part.toolCallId === "string") this.asked.delete(part.toolCallId);
+  }
 
   map(part: StreamPart): TurnEvent[] {
     switch (part.type) {
@@ -77,10 +115,13 @@ export class ClaudePartMapper {
         return text ? [{ type: "output", data: { channel: "reasoning", text } }] : [];
       }
       case "tool-call":
+        this.noteCall(part);
         return [{ type: "output", data: withTool({ channel: "tool_call", text: stringify(part.input ?? {}) }, toolName(part)) }];
       case "tool-result":
+        this.noteResult(part);
         return [{ type: "output", data: withTool({ channel: "tool_result", text: stringify(part.output ?? "") }, toolName(part)) }];
       case "tool-error":
+        this.noteResult(part);
         return [
           {
             type: "output",
@@ -88,7 +129,7 @@ export class ClaudePartMapper {
           },
         ];
       case "tool-approval-request":
-        return [error("The harness asked for a tool approval; operator questions are not supported in D1.")];
+        return [error("The harness asked for a tool approval; this driver runs with allow-all permissions and takes no tool approvals.")];
       case "steering-message":
         return [{ type: "output", data: { channel: "diagnostic", text: `steer delivered to the harness (step ${stepLabel(part.stepNumber)})` } }];
       case "error": {

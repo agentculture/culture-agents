@@ -34,6 +34,8 @@ export interface FakeHarness {
   ask?: boolean;
   /** Run the real stub harness driver (a host temp clone, commits collected into `runs/<id>`) instead of the fake driver; `steps` is then unused. */
   stub?: boolean;
+  /** Run the real Claude Code or OpenCode driver code over a fake harness (ask-drivers.ts), with that driver's own capability document. */
+  real?: "claude-code" | "opencode";
 }
 
 export const HANG: FakeHarness = { id: "fake", steps: [{ op: "started" }, { op: "output", data: { channel: "text", text: "Working" } }, { op: "hang" }] };

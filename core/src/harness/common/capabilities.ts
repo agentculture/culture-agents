@@ -27,7 +27,8 @@ export const SANDBOX_ISOLATION =
  * which the core provides itself (runs/reattach.ts), and `worktree_isolation` (a sandbox clone per
  * run; a harness without a sandbox overrides its caveat) supported. `answer` is what the driver does,
  * not what the harness could do: it is unsupported unless the harness's driver builds the ask path
- * and says so (`CapabilityInput.answer`). Today only the stub's driver does.
+ * and says so (`CapabilityInput.answer`). The stub's driver does, and the Claude Code and OpenCode
+ * drivers do while their ask-path constant is on (D5 task t4).
  */
 export function deferredCapabilities(): Pick<
   CapabilitySet,
@@ -48,13 +49,13 @@ export function deferredCapabilities(): Pick<
 }
 
 /**
- * Why a harness whose driver has no ask path reports `answer` unsupported. The probe of plan task t1
- * (docs/d2/probe-approvals.md) measured that Claude Code and OpenCode v2 can ask and take an answer
- * (holds of up to 5 minutes; 12 hours was not measured), but their drivers here still run with
- * allow-all permissions and do not raise questions, so nothing is answered.
+ * Why a harness whose driver has no ask path reports `answer` unsupported: the default for every
+ * harness, and the Claude Code or OpenCode report while that driver's ask-path constant is off
+ * (its live run failed). The probes (docs/d2/probe-approvals.md, docs/d5/ask-path-probe.md) show
+ * both harnesses can ask; the capability is what the driver does, not what the harness could do.
  */
 export const NO_ASK_PATH =
-  "This harness's driver has no ask path yet: it runs with allow-all permissions and never raises a question, so it takes no answer. The probe in docs/d2/probe-approvals.md shows the harness itself can ask (holds of up to 5 minutes measured, 12 hours not).";
+  "This harness's driver has no ask path: it raises no question, so it takes no answer. The probes in docs/d2/probe-approvals.md and docs/d5/ask-path-probe.md show the harness itself can ask (holds of up to 5 minutes measured, 12 hours not).";
 
 export const supported = (...caveats: string[]): Capability => ({ supported: true, reason: null, caveats });
 export const unsupported = (reason: string): Capability => ({ supported: false, reason, caveats: [] });

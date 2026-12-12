@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import type { V2Event } from "../../src/harness/opencode/client.js";
+import type { FormAnswer, FormInfo, V2Event } from "../../src/harness/opencode/client.js";
 
 export class FakeOpenCode {
   readonly prompts: { text: string; delivery?: string }[] = [];
@@ -20,6 +20,16 @@ export class FakeOpenCode {
   readonly sessionId = "ses_fake1";
   /** Routes that accept the request and never answer (a stalled server). */
   readonly stalled = new Set<"create" | "session" | "prompt" | "interrupt">();
+  /** Forms that wait for an answer (`GET .../form`). */
+  readonly forms: FormInfo[] = [];
+  /** Replies received on the form route, in order. */
+  readonly replies: { formId: string; answer: FormAnswer }[] = [];
+  /** Replies to refuse with a 500 before one is taken. */
+  failReplies = 0;
+  /** Called after a reply is taken (and `form.replied` emitted). */
+  onReply: ((formId: string, answer: FormAnswer) => void) | null = null;
+  /** Called after a prompt that starts an execution is taken. */
+  onPrompt: (() => void) | null = null;
 
   constructor(readonly password = "pw") {}
 
@@ -39,6 +49,12 @@ export class FakeOpenCode {
   emit(type: string, data: Record<string, unknown> = {}): void {
     const event: V2Event = { id: `evt_${randomUUID()}`, type, data: { sessionID: this.sessionId, ...data } };
     for (const s of this.streams) s.write(`data: ${JSON.stringify(event)}\n\n`);
+  }
+
+  /** Hold a form for the session; `announce` false keeps it off the stream (only the list shows it). */
+  addForm(form: FormInfo, announce = true): void {
+    this.forms.push(form);
+    if (announce) this.emit("form.created", { form });
   }
 
   /** Drop every event stream connection (the client must reconnect). */
@@ -104,6 +120,7 @@ export class FakeOpenCode {
       this.outcome = undefined;
     }
     this.json(res, 200, { data: { id: "inb_1" } });
+    if (!body.delivery) this.onPrompt?.();
   }
 
   private wait(res: ServerResponse): void {
@@ -123,10 +140,28 @@ export class FakeOpenCode {
     this.json(res, 200, { interrupted: was });
   }
 
+  private async reply(req: IncomingMessage, res: ServerResponse, formId: string): Promise<void> {
+    const body = (await this.body(req)) as { answer: FormAnswer };
+    if (this.failReplies > 0) {
+      this.failReplies -= 1;
+      return this.json(res, 500, { _tag: "Boom", message: "reply failed" });
+    }
+    const at = this.forms.findIndex((f) => f.id === formId);
+    if (at < 0) return this.json(res, 404, { _tag: "NotFound", message: formId });
+    this.forms.splice(at, 1);
+    this.replies.push({ formId, answer: body.answer });
+    res.writeHead(204);
+    res.end();
+    this.emit("form.replied", { id: formId, answer: body.answer });
+    this.onReply?.(formId, body.answer);
+  }
+
   private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     if (!this.authorized(req)) return this.json(res, 401, { _tag: "UnauthorizedError", message: "no" });
     const url = req.url ?? "";
     const id = this.sessionId;
+    const replyTo = new RegExp(String.raw`^POST /api/session/${id}/form/([\w-]+)/reply$`).exec(`${req.method ?? ""} ${url}`);
+    if (replyTo) return this.reply(req, res, replyTo[1] as string);
     switch (`${req.method ?? ""} ${url}`) {
       case "GET /api/event":
         return this.openStream(req, res);
@@ -140,6 +175,8 @@ export class FakeOpenCode {
         return this.prompt(req, res);
       case `POST /api/experimental/session/${id}/wait`:
         return this.wait(res);
+      case `GET /api/session/${id}/form`:
+        return this.json(res, 200, { data: this.forms });
       case `POST /api/session/${id}/interrupt`:
         return this.interrupt(res);
       default:

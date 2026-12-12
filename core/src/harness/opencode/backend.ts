@@ -77,6 +77,8 @@ export class OpenCodeBackend<W extends SandboxBacked> implements HarnessBackend<
     private readonly settings: OpenCodeSettings,
     private readonly fetchImpl?: FetchLike,
     private readonly timing: TurnTiming = {},
+    /** Whether the ask path is on (OPENCODE_ASK_PATH in capabilities.ts). */
+    private readonly ask: boolean = false,
   ) {}
 
   async open(workspace: W, signal: AbortSignal, sink: Sink): Promise<HarnessSession> {
@@ -129,7 +131,8 @@ export class OpenCodeBackend<W extends SandboxBacked> implements HarnessBackend<
       return {
         startTurn: (task) => {
           const tap = tapWriter(s.tap);
-          return startOpenCodeTurn(client, session.id, task, closer.signal, sink, tap ? { ...this.timing, tap } : this.timing);
+          const timing = { ...this.timing, ...(this.ask && { ask: true }) };
+          return startOpenCodeTurn(client, session.id, task, closer.signal, sink, tap ? { ...timing, tap } : timing);
         },
         close,
       };
