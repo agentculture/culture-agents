@@ -50,7 +50,7 @@ This is working state, not a design document. The authoritative records are:
   design via a new artifact so it can be part of the spec." Done: the 43 proposed claims are
   confirmed; the design canvas "Gwen's page for D5" is published
   (<https://claude.ai/artifact/XPVu2m93tHFZRMMAYtCMxH>), with its five files copied to
-  `docs/d5/design/` and to `~/.local/share/culture-agents/acceptance/d5-design/` (`c51`); the
+  `docs/d5/design/` and to the acceptance directory outside the repository (`c51`); the
   frame has an audience, before and after states, a reason and seven success signals (`c52` to
   `c62`) and one condition per claim (`h1` to `h49`), all proposed; two unknowns are parked
   (`v1`: the Claude Code driver and a question; `v2`: web push behind Cloudflare Access). The
@@ -98,8 +98,10 @@ This is working state, not a design document. The authoritative records are:
   event; pocketsync) and three do not; a run event carries no content; the page has no unread
   notion; the reference client lacks steer, answer, list and the event stream; there is no latency
   baseline. The culture-rules checkout here is four commits behind its main.
-- Next: the owner adjudicates the challenge pass; then re-export and `/spec-to-plan`. Not
-  committed: the owner has not asked for a commit or a pull request.
+- The owner adjudicated the challenge pass ("confirmed all, as recommended, and accepted
+  lapses"): `q17`, `q18` resolved, `c73` to `c86`, `h56` to `h68`, `o1` to `o16`, `l1` to `l4`
+  confirmed; the spec was exported again. Pull request 41 (0.21.4) holds these records.
+- Next: `/spec-to-plan` on the frame (the owner asked for it with the pull request).
 - Embodiment work is filed as issues there and built as part of this project (decision `c61` of
   D2); its checkout has uncommitted and untracked files that are not mine: do not touch them.
 - Still open from D4: the Claude token on the aarch64 machine (owner's step), the two nodes not
