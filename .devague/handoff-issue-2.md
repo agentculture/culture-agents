@@ -12,7 +12,22 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Start here (2026-12-11, late evening): D4's open list is being closed; two pull requests are open
+## Start here (2026-12-12): D4's open list is closed except three items; D4 awaits the owner's acceptance
+
+- Merged: culture-agents 36 to 39 (0.21.2); culture-rules 156 to 159 (0.50.0). culture-rules
+  0.50.0 is rolled out on the main machine and the two aarch64 machines; the owner let me drive
+  the rollout with `culture-rules rollout` (the release's own CLI in
+  `$HOME/.local/share/culture-agents/acceptance/rules-release/`, `cr50`).
+- Open, in order of weight: the owner's acceptance of D4; a real harness on aarch64 (the
+  machine is prepared; the owner puts the Claude token in its secret manager and creates the
+  `claude-sub` provider, `docs/openshell-install.md` section 4, then one run closes it); the two
+  nodes not on the release (deferred by the owner to after D5).
+- Test actors, workflows and run branches are removed. Evidence filed after the owner's
+  approval of the records (e25 onward) is proposed.
+- Next gate: D5 (embodiment). It starts with `/scope` on the embodiment repository, on the
+  owner's word.
+
+## Earlier start (2026-12-11, late evening): D4's open list is being closed; two pull requests are open
 
 - Merged: culture-agents 36, 37, 38 (0.21.1); culture-rules 156, 157, 158 (0.49.1).
 - Open: culture-rules 159 (0.50.0: the three behaviours from the review of 157, five tests, the

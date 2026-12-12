@@ -2,7 +2,7 @@
   "plan_slug": "d4-workflow-integration",
   "schema_version": 2,
   "created": "2026-12-11T17:04:26Z",
-  "updated": "2026-12-11T19:23:34Z",
+  "updated": "2026-12-11T22:28:25Z",
   "deviations": [],
   "evidence": [
     {
@@ -479,6 +479,25 @@
       "status": "proposed",
       "superseded": false,
       "seq": 25
+    },
+    {
+      "id": "e26",
+      "obligation_ref": "o21",
+      "test_ref": "live site, workflow d4-acceptance-agent-task started from the web app's Run dialog",
+      "behavior_text": "on the live site at culture-rules 0.50.0 the waiting step's card in the Detailed view showed the agent run id and submitted; after an operator's cancel it showed the same id and terminal cancelled",
+      "contract_text": "A workflow step dispatches an agent, waits for the run's terminal state and resumes, and the run is not owned by culture-rules",
+      "evidence_type": "manual",
+      "strength": "execution",
+      "strength_basis": "seen once in the owner's browser through the real proxy after the 0.50.0 rollout; stub harness",
+      "outcome": "pass",
+      "run": {
+        "timestamp": "2026-12-12T00:27:00",
+        "commit": "d4a418a"
+      },
+      "origin": "llm",
+      "status": "proposed",
+      "superseded": false,
+      "seq": 26
     }
   ],
   "deltas": [
