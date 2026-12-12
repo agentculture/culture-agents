@@ -29,6 +29,29 @@ approved for that session; a new session asks again before working there or in c
     `feat/d5-t8-run-book`, `feat/d5-t9-arrivals-store`, `feat/d5-t10-stay-silent`,
     `feat/d5-t11-context-chunker`, `feat/d5-t13-bus-kinds`, `feat/d5-t14-event-inlet`;
   - embeddings-tumbler: `feat/still-strip` (worktree `d5-still-strip`), a pull request of its own.
+- **State on 2026-12-13, about 01:00:** all of wave 1 is built and merged on the local branches
+  above; nothing is pushed and no pull request is open.
+  - culture-agents `runs/d5-wave1` (0.22.0): `t1` (`docs/d5/ask-path-probe.md`: both harnesses
+    ask, hold and take an answer; the D2 record already said so; lapse `l5` is proposed and is the
+    owner's to confirm), `t3`, `t5` (two posts are live: a comment on embodiment issue 130 and
+    embeddings-tumbler issue 15). Full suite 2654 passed, 19 skipped.
+  - embodiment `feat/d5-runs-and-arrivals`: `t8`, `t9`, `t10`, `t11`, `t13`, `t14` and the record
+    of `t2` (`docs/live-test-results/2026-12-13-web-push-probe.md`: the push reached the owner's
+    phone, the worker updated). Full suite 5253 passed, 2 skipped; web 629 passed (one chat test
+    failed twice under a load average of 48 and passed when the machine was quiet). No version
+    bump there yet.
+  - embeddings-tumbler `feat/still-strip`: `t6`, version 0.14.0, one commit.
+  - Reviews before the pull requests: OpenCode cortex, 45-minute budget, at most two at a time.
+    The embodiment and embeddings-tumbler reviews were started at 00:41; culture-agents is next.
+  - Wave 2: `t4` (opus) is running in worktree `d5-t4-ask-path`, branch `runs/d5-t4-ask-path`,
+    cut from `runs/d5-wave1`; its live run per harness is the main agent's, recorded in
+    `docs/d5/ask-path-live.md`. `t7` waits for the culture-agents pull request to merge, so the
+    cited client can name a commit on main.
+  - The interfaces the wave 1 agents built (for later briefs) are in the acceptance directory,
+    `d5-briefs/reports/wave1-interfaces.md`.
+  - The push probe borrowed the third example site's tunnel with the owner's go; that site was
+    stopped for the test and is running again. The probe's branch in embodiment is
+    `probe/d5-web-push` (worktree `d5-t2-push-probe`, removable).
 - **Merging:** task agents commit and never push. The main agent merges each task branch into
   the repository's branch above after the task's tests pass before and after, removes the
   worktree, and opens the pull request; the version is bumped once per pull request.
