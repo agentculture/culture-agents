@@ -33,6 +33,10 @@ HERMETIC = {
 }
 
 
+if str(MODULE_PATH.parent) not in sys.path:  # the second cited file sits beside the first
+    sys.path.insert(0, str(MODULE_PATH.parent))
+
+
 def load_module() -> ModuleType:
     spec = importlib.util.spec_from_file_location("control_client_under_test", MODULE_PATH)
     assert spec is not None and spec.loader is not None
@@ -46,6 +50,14 @@ def load_module() -> ModuleType:
 def cc() -> ModuleType:
     """The reference client module."""
     return load_module()
+
+
+@pytest.fixture(scope="session")
+def ce() -> ModuleType:
+    """The event-follow module, cited together with the client."""
+    import control_events
+
+    return control_events
 
 
 @pytest.fixture

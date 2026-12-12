@@ -159,3 +159,104 @@ def test_the_result_of_a_run_that_wrote_text_has_a_final_message(real_client, re
     final = real_client.result(done.run["id"]).get("final_message")
     assert isinstance(final, str)
     assert final != ""
+
+
+# -- steer, answer, list and the event read against the real core (D5) -------------------------
+
+ASK = "ask: which name?\nfiles: named.txt"
+STEERED = "files: late.txt"
+
+
+def wait_for_question(client, run_id: str, seconds: float = 20.0) -> dict:
+    deadline = time.monotonic() + seconds
+    while True:
+        pending = client.show(run_id).get("pending_questions") or []
+        if pending or time.monotonic() > deadline:
+            return pending[0]
+        time.sleep(0.1)
+
+
+def test_steer_with_the_token_is_accepted_and_a_repeated_key_takes_effect_once(
+    real_client, real_core
+) -> None:
+    done, _ = submit(real_client, real_core, HANG)
+    wait_for_state(real_client, done.run["id"], {"running"})
+    first = real_client.steer(
+        done.run["id"], STEERED, run_token=done.run_token, idempotency_key="steer-1"
+    )
+    again = real_client.steer(
+        done.run["id"], STEERED, run_token=done.run_token, idempotency_key="steer-1"
+    )
+    assert first["action"]["kind"] == "steer"
+    assert again["replayed"] is True
+    assert again["action"]["id"] == first["action"]["id"]
+    real_client.cancel(done.run["id"], without_token=True)
+
+
+def test_steer_with_a_wrong_token_is_denied_with_the_cores_code(cc, real_client, real_core) -> None:
+    done, _ = submit(real_client, real_core, HANG)
+    wrong = "B" * 43
+    with pytest.raises(cc.CoreRefused) as caught:
+        real_client.steer(done.run["id"], "x", run_token=wrong)
+    assert caught.value.code == "denied"
+    assert wrong not in str(caught.value)
+    real_client.cancel(done.run["id"], without_token=True)
+
+
+def test_answer_a_question_of_the_stub_and_the_run_succeeds(real_client, real_core) -> None:
+    done, _ = submit(real_client, real_core, ASK)
+    asked = wait_for_question(real_client, done.run["id"])
+    accepted = real_client.answer(
+        done.run["id"], asked["id"], run_token=done.run_token, answer="blue"
+    )
+    assert accepted["action"]["kind"] == "answer"
+    assert wait_for_state(real_client, done.run["id"], TERMINAL)["state"] == "succeeded"
+
+
+def test_a_second_answer_to_the_same_question_is_a_conflict(cc, real_client, real_core) -> None:
+    done, _ = submit(real_client, real_core, ASK)
+    asked = wait_for_question(real_client, done.run["id"])
+    real_client.answer(
+        done.run["id"], asked["id"], run_token=done.run_token, answer="blue", idempotency_key="a-9"
+    )
+    with pytest.raises(cc.CoreRefused) as caught:
+        real_client.answer(
+            done.run["id"],
+            asked["id"],
+            run_token=done.run_token,
+            answer="blue",
+            idempotency_key="a-9",
+        )
+    assert caught.value.code in {"conflict", "invalid"}
+
+
+def test_list_runs_names_the_run_and_filters(real_client, real_core) -> None:
+    done, _ = submit(real_client, real_core, FILES)
+    wait_for_state(real_client, done.run["id"], TERMINAL)
+    listed = real_client.list_runs(state="succeeded", agent_id=AGENT, limit=10)
+    assert done.run["id"] in [run["id"] for run in listed["runs"]]
+    assert real_client.list_runs(state="cancelled")["runs"] == []
+
+
+def test_the_events_after_a_cursor_resume_from_the_last_one(ce, real_client, real_core) -> None:
+    done, _ = submit(real_client, real_core, FILES)
+    wait_for_state(real_client, done.run["id"], TERMINAL)
+    everything = list(ce.follow_events(real_client, done.run["id"], poll=0.05))
+    cursors = [e["cursor"] for e in everything]
+    assert cursors == list(range(1, len(everything) + 1))
+    assert everything[-1]["data"]["to"] == "succeeded"
+    middle = cursors[len(cursors) // 2]
+    rest = list(ce.follow_events(real_client, done.run["id"], after=middle, limit=2, poll=0.05))
+    assert [e["cursor"] for e in rest] == cursors[middle:]
+    page = real_client.read_events(done.run["id"], after=middle, limit=1)
+    assert [e["cursor"] for e in page["events"]] == [middle + 1]
+
+
+def test_the_follow_of_a_live_run_ends_when_the_run_is_cancelled(
+    ce, real_client, real_core
+) -> None:
+    done, _ = submit(real_client, real_core, HANG)
+    wait_for_state(real_client, done.run["id"], {"running"})
+    real_client.cancel(done.run["id"], run_token=done.run_token)
+    events = list(ce.follow_events(real_client, done.run["id"], poll=0.05))
+    assert events[-1]["data"]["to"] == "cancelled"
