@@ -22,10 +22,10 @@ slug: `d5-embodiment-integration` · status: `exported` · from frame: `d5-embod
 
 ### t3 — culture-agents: the reference client gains steer, answer, list and the event stream read
 
-- instruction: Tests first, in reference/python-client/tests. Keep the file under 400 lines: split the event read into a second module if needed and say in the README that both files are cited together. Contract version stays 4.2 unless the ask path task bumps it.
+- instruction: Tests first, in `reference/python-client/tests`. Keep the file under 400 lines: split the event read into a second module if needed and say in the README that both files are cited together. Contract version stays 4.2 unless the ask path task bumps it.
 - covers: c4, h3
 - acceptance:
-  - reference/python-client/`control_client.py` has steer, answer, `list_runs` and an event read that returns events after a cursor and can resume; steer and answer carry the run token and an idempotency key and retry with the same key
+  - `reference/python-client/control_client.py` has steer, answer, `list_runs` and an event read that returns events after a cursor and can resume; steer and answer carry the run token and an idempotency key and retry with the same key
   - The module imports only the standard library and its tests run against the contract fixtures and a core with the stub harness
   - Obligation o5 holds, by test
 

@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - D4 is recorded as accepted by the owner on 2026-12-12 in `docs/d4/acceptance.md`, the D4 delivery summary and the five prompt files; what its record lists as NOT VERIFIED stays so.
 - The handoff note starts with D5.
+- `sonar-project.properties`: the design files in `docs/d5/design/` are left out of the duplication measure (they are still analysed for issues), and a comment says that `sonar.sources` and `sonar.tests` have no effect on SonarCloud's scanner, which analyses the whole repository.
 
 ## [0.21.3] - 2026-12-12
 

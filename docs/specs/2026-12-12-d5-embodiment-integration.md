@@ -17,7 +17,7 @@
 
 ## Requirements
 
-- The reference client in reference/python-client/`control_client.py` gains what embodiment needs beyond D4: today it has submit, show, result and cancel only (lines 283-332), and no steer, answer, run list or event stream read
+- The reference client in `reference/python-client/control_client.py` gains what embodiment needs beyond D4: today it has submit, show, result and cancel only (lines 283-332), and no steer, answer, run list or event stream read
   - honesty: The reference client's steer, answer, list and event stream read are tested against the contract fixtures and against a core with the stub harness, and the module still imports only the standard library
 - Embodiment learns of a run's end, question or failure by reading the per-run event stream or by polling, since the control API has no stream across runs and no callback (contract/README.md route table: runs.attach is per run; docs/d4/callers.md 'Not built': a callback or a blocking read)
   - honesty: Gwen's lane reads events by cursor from the core for every run in her run book, and a test shows an end, a question and a failure each produce one arrival
