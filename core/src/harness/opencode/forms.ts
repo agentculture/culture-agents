@@ -27,13 +27,16 @@ interface KeptField {
 /** What the driver keeps of one form: its fields by key. */
 export type KeptForm = Map<string, KeptField>;
 
+/** The field type of a question that takes several answers. */
+const MULTISELECT = "multiselect";
+
 const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 /** One field as a question, or null when the field is of a type this driver does not answer. */
 function fieldPart(field: Record<string, unknown>): { part: AskPart; kept: KeptField } | null {
   const type = field["type"];
-  if (type !== "string" && type !== "multiselect") return null;
+  if (type !== "string" && type !== MULTISELECT) return null;
   const key = str(field["key"]);
   if (key === "") return null;
   const options = (Array.isArray(field["options"]) ? field["options"] : []).filter(isObject);
@@ -49,7 +52,7 @@ function fieldPart(field: Record<string, unknown>): { part: AskPart; kept: KeptF
   const freeText = field["custom"] === true || (type === "string" && choices.length === 0);
   if (!freeText && choices.length === 0) return null;
   const text = str(field["description"]) || str(field["title"]) || key;
-  return { part: { key, text, choices, free_text: freeText, multiple: type === "multiselect" }, kept: { multiple: type === "multiselect", values } };
+  return { part: { key, text, choices, free_text: freeText, multiple: type === MULTISELECT }, kept: { multiple: type === MULTISELECT, values } };
 }
 
 /** A question form's parts, or why it is not raised. */

@@ -168,7 +168,7 @@ behaviour inside 3.0, without another bump.
 | `replayed` and `warnings` on the submit response; a replayed run need not be `queued` | `submit_response` | both optional | t6 (`replayed`, built), t17 (`warnings`, built) |
 | `replayed` on the accepted action response | `accepted_response` | optional | t6 (built) |
 | `runs.submit` may answer `conflict` and `limit_reached` | route | | t6 (`conflict`, built), t8 (`limit_reached`, built) |
-| `answer`, `reconnect` and `worktree_isolation` may be reported as supported | capability document | `reconnect` and `worktree_isolation` are reported supported; `answer` is reported supported by the stub harness only, whose driver asks | t13 (built), t9 (built), t8 (built) |
+| `answer`, `reconnect` and `worktree_isolation` may be reported as supported | capability document | `reconnect` and `worktree_isolation` are reported supported; `answer` is reported supported by the stub harness, and by Claude Code and OpenCode while their driver's ask-path constant is on (D5 t4) | t13 (built), t9 (built), t8 (built) |
 | `limits`, `active_runs` and `admission` on the capability document | capability document | all optional | t17, built |
 | `placement` may be reported as supported | capability document | every harness of this core reports it unsupported, with its reason | t30, *shape only* (planned, part two) |
 | `admission_held`: a new error code (HTTP 429, exit 1, retryable) with a required `signal` naming the signal (`heat` or `gateway`), its `state` (`hold` or `unknown`) and `observed_at` | error, `runs.submit` | `signal` is required with this code and forbidden with any other; only the remote submit route returns it (t24) | t30, *shape only* (planned, part two) |
@@ -842,9 +842,9 @@ Notes:
 - `agents.list` includes every harness capability document, so one call can
   serve `agents agents list --json`.
 - `runs.answer` is refused as `unsupported`, capability `answer`, for a run
-  whose harness cannot ask: today Claude Code and OpenCode, whose drivers do
-  not raise questions yet. It is accepted for a harness that can (built, t13):
-  today the stub harness.
+  whose harness cannot ask. It is accepted for a harness that can (built, t13):
+  the stub harness, and Claude Code and OpenCode (built, D5 t4; a driver whose
+  live run failed is set back to unsupported).
 
 ### Order of checks
 
@@ -1161,12 +1161,39 @@ Deduplication is built (t6) for `runs.submit`, `runs.steer` and
 ## Operator questions
 
 Built (t13). The stub harness asks (a task line `ask:` or `approval:`), so
-the path can be exercised without a real harness. Claude Code and OpenCode
-report `answer` unsupported: the probe of plan task t1
-(`docs/d2/probe-approvals.md`) shows both harnesses can ask and take one
-answer in the same turn, held for up to 5 minutes, but their drivers here do
-not raise questions yet. A 12 hour hold inside a real harness was not
-measured.
+the path can be exercised without a real harness. The Claude Code and OpenCode
+drivers ask too (built, D5 task t4; the live run per harness is recorded in `docs/d5/ask-path-live.md`),
+following the probes (`docs/d2/probe-approvals.md`, `docs/d5/ask-path-probe.md`).
+No contract shape changed for them:
+
+- **Claude Code.** The model's AskUserQuestion reaches the driver as an
+  `askUserQuestions` tool call, and the adapter's stream ends with finish
+  reason `tool-calls`. Each question of the call is one `question` (`text` is
+  the question, or its header when it has none; `choices` are the call's
+  options with their own ids; `free_text` as the call allows it, and always
+  when it offers no option; `multiple` from `allowMultiple`). Once every
+  question of the call has its answer, the driver continues the same turn with
+  the tool's result: per question, the picked choice ids and the free text.
+  Free text given together with choices reaches the model as the choices'
+  labels followed by the text.
+- **OpenCode.** The model's `question` tool makes the server hold a form
+  (`metadata.kind` `question`); the driver reads it from the event stream and
+  from the session's form list each time the stream connects. Each field is
+  one `question` (`text` is the field's description, else its title;
+  `choices` are its options, ids `c1`, `c2`, ...; `free_text` when the field
+  accepts its own answer; `multiple` for a `multiselect` field). Once every
+  field has its answer, the driver sends the form's reply: the picked option's
+  value or the text for a single field (the value then the text when both are
+  given), the values and the text for a `multiselect` field. A form that is
+  not a question is not raised and is logged as a diagnostic; a form answered
+  or cancelled on the server withdraws its questions.
+- Neither driver raises a tool approval (`kind: approval`): both keep their
+  allow-everything permissions. While a question waits, a steer to such a run
+  is refused (not delivered, `unavailable`) and a cancel ends the run.
+- A question waits in the worker process and in the harness's session, so a
+  core restart keeps it and a worker that ends takes it with the run. A 12
+  hour hold inside a real harness was not measured (the longest was 5
+  minutes).
 
 - A run asks by appending `run.question` to its log. The `question` has an
   id, a `kind`, `text`, the `choices` the harness offers, whether free text
@@ -1245,7 +1272,7 @@ until its driver does it.
 
 | Capability | How a client meets the refusal today | Built by |
 | --- | --- | --- |
-| `answer` (operator questions) | supported by the stub; Claude Code and OpenCode: `POST .../answer` → `unsupported` | t13 (built) |
+| `answer` (operator questions) | supported by the stub, Claude Code and OpenCode; a harness whose driver cannot ask: `POST .../answer` → `unsupported` | t13 (built), D5 t4 (built) |
 | `reconnect` (live control after a core restart) | steer or cancel a run with `live_control: false` → `unsupported` | t9 (built) |
 | `worktree_isolation` (concurrent runs in one repository) | reported supported by every harness; there is no refusal | t8 (built) |
 | `placement` (multi-host) | reported unsupported by every harness; submit for an agent on another node → `unsupported` | part two **(planned, part two)**; the shape is from t30 |

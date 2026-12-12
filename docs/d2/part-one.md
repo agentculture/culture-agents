@@ -21,7 +21,7 @@ retry. The **operator** is the person who owns the host and sets its limits.
 | A restarted core read a surviving worker's state but could not steer, cancel or attach; `reconnectWorker` was only called by tests | The core rebuilds live control of every surviving worker at start; a live worker that does not answer keeps its logged state with `live_control: false` and is retried | `core/src/runs/reattach.ts`, `core/src/runs/service.ts` (`reconcile`) |
 | A second submit to a repository with an active run was refused as `busy` | No implicit limit. An operator may configure limits; a submit past one is refused as `limit_reached` | `core/src/runs/limits.ts` |
 | The idempotency key was stored on the run and never compared | A repeated key takes effect once; a changed request with the same key is `conflict`; keys survive a restart | `core/src/store/idempotency.ts` |
-| `answer` was always refused as unsupported | A run can ask its operator a question; it waits on disk and is answered once, after a restart too (stub harness only, see gaps) | `core/src/worker/questions.ts` |
+| `answer` was always refused as unsupported | A run can ask its operator a question; it waits on disk and is answered once, after a restart too (the stub harness; Claude Code and OpenCode since D5, see gaps) | `core/src/worker/questions.ts` |
 | A run started from whatever the repository held at start | The base commit is resolved and recorded at accept time | `core/src/runs/base-commit.ts` |
 | No store version, no retention, one unreadable run could break a listing | `store.json` schema version, retention of finished runs (30 days by default), startup cleanup, unreadable runs skipped by listing | `core/src/store/` |
 | No branch tooling | Finished `runs/<id>` branches can be listed and removed, with evidence (a remote-tracking copy of a run branch is never evidence) | `core/src/runs/branches.ts` |
@@ -88,9 +88,12 @@ is no `artifacts` route or verb at all (planned). A test asserts all four:
 
 ## Gaps, stated plainly
 
-- Operator questions work end to end only with the stub harness. The Claude Code and
-  OpenCode drivers have no ask path and report `answer` as unsupported; the owner has
-  not yet decided on a follow-up.
+- Operator questions: the stub harness asks, and since D5 (task t4) the Claude Code and
+  OpenCode drivers ask too: the model's own question (Claude Code's AskUserQuestion, OpenCode's
+  question tool) becomes one question per question it holds, and the answers go back into the
+  same turn. Tool approvals are not raised (both drivers keep allow-all permissions). Built and
+  tested with the probe runs' recordings and with fakes through a core restart; the live run per harness is recorded in `docs/d5/ask-path-live.md`.
+  While a question waits, a steer to a Claude Code or OpenCode run is refused.
 - No hold of 12 hours was measured; the longest measured hold was 5 minutes
   (`docs/d2/probe-approvals.md`).
 - The capability report reads the heat signal (checked against a real signal file on 1
