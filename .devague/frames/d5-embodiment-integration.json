@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-12T17:33:26Z",
-  "updated": "2026-12-12T19:19:47Z",
+  "updated": "2026-12-12T22:13:40Z",
   "claims": [
     {
       "id": "c1",
@@ -2201,6 +2201,19 @@
       ],
       "origin": "llm",
       "status": "approved"
+    },
+    {
+      "id": "l5",
+      "code": "assumption-for-measurement",
+      "what": "The scope survey and park v1 said the Claude Code driver's approvals and questions were never verified; docs/d2/probe-approvals.md (2026-11-26) records both harnesses asking, holding and taking an answer. I read decision 1 in docs/d0/decisions.md, whose text is older, and did not search the D2 records",
+      "skipped_check": "a search of docs/ for an existing probe of the ask path before parking it as unknown",
+      "refs": [
+        "v1",
+        "t1",
+        "docs/d5/ask-path-probe.md"
+      ],
+      "origin": "llm",
+      "status": "proposed"
     }
   ],
   "obligations": [
