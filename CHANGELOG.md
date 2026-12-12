@@ -11,6 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The D5 spec, confirmed by the owner on 2026-12-12: `docs/specs/2026-12-12-d5-embodiment-integration.md` (embodiment integration: runs from Gwen by voice and text, arrivals relayed by culture-rules, issue 90, web push, the still embeddings strip), with its frame, its challenge pass, 16 obligations and 4 lapses under `.devague/`.
 - The design of Gwen's page for D5 as five files in `docs/d5/design/`.
+- The D5 plan, confirmed by the owner on 2026-12-12: `docs/plans/2026-12-12-d5-embodiment-integration.md` (29 tasks in 13 waves) and the proposed split beside it, which the owner has not yet approved.
 
 ### Changed
 

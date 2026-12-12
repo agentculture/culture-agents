@@ -101,7 +101,19 @@ This is working state, not a design document. The authoritative records are:
 - The owner adjudicated the challenge pass ("confirmed all, as recommended, and accepted
   lapses"): `q17`, `q18` resolved, `c73` to `c86`, `h56` to `h68`, `o1` to `o16`, `l1` to `l4`
   confirmed; the spec was exported again. Pull request 41 (0.21.4) holds these records.
-- Next: `/spec-to-plan` on the frame (the owner asked for it with the pull request).
+- `/spec-to-plan` run on 2026-12-12: plan `d5-embodiment-integration`, 29 proposed tasks (`t1` to
+  `t29`) in 13 waves, 7 risks (`r1` to `r7`), all 136 targets covered. Repositories: embodiment
+  (`t2`, `t7` to `t25`), culture-agents (`t1`, `t3` to `t5`), embeddings-tumbler (`t6`), the live
+  culture-rules and the rig (`t26` to `t29`). `t15` to `t20` are a chain because they share
+  `embodiment/daemon/app.py`. The plan state is not committed (pull request 41 holds the spec).
+- The owner confirmed the 29 tasks ("confirm all, and /assign-to-workforce"); the plan is exported
+  (`docs/plans/2026-12-12-d5-embodiment-integration.md`) and the split is written with my proposal
+  (`docs/plans/2026-12-12-d5-embodiment-integration-split.md`): opus for `t4`, `t6`, `t10`, `t15`,
+  `t17`, `t19`; sonnet for the other subagent tasks; the main agent for the probes and the live
+  work (`t1`, `t2`, `t26` to `t29`). **No go is given**: the owner said "Wait for me to approve -
+  no go given yet. I want to see the assignment and think". Do not create a worktree or start an
+  agent before the owner approves the split.
+- Next: the owner's go or edits on the split; then wave 1.
 - Embodiment work is filed as issues there and built as part of this project (decision `c61` of
   D2); its checkout has uncommitted and untracked files that are not mine: do not touch them.
 - Still open from D4: the Claude token on the aarch64 machine (owner's step), the two nodes not
