@@ -135,3 +135,11 @@ As of 2026-12-12.
   beside it), a checkout of this repository, and an allow-list entry for the
   Claude Code harness on the test checkout (the list as it was is kept beside
   it).
+
+## The owner's acceptance (2026-12-12)
+
+The owner accepted D4 on 2026-12-12. What "NOT VERIFIED" above lists stays
+NOT VERIFIED: a real harness on aarch64, two nodes racing and the store's own
+member list. The two nodes that are not on the culture-rules release wait
+until after D5 (owner decision, 2026-12-11), and a run's question inside a
+workflow is not built (planned).

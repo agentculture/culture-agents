@@ -130,5 +130,5 @@ Updated 2026-12-11, late evening, after the owner asked to close the open list.
 - Not built (planned): a run's question inside a workflow (decision E); the Jira conversation's move (decision G).
 - The rollout guide does not check that the wheel carries the web app, and `rollout verify` does not load the site: worth a guard in culture-rules.
 - The owner approved lapses `l2` to `l11`, evidence `e1` to `e24`, obligations `o18` to `o21` and delta `b1` on 2026-12-11. Evidence `e25` was filed after that and is proposed.
-- The owner has not yet accepted D4.
+- The owner accepted D4 on 2026-12-12, with the items above still NOT VERIFIED, deferred or not built.
 - The test actors, workflows and run branches were removed on 2026-12-12. Left on the machines: see "Left behind" in `docs/d4/acceptance.md`.

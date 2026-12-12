@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gwen: the runs view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#00684a}a:hover{color:#004d37}
+button{font:inherit;cursor:pointer}
+input{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 960px; background: #faf5e8; color: #12301f; font-family: 'Albert Sans', 'Segoe UI', system-ui, sans-serif; font-size: 15.5px; line-height: 1.5; display: flex; flex-direction: column">
+
+<header style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 20px; border-bottom: 1px solid #e8dfc8; background: #fffcf3">
+<div style="font-weight: 700; font-size: 19px; letter-spacing: -0.01em">Gwen</div>
+<nav aria-label="Views" style="display: flex; gap: 4px; background: #f2ead5; padding: 4px; border-radius: 999px; flex-wrap: wrap">
+<a href="Main.dc.html" style="padding: 8px 16px; border-radius: 999px; color: #4b5d50; font-weight: 600; text-decoration: none">Ask</a>
+<a href="#runs" aria-current="page" style="padding: 8px 16px; border-radius: 999px; background: #fffcf3; color: #12301f; font-weight: 600; text-decoration: none; box-shadow: 0 1px 2px rgba(18,48,31,.08); display: inline-flex; align-items: center; gap: 7px">Runs <svg width="9" height="9" viewBox="0 0 9 9" style="flex: none"><title>1 waiting</title><circle cx="4.5" cy="4.5" r="4.5" fill="#b56a00"></circle></svg></a>
+<a href="#library" style="padding: 8px 16px; border-radius: 999px; color: #4b5d50; font-weight: 600; text-decoration: none">Library</a>
+<a href="#todos" style="padding: 8px 16px; border-radius: 999px; color: #4b5d50; font-weight: 600; text-decoration: none">To-dos</a>
+<a href="#stats" style="padding: 8px 16px; border-radius: 999px; color: #4b5d50; font-weight: 600; text-decoration: none">Stats</a>
+<a href="#personas" style="padding: 8px 16px; border-radius: 999px; color: #4b5d50; font-weight: 600; text-decoration: none">Personas</a>
+</nav>
+<span style="margin-left: auto; display: inline-flex; align-items: center; gap: 7px; color: #4b5d50; font-size: 14px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #00684a"></span>Core</span>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<section aria-label="Runs" style="flex: 1 1 360px; max-width: 480px; border-right: 1px solid #e8dfc8; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0 0 6px; font-size: 24px; letter-spacing: -0.01em">Runs</h1>
+
+<a href="#r1" aria-current="true" style="display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 12px; border-radius: 12px; border: 1px solid #12301f; background: #fffcf3; color: #12301f; text-decoration: none">
+<svg width="10" height="10" viewBox="0 0 10 10" style="flex: none"><title>Waiting</title><circle cx="5" cy="5" r="5" fill="#b56a00"></circle></svg><b>Notes column</b><span style="font-size: 13px">3 min</span>
+<span></span><span style="font-size: 13px; color: #4b5d50">Waiting · Claude Code · culture-library</span><span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">c41e</span>
+</a>
+<a href="#r2" style="display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 12px; border-radius: 12px; border: 1px solid #e8dfc8; background: #fffcf3; color: #12301f; text-decoration: none">
+<svg width="10" height="10" viewBox="0 0 10 10" style="flex: none"><title>Running</title><circle cx="5" cy="5" r="5" fill="#00684a"></circle></svg><b>Manifest and service worker</b><span style="font-size: 13px; color: #4b5d50">12 min</span>
+<span></span><span style="font-size: 13px; color: #4b5d50">Running · OpenCode · embodiment</span><span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">92b0</span>
+</a>
+<a href="#r3" style="display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 12px; border-radius: 12px; border: 1px solid #e8dfc8; background: #fffcf3; color: #12301f; text-decoration: none">
+<svg width="10" height="10" viewBox="0 0 10 10" style="flex: none"><title>Done</title><circle cx="5" cy="5" r="3.75" fill="none" stroke="#00684a" stroke-width="2.5"></circle></svg><b>Flaky test</b><span style="font-size: 13px; color: #4b5d50">now</span>
+<span></span><span style="font-size: 13px; color: #4b5d50">Done · OpenCode · culture-rules · 2 commits</span><span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">7f3a</span>
+</a>
+<a href="#r4" style="display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 12px; border-radius: 12px; border: 1px solid #e8dfc8; background: #fffcf3; color: #12301f; text-decoration: none">
+<svg width="10" height="10" viewBox="0 0 10 10" style="flex: none"><title>Failed</title><circle cx="5" cy="5" r="5" fill="#b3261e"></circle></svg><b>Reader fonts</b><span style="font-size: 13px; color: #4b5d50">Fri</span>
+<span></span><span style="font-size: 13px; color: #4b5d50">Failed · OpenCode · xteink · deadline</span><span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">05aa</span>
+</a>
+<a href="#r5" style="display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 12px; border-radius: 12px; border: 1px solid #e8dfc8; background: #fffcf3; color: #12301f; text-decoration: none">
+<svg width="10" height="10" viewBox="0 0 10 10" style="flex: none"><title>Stopped</title><circle cx="5" cy="5" r="3.75" fill="none" stroke="#6f7868" stroke-width="2.5"></circle></svg><b>Week's recordings</b><span style="font-size: 13px; color: #4b5d50">Fri</span>
+<span></span><span style="font-size: 13px; color: #4b5d50">Stopped · Claude Code · pocketsync</span><span style="font-family: ui-monospace, Menlo, monospace; font-size: 13px">e310</span>
+</a>
+
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: #4b5d50; border-top: 1px solid #e8dfc8; padding-top: 10px">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #b56a00"></span>Waiting</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #00684a"></span>Running</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; border: 2px solid #00684a; box-sizing: border-box"></span>Done</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #b3261e"></span>Failed</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; border: 2px solid #6f7868; box-sizing: border-box"></span>Stopped</span>
+</div>
+</section>
+
+<section aria-label="Run" style="flex: 999 1 560px; min-width: 0; padding: 20px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<svg width="12" height="12" viewBox="0 0 12 12" style="flex: none"><title>Waiting</title><circle cx="6" cy="6" r="6" fill="#b56a00"></circle></svg>
+<h2 style="margin: 0; font-size: 20px">Notes column</h2>
+<span style="font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: #4b5d50">c41e</span>
+<span style="font-size: 14px; color: #4b5d50">Claude Code · culture-library · <a href="Main.dc.html" style="font-weight: 600">Flaky test, heat pumps</a></span>
+<button type="button" style="margin-left: auto; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #c9bd9d; background: #fffcf3; color: #12301f; font-weight: 600">Stop</button>
+</div>
+
+<section aria-label="Question" style="border: 1px solid #12301f; background: #fffcf3; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><b>Question</b><span style="font-size: 13px; color: #4b5d50">3 min · expires 21:58</span></div>
+<blockquote style="margin: 0; padding: 10px 14px; background: #f2ead5; border-radius: 8px">The migration drops the old column. Keep a copy of it for one release?</blockquote>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #12301f; background: #fffcf3; color: #12301f; font-weight: 600">Keep</button>
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #12301f; background: #fffcf3; color: #12301f; font-weight: 600">Drop</button>
+<label for="ans2" style="position: absolute; left: -9999px">Answer</label>
+<input id="ans2" type="text" placeholder="Answer" style="flex: 1 1 220px; min-width: 0; min-height: 44px; border: 1px solid #c9bd9d; border-radius: 10px; background: #fffcf3; padding: 0 12px; color: #12301f">
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: #12301f; color: #ffffff; font-weight: 600">Send</button>
+</div>
+</section>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<label for="steer2" style="position: absolute; left: -9999px">Steer</label>
+<input id="steer2" type="text" placeholder="Steer" style="flex: 1 1 260px; min-width: 0; min-height: 44px; border: 1px solid #c9bd9d; border-radius: 10px; background: #fffcf3; padding: 0 12px; color: #12301f">
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #12301f; background: #fffcf3; color: #12301f; font-weight: 600">Send</button>
+</div>
+
+<section aria-label="History" style="display: flex; flex-direction: column">
+<h3 style="margin: 0 0 8px; font-size: 16px">History</h3>
+<div style="display: grid; grid-template-columns: 10px 56px 92px minmax(0, 1fr); gap: 0 12px; align-items: center; font-size: 14px">
+<span style="width: 9px; height: 9px; border-radius: 50%; background: #b56a00"></span><span style="color: #4b5d50; padding: 8px 0">09:58</span><b>Question</b><span style="color: #4b5d50">chat · tone · push</span>
+<span style="width: 9px; height: 9px; border-radius: 50%; background: #12301f"></span><span style="color: #4b5d50; padding: 8px 0; border-top: 1px solid #e8dfc8">09:52</span><b style="padding: 8px 0; border-top: 1px solid #e8dfc8">Steered</b><span style="padding: 8px 0; border-top: 1px solid #e8dfc8">“Do not touch the search index.”</span>
+<span style="width: 9px; height: 9px; border-radius: 50%; background: #00684a"></span><span style="color: #4b5d50; padding: 8px 0; border-top: 1px solid #e8dfc8">09:41</span><b style="padding: 8px 0; border-top: 1px solid #e8dfc8">Running</b><span style="color: #4b5d50; padding: 8px 0; border-top: 1px solid #e8dfc8">sandbox</span>
+<span style="width: 9px; height: 9px; border-radius: 50%; background: #12301f"></span><span style="color: #4b5d50; padding: 8px 0; border-top: 1px solid #e8dfc8">09:41</span><b style="padding: 8px 0; border-top: 1px solid #e8dfc8">Asked</b><span style="color: #4b5d50; padding: 8px 0; border-top: 1px solid #e8dfc8">voice</span>
+</div>
+</section>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
