@@ -1,0 +1,40 @@
+{"t":"1.7s","type":"start"}
+{"t":"3.5s","type":"raw"}
+{"t":"3.5s","type":"raw"}
+{"t":"3.7s","type":"raw"}
+{"t":"4.8s","type":"start-step"}
+{"t":"4.8s","type":"tool-call","tool":"askUserQuestions","toolCallId":"toolu_019z84NhmzUJbw4XyHqRbK3p","providerExecuted":false,"input":"{\"allowPartialAnswers\":true,\"questions\":[{\"id\":\"question-1\",\"question\":\"Which colour should I use?\",\"header\":\"Colour\",\"options\":[{\"id\":\"option-1\",\"label\":\"red\",\"description\":\"Write \\\"red\\\" to colour.txt\"},{\"id\":\"option-2\",\"label\":\"green\",\"description\":\"Write \\\"green\\\" to colour.txt\"}],\"allowMultiple\":false,\"allowFreeForm\":true}]}"}
+{"t":"4.8s","type":"raw"}
+{"t":"4.8s","type":"finish-step"}
+{"t":"4.8s","type":"finish","finishReason":"tool-calls"}
+{"t":"4.8s","streamEnded":true,"finish":"tool-calls","turnState":"awaiting-tool-result","approvals":0,"questions":1}
+{"t":"4.9s","state":"held, before the answer","files":"README","claudeProcesses":3}
+{"t":"24.9s","state":"held, after the wait","files":"README","claudeProcesses":3}
+{"t":"24.9s","answer":{"toolApprovalContinuations":[],"toolResultContinuations":[{"type":"tool-result","toolCallId":"toolu_019z84NhmzUJbw4XyHqRbK3p","toolName":"askUserQuestions","output":{"type":"json","value":{"action":"answered","answers":{"question-1":{"optionIds":[],"freeform":"ultraviolet-7341"}}}}}]}}
+{"t":"24.9s","type":"start"}
+{"t":"25.0s","type":"raw"}
+{"t":"25.8s","type":"start-step"}
+{"t":"25.8s","type":"reasoning-start"}
+{"t":"27.0s","type":"reasoning-end"}
+{"t":"27.0s","type":"tool-input-start"}
+{"t":"27.0s","type":"tool-input-delta"}
+{"t":"27.0s","type":"tool-input-delta"}
+{"t":"27.0s","type":"tool-input-delta"}
+{"t":"27.0s","type":"tool-input-delta"}
+{"t":"27.0s","type":"tool-input-delta"}
+{"t":"27.0s","type":"tool-call","tool":"write","toolCallId":"toolu_01XRh23chiW2Jhs9AxYodS7i","providerExecuted":true,"input":"{\"file_path\":\"colour.txt\",\"content\":\"ultraviolet-7341\"}"}
+{"t":"27.0s","type":"tool-input-end"}
+{"t":"27.0s","type":"raw"}
+{"t":"27.1s","type":"tool-result","tool":"write","toolCallId":"toolu_01XRh23chiW2Jhs9AxYodS7i","output":"{\"type\":\"create\",\"filePath\":\"colour.txt\",\"content\":\"ultraviolet-7341\",\"structuredPatch\":[],\"originalFile\":null,\"userModified\":false}"}
+{"t":"27.1s","type":"finish-step"}
+{"t":"27.1s","type":"raw"}
+{"t":"27.9s","type":"start-step"}
+{"t":"27.9s","type":"text-start"}
+{"t":"27.9s","type":"text-end"}
+{"t":"27.9s","type":"raw"}
+{"t":"27.9s","type":"finish-step"}
+{"t":"28.4s","type":"finish","finishReason":"stop"}
+{"t":"28.4s","streamEnded":true,"finish":"stop","turnState":"idle","approvals":0,"questions":0}
+{"t":"28.4s","state":"after the turn","files":"README colour.txt","claudeProcesses":2}
+{"t":"28.5s","finalText":"done","approvedTxt":"","colourTxt":"ultraviolet-7341","raised":1,"answered":1,"heldClean":true}
+{"t":"37.4s","result":"PASS"}
