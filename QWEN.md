@@ -92,7 +92,9 @@ without chat.
   - A run's question inside a workflow is not built (planned).
   - `agents doctor` has a `sandbox` check that says when OpenShell is not set up; `docs/openshell-install.md` gives the install route (run in full on x86_64; on aarch64 up to the providers). The run image is built without the Claude bridge's compatibility copy unless `--claude-compat` is given: the repo's provider profile does not allow that copy's path.
 
-**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), D5 and D6, `pause`,
+- D5 (embodiment integration; spec `docs/specs/2026-12-12-d5-embodiment-integration.md`, plan beside it in `docs/plans/`) is being built since 2026-12-13. In this repository so far: the reference client in `reference/python-client/` has steer, answer, `list_runs` and an event read that resumes from a cursor (two files, cited together), `docs/d5/callers.md` says what Gwen and a relay author may rely on, Decision 5 is closed in `docs/d0/decisions.md`, and `docs/d5/ask-path-probe.md` records that Claude Code and OpenCode can each raise a question, hold it and take one answer (one run each, 20 seconds). The ask path in the two drivers is not built (planned), and nothing of D5 is accepted.
+
+**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), the rest of D5 (planned), D6, `pause`,
 `resume` and delegation (both answer `unsupported`), `artifacts` (no route or
 verb) (planned), an ask path in the Claude Code and OpenCode drivers, Codex,
 chat code in the core (chat reaches a run only through culture-chat's run

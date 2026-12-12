@@ -100,7 +100,9 @@ host, part two across hosts) and D3 part one (D3 part two is built in culture-ch
   - A run's question inside a workflow is not built (planned).
   - `agents doctor` has a `sandbox` check that says when OpenShell is not set up; `docs/openshell-install.md` gives the install route (run in full on x86_64; on aarch64 up to the providers). The run image is built without the Claude bridge's compatibility copy unless `--claude-compat` is given: the repo's provider profile does not allow that copy's path.
 
-**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), D5 and D6, `pause`
+- D5 (embodiment integration; spec `docs/specs/2026-12-12-d5-embodiment-integration.md`, plan beside it in `docs/plans/`) is being built since 2026-12-13. In this repository so far: the reference client in `reference/python-client/` has steer, answer, `list_runs` and an event read that resumes from a cursor (two files, cited together), `docs/d5/callers.md` says what Gwen and a relay author may rely on, Decision 5 is closed in `docs/d0/decisions.md`, and `docs/d5/ask-path-probe.md` records that Claude Code and OpenCode can each raise a question, hold it and take one answer (one run each, 20 seconds). The ask path in the two drivers is not built (planned), and nothing of D5 is accepted.
+
+**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), the rest of D5 (planned), D6, `pause`
 and `resume` (both answer `unsupported`, as does delegation), `artifacts` (no
 route or verb) (planned), an ask path in the Claude Code and OpenCode drivers,
 Codex, and any chat code in the core (chat reaches a run only through
@@ -286,7 +288,7 @@ single-host spike: dispatch, inspect, steer and cancel without chat → **D2** f
 culture-rules integration → **D5** embodiment integration → **D6** migration
 and deprecation. D2 is built (part two accepted with the stub harness); D3 part one is built
 (`docs/d3/part-one.md`); D3 part two is built in culture-chat, exercised on one real machine and accepted by the owner on 2026-12-09
-(`docs/d3/part-two.md`); D4 is built and was run on one real machine (`docs/d4/acceptance.md`) and accepted by the owner on 2026-12-12; D5 has a confirmed spec (`docs/specs/2026-12-12-d5-embodiment-integration.md`, with the page design in `docs/d5/design/`) and nothing of it is built (planned); D6 is not built (planned).
+(`docs/d3/part-two.md`); D4 is built and was run on one real machine (`docs/d4/acceptance.md`) and accepted by the owner on 2026-12-12; D5 has a confirmed spec (`docs/specs/2026-12-12-d5-embodiment-integration.md`, with the page design in `docs/d5/design/`) and is being built since 2026-12-13 (the reference client's new verbs, the caller page and the ask path probe are on disk; the rest is planned); D6 is not built (planned).
 
 ## Code architecture (what exists today)
 
