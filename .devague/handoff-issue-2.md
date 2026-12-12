@@ -12,9 +12,33 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Start here (2026-12-12, evening): D5 is planned; the split waits for the owner's go
+## Start here (2026-12-13): D5 is being built; wave 1 is out
 
-**Do not start building.** The owner's last words on it: "Wait for me to approve - no go given
+**Gate 2 is passed.** The owner squash merged pull request 41 (0.21.4) and said "Let's go" to the
+split as proposed, on 2026-12-13. Cross-repository work in embodiment and embeddings-tumbler was
+approved for that session; a new session asks again before working there or in culture-rules.
+
+- **Wave 1 (started 2026-12-13):** `t1` and `t2` are the main agent's (`t2` needs the owner at
+  the phone); `t3`, `t5`, `t8`, `t9`, `t11`, `t13`, `t14` on sonnet and `t6`, `t10` on opus, one
+  task agent each, each in its own worktree.
+- **Branches and worktrees** (all under the sibling directory named `.worktrees.` plus the
+  repository's name):
+  - culture-agents: the wave's branch `runs/d5-wave1` (worktree `d5-wave1`; `t1` and the records
+    are written there), task branches `runs/d5-t3-client` and `runs/d5-t5-callers`;
+  - embodiment: the delivery's branch `feat/d5-runs-and-arrivals` (worktree `d5`), task branches
+    `feat/d5-t8-run-book`, `feat/d5-t9-arrivals-store`, `feat/d5-t10-stay-silent`,
+    `feat/d5-t11-context-chunker`, `feat/d5-t13-bus-kinds`, `feat/d5-t14-event-inlet`;
+  - embeddings-tumbler: `feat/still-strip` (worktree `d5-still-strip`), a pull request of its own.
+- **Merging:** task agents commit and never push. The main agent merges each task branch into
+  the repository's branch above after the task's tests pass before and after, removes the
+  worktree, and opens the pull request; the version is bumped once per pull request.
+- **Briefs:** each task's text quoted from `devague plan waves --json`, with one rules file for
+  all agents, is kept in the acceptance directory outside the repository (`d5-briefs`), beside
+  the status page's source.
+
+## Earlier (2026-12-12, evening): D5 was planned and the split waited for the owner's go
+
+(Superseded on 2026-12-13 by the go above.) The owner's words then: "Wait for me to approve - no go given
 yet. I want to see the assignment and think." No worktree and no task agent exists. The next
 action is the owner's: a go, or edits to the split.
 
