@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The arrival entry and its dots</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#00684a}a:hover{color:#004d37}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1000px; height: 844px; box-sizing: border-box; padding: 32px 36px; background: #faf5e8; color: #12301f; font-family: 'Albert Sans', 'Segoe UI', system-ui, sans-serif; font-size: 14.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 18px">
+
+<div style="display: flex; align-items: baseline; gap: 14px">
+<h1 style="margin: 0; font-size: 26px; letter-spacing: -0.01em">Arrivals</h1>
+<span style="color: #4b5d50">One dot, one word.</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; background: #fffcf3; border: 1px solid #e8dfc8; border-radius: 12px; padding: 14px 16px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 700"><span style="width: 11px; height: 11px; border-radius: 50%; background: #b56a00"></span>Waiting</span><span style="font-size: 12.5px; color: #4b5d50">your decision</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 700"><span style="width: 11px; height: 11px; border-radius: 50%; background: #00684a"></span>Running</span><span style="font-size: 12.5px; color: #4b5d50">live, working</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 700"><span style="width: 11px; height: 11px; border-radius: 50%; border: 3px solid #00684a; box-sizing: border-box"></span>Done</span><span style="font-size: 12.5px; color: #4b5d50">ended well</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 700"><span style="width: 11px; height: 11px; border-radius: 50%; background: #b3261e"></span>Failed</span><span style="font-size: 12.5px; color: #4b5d50">ended badly</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 700"><span style="width: 11px; height: 11px; border-radius: 50%; background: #12301f"></span>Unread</span><span style="font-size: 12.5px; color: #4b5d50">not seen yet</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 700"><span style="width: 11px; height: 11px; border-radius: 50%; background: #00684a; opacity: .45"></span>Queued</span><span style="font-size: 12.5px; color: #4b5d50">Gwen has not read it</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 700"><span style="width: 11px; height: 11px; border-radius: 50%; border: 3px solid #6f7868; box-sizing: border-box"></span>Quiet</span><span style="font-size: 12.5px; color: #4b5d50">stopped, or no signal</span></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px">
+
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4b5d50">Question</div>
+<section style="border: 1px solid #12301f; background: #fffcf3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-height: 142px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #b56a00"></span><b>Question</b><span style="font-family: ui-monospace, Menlo, monospace; font-size: 12.5px">c41e</span><span style="margin-left: auto; font-size: 12.5px; color: #4b5d50">3 min</span></div>
+<blockquote style="margin: 0; padding: 6px 10px; background: #f2ead5; border-radius: 8px; font-size: 13.5px">Keep a copy of the old column for one release?</blockquote>
+<div style="display: flex; gap: 8px">
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #12301f; background: #fffcf3; color: #12301f; font-weight: 600">Keep</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #12301f; background: #fffcf3; color: #12301f; font-weight: 600">Drop</button>
+</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4b5d50">Answered</div>
+<section style="border: 1px solid #e8dfc8; background: #fffcf3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-height: 142px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #00684a"></span><b>Running</b><span style="font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: #4b5d50">c41e</span><span style="margin-left: auto; font-size: 12.5px; color: #4b5d50">10:02</span></div>
+<blockquote style="margin: 0; padding: 6px 10px; background: #f2ead5; border-radius: 8px; font-size: 13.5px">Keep a copy of the old column for one release?</blockquote>
+<div><span style="font-size: 12px; font-weight: 700; color: #4b5d50">You · voice</span> Keep a copy.</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4b5d50">Queued</div>
+<section style="border: 1px solid #e8dfc8; background: #fffcf3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-height: 96px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid #00684a; box-sizing: border-box"></span><b>Done</b><span style="font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: #4b5d50">7f3a</span><span style="font-size: 12.5px; color: #4b5d50">2 commits</span><span style="margin-left: auto; font-size: 12.5px; color: #4b5d50">now</span></div>
+<div style="display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: #4b5d50"><span style="width: 9px; height: 9px; border-radius: 50%; background: #00684a; opacity: .45"></span>Queued</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4b5d50">Replied</div>
+<section style="border: 1px solid #e8dfc8; background: #fffcf3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-height: 96px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #b3261e"></span><b>Newspaper failed</b><span style="font-size: 12.5px; color: #4b5d50">culture-rules</span><span style="margin-left: auto; font-size: 12.5px; color: #4b5d50">07:12</span></div>
+<div><span style="font-size: 12px; font-weight: 700; color: #00684a">Gwen</span> Page two timed out; page one was filed. Retry?</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4b5d50">Silent</div>
+<section style="border: 1px solid #e8dfc8; background: #fffcf3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-height: 76px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid #00684a; box-sizing: border-box"></span><b>Backup done</b><span style="font-size: 12.5px; color: #4b5d50">culture-rules</span><span style="margin-left: auto; font-size: 12.5px; color: #4b5d50">03:00</span></div>
+<div style="font-size: 13px; color: #4b5d50">Silent · routine</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4b5d50">Quiet</div>
+<section style="border: 1px solid #e8dfc8; background: #fffcf3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-height: 76px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid #6f7868; box-sizing: border-box"></span><b>Recording</b><span style="font-size: 12.5px; color: #4b5d50">pocketsync</span><span style="margin-left: auto; font-size: 12.5px; color: #4b5d50">06:40</span></div>
+<div style="font-size: 13px; color: #4b5d50">No tone · no push</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4b5d50">Failed</div>
+<section style="border: 1px solid #e8dfc8; background: #fffcf3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-height: 76px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #b3261e"></span><b>Failed</b><span style="font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: #4b5d50">05aa</span><span style="font-size: 12.5px; color: #4b5d50">deadline</span><a href="Runs.dc.html" style="margin-left: auto; font-weight: 600; font-size: 13.5px">Open</a></div>
+<div style="font-size: 13px; color: #4b5d50">Work kept on its branch</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #4b5d50">Proactive off</div>
+<section style="border: 1px dashed #a79c7e; background: #fffcf3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-height: 76px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #b3261e"></span><b>Newspaper failed</b><span style="font-size: 12.5px; color: #4b5d50">culture-rules</span><span style="margin-left: auto; font-size: 12.5px; color: #4b5d50">07:12</span></div>
+<div style="font-size: 13px; color: #4b5d50">Shown · unanswered</div>
+</section>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

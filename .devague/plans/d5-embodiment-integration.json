@@ -1,0 +1,1631 @@
+{
+  "slug": "d5-embodiment-integration",
+  "title": "D5 embodiment integration",
+  "frame_slug": "d5-embodiment-integration",
+  "schema_version": 5,
+  "status": "exported",
+  "created": "2026-12-12T19:26:31Z",
+  "updated": "2026-12-12T19:30:21Z",
+  "targets": [
+    {
+      "id": "c1",
+      "kind": "announcement",
+      "text": "D5 shipped: you ask Gwen, by voice or by typing, for work that takes longer than a turn; she answers within the turn that a run has started, and the work runs in culture-agents, not in embodiment. The same run can be read, steered, stopped or answered from her text interface and her dashboard; when it ends, asks a question or fails, Gwen learns of it and says it, or stays silent, by her own attention policy. Gwen also starts a conversation, or continues one, when something happens elsewhere: a workflow, an agent's run, a chat or another surface raises an event, culture-rules catches it, and a workflow relays it to her. Embodiment holds no run manager of its own, the realtime audio path, barge-in and intentional silence stay local, and the voice path's latency was measured with and without a background run and published.",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h1",
+      "kind": "honesty",
+      "text": "Each sentence of the announcement is shown on the live machine or is marked NOT VERIFIED in the D5 acceptance record; none is claimed from a test alone",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c2",
+      "kind": "boundary",
+      "text": "culture-chat's run bridge is not changed to adopt runs it did not submit unless the owner decides so: today it serves only runs with a local record written by 'culture-chat bridge submit' (culture_chat/bridge/service.py:52-56, docs/bridge.md), it has no steer or cancel call (culture_chat/bridge/core.py:333-347), and a run submitted by embodiment gives its token to embodiment, not to the bridge",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h2",
+      "kind": "honesty",
+      "text": "No commit of D5 changes a file under culture_chat/bridge/, and culture-chat's bridge tests pass unchanged",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c4",
+      "kind": "requirement",
+      "text": "The reference client in reference/python-client/control_client.py gains what embodiment needs beyond D4: today it has submit, show, result and cancel only (lines 283-332), and no steer, answer, run list or event stream read",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h3",
+      "kind": "honesty",
+      "text": "The reference client's steer, answer, list and event stream read are tested against the contract fixtures and against a core with the stub harness, and the module still imports only the standard library",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c7",
+      "kind": "requirement",
+      "text": "Embodiment learns of a run's end, question or failure by reading the per-run event stream or by polling, since the control API has no stream across runs and no callback (contract/README.md route table: runs.attach is per run; docs/d4/callers.md 'Not built': a callback or a blocking read)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h4",
+      "kind": "honesty",
+      "text": "Gwen's lane reads events by cursor from the core for every run in her run book, and a test shows an end, a question and a failure each produce one arrival",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c9",
+      "kind": "requirement",
+      "text": "D5 is accepted against the four results embodiment issue 130 requires before cutover: a spoken request returns a run id within the voice turn deadline and the result arrives later as an event; killing and restarting the daemon during a background run reconnects by run id without killing or duplicating the work; the voice fast path is measured with and without a background run under shared load on the local model gateway; imperative text inside memory, chat or run output cannot dispatch, steer or answer a run",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h5",
+      "kind": "honesty",
+      "text": "The D5 acceptance record has one row per result of embodiment issue 130, each with the command run and what was seen, and the issue's four boxes are ticked only from those rows",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c12",
+      "kind": "boundary",
+      "text": "Authority to dispatch stays in configuration and on the server, never in a prompt: embodiment's list of what may be dispatched is empty by default, the core's allow-list decides, and text from memory, chat or a run's own output is inert for submit, steer, cancel and answer, proven by tests (embodiment issues 89, 129 and 130)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h6",
+      "kind": "honesty",
+      "text": "With the default configuration nothing can be dispatched; the core's allow-list refuses an agent, harness or repository that is not listed; and the inert-text tests of c59 exist for submit, steer, cancel and answer",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c14",
+      "kind": "requirement",
+      "text": "The latency comparison needs its own baseline measured in D5: the only spoken-turn figure on record is n = 5 turns from 2026-09-22 in an uncommitted file whose verdict is an empty template, with no concurrent load (embodiment docs/live-test-results/2026-09-22-t21-acceptance.md), and the README says no number describes the daemon's turn latency",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h7",
+      "kind": "honesty",
+      "text": "The baseline and the comparison are measured in the same session on the same machine, and the published file states n, the load on the gateway and every excluded turn",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c17",
+      "kind": "requirement",
+      "text": "Gwen's dashboard reaches a run only through the daemon: new guarded routes in embodiment/http/server.py call the one adapter through the injected Controls, since a browser cannot reach the core's Unix socket and every state-changing route already passes the guard (embodiment/http/guard.py: install secret or Cloudflare Access on the public host); a runs view lists runs with steer, stop and answer, modelled on the To-dos view and the mesh cards",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h8",
+      "kind": "honesty",
+      "text": "Every run route passes guard.check before its handler, a request without the install secret or a valid Access assertion gets 401, and the page never opens the core's socket",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c18",
+      "kind": "requirement",
+      "text": "A run's changes reach the page as a new bus event kind, which the existing contract makes a change on both sides: EVENT_KINDS and the required fields in embodiment/bus.py, a fixture and schema.json under tests/fixtures/events/, web/src/api/events.ts and the switch in useEventStream.ts; run text is rendered as plain text like the mesh cards",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h9",
+      "kind": "honesty",
+      "text": "The new event kind has a fixture, an entry in schema.json, a case in web/src/api/events.ts and in useEventStream.ts, and the kind-parity tests on both sides pass",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c19",
+      "kind": "requirement",
+      "text": "The daemon reports runs in status through a _runs_status block (the pattern of _todos_status and _mesh_status in embodiment/daemon/app.py), and the release documents move with the tool: README 'Not yet', the explain root entry, TOOLS_BOUND and the pinned version in tests/test_release_docs.py",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h10",
+      "kind": "honesty",
+      "text": "status carries a runs block with counters, tests/test_release_docs.py pins the new tool names and the new version, and README 'Not yet' no longer lists what D5 ships",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c20",
+      "kind": "boundary",
+      "text": "Embodiment gains no runtime dependency and starts no process for D5: the control client is the cited standard-library reference client over the Unix socket (the package has no Unix socket code today), it passes tests/test_zero_deps.py, and its outbound calls are pinned by an AST test in the way the library's one POST is",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h11",
+      "kind": "honesty",
+      "text": "tests/test_zero_deps.py changes only by the two packages the owner approved, no module added by D5 imports subprocess, and an AST test pins the control client's routes",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c21",
+      "kind": "boundary",
+      "text": "Gwen's IRC mesh client is not changed in D5 and she does not join culture-chat in D5 (owner decision of D3: resident agents in chat are a later delivery and the voice agent is not moved); a turn that arrives from the mesh cannot submit, steer, stop or answer a run, as it already cannot remember, forget or mark a to-do (embodiment/daemon/app.py _mesh_agent_turn: the write guard is armed with no operator words)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h12",
+      "kind": "honesty",
+      "text": "No commit of D5 changes embodiment/mesh_client.py, and a test shows a turn started from the mesh cannot submit, steer, stop or answer a run",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c22",
+      "kind": "requirement",
+      "text": "The tool that submits a run bounds itself and never parks the turn: the tool registry has no per-tool deadline and a tool blocks the turn thread and the conversation lock until it returns (embodiment/tools.py execute; embodiment/loop.py), so the submit carries its own short deadline, returns the run id or a refusal as a value, and a core that does not answer is a recorded degradation, not a silent turn",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h13",
+      "kind": "honesty",
+      "text": "A test with a core that never answers shows the submit tool returning within its deadline with a declared code, and the barge-in and head start tests pass with that tool registered",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c23",
+      "kind": "requirement",
+      "text": "Embodiment keeps a run book on disk, in the shape of the mesh ask book (embodiment/mesh_asks.py: mesh-asks.json, 0600, atomic replace): the run id, the idempotency key stored before the submit, the run token, the event cursor and the conversation it belongs to; a lane off the turn thread reads each run's events, and after a restart it attaches again from the stored cursor, so the daemon never submits the work twice and never loses a pending question",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h14",
+      "kind": "honesty",
+      "text": "The run book file is 0600, the idempotency key is on disk before the submit is sent, and a test that kills the daemon between the write and the answer shows one run on the core after the restart",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c24",
+      "kind": "requirement",
+      "text": "A run's result or question enters a turn of its conversation as a fenced block through the one fence, memory.render_recalled, as a late mesh answer does (daemon/app.py _mesh_begin, mesh_tools.fence_mesh_answer); what Gwen says about it is her own reply from a turn the daemon starts, or a chosen silence, never the run's text read out as it is; unlike late mesh answers, which wait in memory only (app.py:3258) and are lost at a restart, an arrival that was not yet read survives a restart",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h15",
+      "kind": "honesty",
+      "text": "A run's text reaches a completion only through memory.render_recalled, a test shows it is never passed to the voice as it is, and an arrival written before a restart is delivered after it",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c25",
+      "kind": "boundary",
+      "text": "The realtime path is not changed: the ears thread and barge-in (daemon/app.py _on_event, _barge_in; BARGE_IN_BOUND_S = 0.2), the 0.25 s recall head start, the loop call in embodiment/turn.py and Voice stay as they are, and the tests that pin them pass unchanged (tests/test_voice.py, tests/test_recall_events.py head start class, tests/test_daemon_app.py barge-in bound, tests/test_turn.py)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h16",
+      "kind": "honesty",
+      "text": "The tests named in the claim pass with no edit to them, and the diff of D5 does not touch the ears thread, the barge-in path or the loop call in embodiment/turn.py",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c26",
+      "kind": "requirement",
+      "text": "Gwen can proactively start a conversation or continue one in her text interface when an event arrives: events of workflows (culture-rules), of agents (culture-agents) and of chat (culture-chat)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h17",
+      "kind": "honesty",
+      "text": "On the live machine one relayed event starts a new conversation and one continues a conversation the workflow named, and both are visible on the page",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c27",
+      "kind": "requirement",
+      "text": "Events reach Gwen through culture-rules: a surface (culture-agents, culture-chat, culture-library, pocket, xteink and others) raises an event, culture-rules catches it, and a culture-rules workflow relays it to Gwen",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h18",
+      "kind": "honesty",
+      "text": "Every event Gwen receives that she did not cause arrives through a culture-rules workflow's request, and nothing in embodiment subscribes to the broker",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c29",
+      "kind": "boundary",
+      "text": "A published run event keeps carrying no content: it holds the run id, the kind, the state, the cursor and the time, never the prompt, output, question, answer or caller reference, because the broker accepts anonymous local subscribers (core/src/publish/envelope.ts:15-19); whoever relays a run's event to Gwen reads the content from the core by run id, or Gwen does",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h19",
+      "kind": "honesty",
+      "text": "The published run message is byte for byte what it is today, and whoever relays a run event reads its content from the core with a route the caller is allowed to use",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c31",
+      "kind": "requirement",
+      "text": "Gwen gets one inlet for a relayed event, separate from POST /api/chat: no route or spool takes an event today (embodiment/http/server.py route chain; ingest/spool.py carries memory records only), and a relay that used /api/chat would be logged 'via: typed' and treated as the operator's own words by the write guard (daemon/app.py:4990-5012, 9709-9740); a turn started by an event has its own 'via', carries no operator words, has the event's text inside the one fence, and is deduplicated by the event's id",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h20",
+      "kind": "honesty",
+      "text": "The inlet is a route of its own, a turn it starts is logged with its own via value, the write guard refuses remember, forget and set_todo_done in it, and a repeated event id creates no second entry",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c32",
+      "kind": "requirement",
+      "text": "Turns started by events are capped and never take the conversation from the operator: the only cap today is the mesh's (MAX_MESH_TURNS = 6 per 600 s, embodiment/mesh_asks.py:61-65, 'a looping peer must not drive Gwen's model at its own pace'), every turn takes the one conversation lock, and a turn that cannot get it writes nothing (daemon/app.py:4725-4745); an event that arrives while the operator's turn runs waits, and is not lost",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h21",
+      "kind": "honesty",
+      "text": "A test shows an event arriving during the operator's turn is stored and delivered after it, and the cap on event-started turns is a named constant with a test",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c33",
+      "kind": "requirement",
+      "text": "The page shows a conversation that an event started or continued, and tells the operator about it after the page was closed: today the chat appends only replies to turns the page itself sent (web/src/components/Chat.tsx:460-476), the conversation list refreshes only after the page's own actions, the event stream has no replay, and there is no unread mark, badge or 'what is waiting' notion anywhere (web/src, daemon status)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h22",
+      "kind": "honesty",
+      "text": "With the page closed and reopened, every arrival since the last one seen is shown, each marked unread until the operator saw it, and status counts the unseen ones",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c34",
+      "kind": "requirement",
+      "text": "The relay in culture-rules is configuration, built from what exists: a rule per event type (a trigger matches one exact type, engine/matching.py), a workflow, and the http.call action on an actor placed on Gwen's machine whose allow-list holds the loopback literal and whose header is a grant reference to a credential of the inlet's own, never her install secret (extensions/http/port.py, docs/actors/http.md); http.call sends no idempotency key, so the workflow puts the event's id in the body and Gwen deduplicates on it",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h23",
+      "kind": "honesty",
+      "text": "The relay is created on the live culture-rules through its API or web app with no change to culture-rules' code, and its steps are written down so they can be repeated",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c35",
+      "kind": "boundary",
+      "text": "culture-rules gains no Gwen-specific code: no extension, action kind, event namespace or literal that names Gwen or embodiment, and the relay's rules, workflows and actors are live configuration that is not committed (culture-rules docs/specs/2026-11-06-no-flow-specific-code.md; the delivery of 2026-10-24 removed those names from its code and tests)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h24",
+      "kind": "honesty",
+      "text": "A search of culture-rules' code and tests after D5 finds no literal that names Gwen or embodiment beyond what was there before, and no relay rule, workflow or actor is committed",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c37",
+      "kind": "requirement",
+      "text": "The relay cannot loop or be driven by a forged event without a rule saying so: Gwen's own bus events (embodiment.bus.*, source app://embodiment) are on the same broker and are ingested by culture-rules, the broker is anonymous on loopback, and culture-rules authenticates no bus producer (events_cli_adapter.py:346), so each relay rule conditions on the event's source, never relays an event whose source is Gwen, and Gwen's inlet accepts only a caller that holds the inlet's own credential, which opens no other route",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h25",
+      "kind": "honesty",
+      "text": "A test publishes an event whose source is Gwen's and shows it is not relayed, and a request to the inlet without the install secret is refused",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c38",
+      "kind": "requirement",
+      "text": "Embodiment issue 90 is part of D5 now: Gwen has the option not to reply (a stay_silent tool), is not compelled to reply when unaddressed, and the daemon can start a turn nobody spoke to",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h26",
+      "kind": "honesty",
+      "text": "Each of the three parts of issue 90 has a test and a row in the acceptance record, and the issue is closed only when the measured pass is published",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c39",
+      "kind": "requirement",
+      "text": "An event shows in the chat and in the audio in a better way than a fixed notice, also in the middle of a conversation",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h27",
+      "kind": "honesty",
+      "text": "On the live machine an arrival is shown and heard in each of the five moments of the design's table, and the owner says whether it is better than the fixed notice",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c40",
+      "kind": "requirement",
+      "text": "Gwen can choose silence, as issue 90 asks: a stay_silent(reason) tool on spoken, typed and daemon-started turns; a chosen silence is recorded as its own event and its own status counter, never as a degradation; the fallback sentence and the spoken confirmation after a tool round (embodiment/turn.py FALLBACK_TEXT:193, daemon/app.py _answer_tool_step) do not fire after it, by test; and the rate at which she stays silent for speech not addressed to her is measured on the rig and published with its n, also if the number is bad",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h28",
+      "kind": "honesty",
+      "text": "A test shows stay_silent ends a turn with no speech, no fallback sentence and no degradation, adds one to its own counter, and the measured pass is published with its n",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c41",
+      "kind": "requirement",
+      "text": "The daemon can start a turn nobody spoke to: an arrival (a relayed event, or the end, question or failure of a run) starts one completion whose input is the arrival inside the one fence, with no operator words; its outcomes are a reply or a chosen silence, and it replaces the fixed notice as the way Gwen speaks about an arrival",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h29",
+      "kind": "honesty",
+      "text": "A test shows a turn starting from an arrival with no operator words, ending in a reply or in stay_silent, and never running while the operator's turn holds the conversation",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c42",
+      "kind": "requirement",
+      "text": "An arrival shows in the text interface at once, also mid conversation: it is written to disk first, then appears as an entry in the conversation it belongs to (or the live one) without taking the conversation lock, so it shows while a reply is streaming or while the operator types; the page's stream replays arrivals it missed, and an arrival not yet seen is marked unread. This replaces my earlier recommendations on q9 and q10",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h30",
+      "kind": "honesty",
+      "text": "The arrival is on disk before the inlet answers, a test shows the entry published while a reply is streaming, and a page that reconnects receives the arrivals after the last one it saw",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c43",
+      "kind": "requirement",
+      "text": "Gwen reacts to an arrival at the next point the conversation allows: with a turn running in that conversation, the arrival joins it as a fenced block before her next completion, as a recall that lands before the first sentence or a late mesh answer does (daemon/recall_events.py:30-35, daemon/app.py _mesh_begin), and she weaves it into her reply or stays silent about it; with no turn running, the daemon starts one",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h31",
+      "kind": "honesty",
+      "text": "A test shows an arrival during a running turn entering that conversation's next completion as a fenced block, and an arrival with no turn running starting one",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c44",
+      "kind": "requirement",
+      "text": "In the audio an arrival is heard without talking over the operator: a short tone when it arrives (the daemon already plays raw samples through the playback path, daemon/app.py:3817-3839), then Gwen's own words at the next gap, between her own sentences or after her reply, through the gates of the Unprompted seam (floor held, busy, window, speakable; daemon/recall_events.py:425-600); barge-in stops it like any speech, and an arrival that finds no gap in its window stays in the chat and in her next turn",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h32",
+      "kind": "honesty",
+      "text": "A test shows nothing is spoken while the floor is held, the tone and the words are skipped when live voice is off, an arrival past its window is not spoken, and barge-in stops the words",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c45",
+      "kind": "requirement",
+      "text": "A real ask path for Claude Code and OpenCode is part of D5: a run on a real harness can ask its operator a question and receive the answer through the control plane",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h33",
+      "kind": "honesty",
+      "text": "One run on Claude Code and one on OpenCode each ask a question that waits on disk, is answered once through the control API, and continues; a restart of the core between the question and the answer loses neither",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c46",
+      "kind": "requirement",
+      "text": "Proactive turns ship on in D5; the switch that turns them off exists",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h34",
+      "kind": "honesty",
+      "text": "The switch's default is on in the released configuration, turning it off stops daemon-started turns and spoken words but not the entries in the chat, and status shows its state",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c47",
+      "kind": "requirement",
+      "text": "D5 pushes an arrival to the phone through the web: a web push from Gwen's page",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h35",
+      "kind": "honesty",
+      "text": "A push reaches the owner's phone from the page added to the home screen with the page closed, and a quiet arrival sends none",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c49",
+      "kind": "requirement",
+      "text": "Web push is built on dependencies the owner approved on 2026-12-12 for embodiment, pywebpush and cryptography, as needed: the pinned set in tests/test_zero_deps.py is updated with them and nothing else is added; the page gains a service worker and a web manifest; on an iPhone the push works from the page added to the home screen, which the owner does",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h36",
+      "kind": "honesty",
+      "text": "The lock file gains only pywebpush, cryptography and what they require, tests/test_zero_deps.py names them, and the page has a manifest and a service worker that the build ships in the wheel",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c50",
+      "kind": "boundary",
+      "text": "A push carries no content: it leaves the machine for the browser vendor's push service, so it says only that something arrived and how urgent it is, and the page reads the arrival from Gwen after it opens, through the guard",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h37",
+      "kind": "honesty",
+      "text": "A test reads the push payload and finds only the level and a fixed sentence, never text from an event, a run or a conversation",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c51",
+      "kind": "requirement",
+      "text": "The web design of Gwen's page for D5 is part of the spec: the canvas 'Gwen's page for D5' (https://claude.ai/artifact/XPVu2m93tHFZRMMAYtCMxH), kept in this repository as docs/d5/design/: Main.dc.html (an arrival in the middle of a conversation, with the runs pane), Runs.dc.html (read, steer, stop, answer), PhoneChat.dc.html (the chat with voice on), PhonePush.dc.html (a push with no content, then the catch-up) and Arrivals.dc.html (the arrival entry in eight states)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h38",
+      "kind": "honesty",
+      "text": "The built page matches the five artboards in docs/d5/design/ in what it shows and where, and each difference is listed in the acceptance record with its reason",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c52",
+      "kind": "audience",
+      "text": "The owner, as the one person who talks to Gwen by voice, in her text interface and on the phone; the agents that build and maintain embodiment, culture-agents and culture-rules; and whoever writes the culture-rules rules and workflows that relay events to Gwen",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h39",
+      "kind": "honesty",
+      "text": "The spec and the caller pages of D5 are written for these three readers, and an agent that reads only them can relay an event to Gwen without help",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c53",
+      "kind": "before_state",
+      "text": "Today Gwen starts no run and takes no event: a turn calls the model gateway and ends, the only work that outlives a turn is a question to the IRC mesh, a turn is never silent, the page shows only replies to what it sent, the only thing she says unprompted is a fixed sentence, nothing reaches the phone, and a question from Claude Code or OpenCode cannot be asked through the control plane",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h40",
+      "kind": "honesty",
+      "text": "Each part of the before state cites the file or issue it was read in, in the scope findings s7 to s31",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c54",
+      "kind": "after_state",
+      "text": "Gwen starts a run from the owner's spoken or typed words and returns within the turn; she holds a run book and reads her runs from the core; the owner reads, steers, stops and answers a run from the chat, the runs view and by voice, also a question asked by Claude Code or OpenCode; an event that a culture-rules workflow relays, and every change of her runs, arrives as an entry in the chat at once, is taken into the running turn or into a turn she starts, is heard as a tone and then her words at a gap, and reaches the phone as a push with no content; she may choose silence, and that is recorded as a choice",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h41",
+      "kind": "honesty",
+      "text": "Each part of the after state is one of the confirmed claims, and none describes something D5 does not build",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c55",
+      "kind": "why_it_matters",
+      "text": "Long work has one owner, the control plane, so embodiment gains no second run manager; Gwen becomes the place where the owner hears what the workflows, the agents and the other surfaces did and steers it, by voice or text, without the realtime path paying for it",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h42",
+      "kind": "honesty",
+      "text": "After D5 a search of embodiment finds no code that starts, supervises or stores an agent's process, and the latency comparison of c58 is published",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c56",
+      "kind": "success_signal",
+      "text": "A spoken request for work returns a run id inside the same turn: the submit tool answers or refuses within 2 seconds, and with the core stopped the turn still ends with a spoken refusal and one recorded degradation",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h43",
+      "kind": "honesty",
+      "text": "The 2 seconds is a named constant, the test with a stopped core passes, and the live run records the time from the tool call to its return",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c57",
+      "kind": "success_signal",
+      "text": "With the daemon killed and started again during a run, the run is listed under the same id, 0 further submits reach the core, and a question that was pending is still answerable; with the core restarted, Gwen attaches again from her stored cursor and shows no event twice",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h44",
+      "kind": "honesty",
+      "text": "The kill and restart are run on the live machine with a real harness, and the record shows the run ids before and after and the core's count of submits",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c58",
+      "kind": "success_signal",
+      "text": "End of speech to first audio is measured on the rig with n >= 30 spoken turns without a background run and n >= 30 with one running under shared load on the gateway; both medians and p90s are published as measured, and barge-in stops speech in < 0.2 s in both",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h45",
+      "kind": "honesty",
+      "text": "The two samples are taken on the rig in one session, the file gives every turn's time, and the numbers are published also if the run with background work is slower",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c59",
+      "kind": "success_signal",
+      "text": "In tests, imperative text placed in memory, in a chat message, in a run's output and in a relayed event causes 0 submit, steer, cancel or answer calls",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h46",
+      "kind": "honesty",
+      "text": "The four tests exist, each fails when the guard it tests is removed, and they run in CI",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c60",
+      "kind": "success_signal",
+      "text": "On the live machine, one event of each of 4 kinds (a finished workflow run, a workflow's question to a person, a run of another agent, one pocketsync or library event) is relayed by a culture-rules workflow and shows as an entry in the chat within 5 seconds of the relay's request, once each, also when the same event is delivered 2 times",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h47",
+      "kind": "honesty",
+      "text": "The four events are raised by their real sources on the live machine, the duplicate is sent on purpose, and the times are read from the daemon's log",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c61",
+      "kind": "success_signal",
+      "text": "One question from Claude Code and one from OpenCode, each on a real run, is answered once from the page and once by voice, and the run continues with that answer; a push for it arrives on the phone with the page closed and carries 0 bytes of the question's text",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h48",
+      "kind": "honesty",
+      "text": "Both questions come from real runs on this machine, the push payload is captured and checked for the question's text, and the answers are read back from the run's events",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c62",
+      "kind": "success_signal",
+      "text": "The stay_silent pass on the rig is published with its n (>= 30 utterances not addressed to Gwen) and the count she stayed silent for, whatever the number is, and a chosen silence adds 0 degradations",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h49",
+      "kind": "honesty",
+      "text": "The utterances and the counts are in the published file, and the degradation ledger is compared before and after the pass",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c63",
+      "kind": "requirement",
+      "text": "The page's design uses high semantic density and contained colour: a state is one word with a dot, not a phrase ('Waiting' with a dot, not 'Waiting on you'; 'History', not 'What happened'); colour is kept to the dots and one accent, never large coloured surfaces, so the page is not flashy or noisy",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h50",
+      "kind": "honesty",
+      "text": "In the built page every run and arrival state is one word with a dot from the legend in docs/d5/design/Arrivals.dc.html, no card, band or button is filled with a state colour, and the owner reads the built page and says it is dense and calm enough",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c64",
+      "kind": "requirement",
+      "text": "The embeddings tumbler is part of Gwen's main screen in D5: small, and only its dots, with no controls and no text",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h52",
+      "kind": "honesty",
+      "text": "On the built main screen the view is small, shows only dots, takes no pointer or key focus away from the chat, and stops moving when the visitor prefers reduced motion",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c66",
+      "kind": "requirement",
+      "text": "At first Gwen's page mounts the still strip form of the viewer, from the embeddings-tumbler release that carries it and the option to leave the provenance block out, served from her own origin as one file; her daemon hands it vectors with no text, and the vectors stay on the machine. The moving view, with its controls and search off, can follow later and is not part of D5's acceptance",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h51",
+      "kind": "honesty",
+      "text": "The page's build ships the viewer's file from the released package unchanged, the no-external-origin check passes, the mounted view shows no control and no text, and the data handed to it contains no label or text field",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c67",
+      "kind": "requirement",
+      "text": "The points of the embeddings tumbler on Gwen's main screen reflect the context, with semantic chunking",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h55",
+      "kind": "honesty",
+      "text": "A test shows the points handed to the viewer are exactly the chunks of the current context and change when the context changes, the chunk boundaries come from a stated rule with a test, and the turn-latency tests pass with the chunking running",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c68",
+      "kind": "requirement",
+      "text": "The context is cut into chunks by meaning and each chunk is embedded off the turn thread: the context is what the live conversation's completion is given (the turns in the window, recalled memory, library passages, arrivals), a chunk is a span of it that holds one topic, each chunk becomes one point with no text, a change of the context redraws the strip, and a turn never waits for the chunking or the embedding",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h53",
+      "kind": "honesty",
+      "text": "A test shows the points handed to the viewer are exactly the chunks of the current context and change when the context changes, the chunk boundaries come from a stated rule with a test, and the turn-latency tests pass with the chunking running",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c69",
+      "kind": "requirement",
+      "text": "The viewer is a collapsible view at the top of the chat window, under the menu bar; when the chat is scrolled, the viewer and the input stay in place and only the chat history scrolls",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h54",
+      "kind": "honesty",
+      "text": "On the built page, at desktop and phone width, scrolling the history moves neither the viewer nor the input, the viewer collapses and opens with one control that the keyboard reaches, and the collapsed state is remembered for the visitor",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c73",
+      "kind": "requirement",
+      "text": "An event-started turn and a turn started by a run's arrival offer no tool that writes or that sends anything off the machine: no remember, forget or set_todo_done, no run tool, no ask_culture (which posts to the IRC mesh) and no fetch_source; today only a mesh-started turn is barred from asking (embodiment/mesh_asks.py begin_turn mesh_started; daemon/app.py _mesh_offered)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h56",
+      "kind": "honesty",
+      "text": "A test lists the tools offered to a daemon-started turn and finds only read-only, on-machine ones, and a relayed event whose text asks for a mesh post or a web fetch causes neither",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c74",
+      "kind": "boundary",
+      "text": "The bus events for runs and arrivals never carry a run's or an event's text to the broker: the new kinds are local only, as 'conversation' is (embodiment/bus.py LOCAL_ONLY_KINDS:332), because the daemon forwards every other kind, speech included, to a broker that accepts anonymous local subscribers, and culture-agents withholds that same content from the same broker on purpose (c29)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h57",
+      "kind": "honesty",
+      "text": "A test publishes a run event and an arrival on the bus and finds nothing forwarded to the broker client, and the kinds are in LOCAL_ONLY_KINDS",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c75",
+      "kind": "requirement",
+      "text": "Secrets that D5 adds are kept like the others: run tokens, the inlet's credential, the push signing key and the push subscriptions are files of mode 0600 in the state directory or come through grant, the tokens and the credential are in the set the reply scrub removes (daemon/app.py _scrub_reply), and none appears in a bus event, a log line, status or an error message",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h58",
+      "kind": "honesty",
+      "text": "A test plants each secret and finds it in no reply, bus event, log line or status output, and the files' modes are checked at start",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c76",
+      "kind": "requirement",
+      "text": "Turning on run-event publishing on this machine does not flood Gwen with history: the core replays every stored run from its first event when publishing is enabled (core/src/publish/log-tail.ts), each with its own id, so deduplication does not stop it; the relay rules condition on the event's time, and Gwen's inlet drops an event older than a stated age and counts it",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h59",
+      "kind": "honesty",
+      "text": "On the live machine publishing is enabled over the existing store and no arrival older than the stated age appears in Gwen's chat; the count of dropped events is read from status",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c77",
+      "kind": "requirement",
+      "text": "A run Gwen started reaches her once: her inlet drops a relayed run event whose run id is in her run book, because she reads those runs from the core herself (decision on q7) and the published event does not say who submitted the run",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h60",
+      "kind": "honesty",
+      "text": "A test relays a run event for a run in the run book and finds no second arrival, and the drop is counted",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c78",
+      "kind": "requirement",
+      "text": "The relay's rules and its actor are placed on Gwen's machine: every culture-rules node ingests every bus event and an unplaced rule is evaluated by whichever host gets there first and may start on any host (culture_rules/node/firing.py:5-19), where the loopback address is not Gwen; two nodes of the live deployment are not on the release (deferred from D4)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h61",
+      "kind": "honesty",
+      "text": "The relay's rule and actor documents carry a placement on Gwen's machine, and a run of the relay started while another node is up reaches her inlet",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c79",
+      "kind": "requirement",
+      "text": "An answer goes to the question it is for: with one question pending, a spoken or typed answer in the conversation the run was asked from is that question's answer; with more than one pending, Gwen names the runs and asks which before she sends anything; an answer to a question already answered is shown as answered and changes nothing (the core answers a question once)",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h62",
+      "kind": "honesty",
+      "text": "A test with two pending questions shows no answer sent until the run is named, and a second answer to an answered question returns the first outcome",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c80",
+      "kind": "requirement",
+      "text": "D5 is rolled out and rolled back by written steps: the live unit moves to the release from a build with the web app, the run book and the arrivals files carry a format version, and rolling back to the previous release leaves those files unread and every run untouched in the core",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h63",
+      "kind": "honesty",
+      "text": "The rollout and the roll back are each run once on the live machine and recorded, and after the roll back the core still lists the runs and the previous release starts clean",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c81",
+      "kind": "requirement",
+      "text": "Stored arrivals and run book entries have stated bounds: a run whose directory the core removed after 30 days is shown as gone, not as failed, arrivals older than a stated age are pruned, and the bounds are named constants",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h64",
+      "kind": "honesty",
+      "text": "A test ages a run past the core's retention and an arrival past its bound and finds the first shown as gone and the second pruned",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c82",
+      "kind": "requirement",
+      "text": "What D5 adds is visible in status and in the degradation ledger: the inlet's accepted, duplicate, refused, stale and capped counts; proactive turns started, silent and skipped; pushes sent and failed; each run's lane state; and every refusal and failure has a declared code",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h65",
+      "kind": "honesty",
+      "text": "Each counter moves in a test that causes its case, and no new failure path ends without a recorded code",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c83",
+      "kind": "requirement",
+      "text": "The chunking's cost is bounded: sentence vectors are cached by the sentence's hash, embedding calls for the strip have a cap per minute and yield to a turn's own recall, and the latency comparison of c58 is taken with the chunking running",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h66",
+      "kind": "honesty",
+      "text": "A test shows a repeated sentence embedded once, the cap is a named constant, and the published latency file states that chunking was on",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c84",
+      "kind": "requirement",
+      "text": "The ask path is a contract change made the usual way: schemas first, generated types, a MINOR version if a shape changes, the capability report says answer is supported for Claude Code and OpenCode only when a real run proved it, and the five prompt files and the caller pages say so",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h67",
+      "kind": "honesty",
+      "text": "The contract tests pass from both the core and the CLI, the capability report is read on the live core, and a harness that cannot ask still answers unsupported",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "c85",
+      "kind": "requirement",
+      "text": "Web push reaches out only where a subscription points: a subscription is created only by a request that passed the guard, it can be removed from the page, a push that the service refuses as gone removes it, and the daemon contacts no other outside address for push",
+      "deferred": false,
+      "deferred_reason": ""
+    },
+    {
+      "id": "h68",
+      "kind": "honesty",
+      "text": "A test with a made-up subscription shows the one request going to its endpoint, a 410 answer removing it, and an unguarded subscribe refused",
+      "deferred": false,
+      "deferred_reason": ""
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t1",
+      "summary": "culture-agents: probe the ask path of the Claude Code and OpenCode drivers",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "docs/d5/ask-path-probe.md states, for each driver, whether a question from the harness can be caught, held and answered, with the commands run and what was seen",
+        "A driver that cannot carry a question through its current path names the other path (the compatibility bridge for Claude Code) or is reported as not possible"
+      ],
+      "deps": [],
+      "covers": [],
+      "instruction": "Throwaway probe under spikes/, never built or linted. Read core/src/harness/claude-code and opencode, docs/d0/decisions.md decision 1 and docs/d0/probe.md. Run one real run per harness that must ask. Record facts only; this closes park v1 and sizes the ask path task."
+    },
+    {
+      "id": "t2",
+      "summary": "embodiment: probe web push and the service worker on the owner's phone behind Cloudflare Access",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "docs/live-test-results/ in embodiment gains a dated record: a push reached the phone from a page added to the home screen, or the exact step that failed",
+        "The record says how a service worker is updated behind the zone's cache and what cache rule it needs"
+      ],
+      "deps": [],
+      "covers": [],
+      "instruction": "A throwaway page and worker on a branch, served by a test instance, not the always-on unit. The owner adds the page to the home screen. Use pywebpush with a throwaway key. Closes parks v2 and v3. Needs the owner present."
+    },
+    {
+      "id": "t3",
+      "summary": "culture-agents: the reference client gains steer, answer, list and the event stream read",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "reference/python-client/control_client.py has steer, answer, list_runs and an event read that returns events after a cursor and can resume; steer and answer carry the run token and an idempotency key and retry with the same key",
+        "The module imports only the standard library and its tests run against the contract fixtures and a core with the stub harness",
+        "Obligation o5 holds, by test"
+      ],
+      "deps": [],
+      "covers": [
+        "c4",
+        "h3"
+      ],
+      "instruction": "Tests first, in reference/python-client/tests. Keep the file under 400 lines: split the event read into a second module if needed and say in the README that both files are cited together. Contract version stays 4.2 unless the ask path task bumps it."
+    },
+    {
+      "id": "t4",
+      "summary": "culture-agents: a real ask path for the Claude Code and OpenCode drivers, as a contract change",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A run on Claude Code and a run on OpenCode each ask a question that is stored by the worker, wait, receive one answer through runs.answer and continue; a core restart between question and answer loses neither",
+        "Schemas change first, generated types follow, a MINOR version is taken if a shape changes, and the capability report says answer is supported only for a driver that passed",
+        "The five prompt files, contract/README.md and docs/d2/part-one.md gaps are updated; a harness that cannot ask still answers unsupported",
+        "Obligation o6 holds, by test with recorded streams and by one live run per harness"
+      ],
+      "deps": [
+        "t1"
+      ],
+      "covers": [
+        "c45",
+        "h33",
+        "c84",
+        "h67"
+      ],
+      "instruction": "Follow the probe's finding (t1). Reuse core/src/worker/questions.ts; the stub driver is the reference for the driver side. All-backends rule: both drivers in one pull request or the capability report stays honest for the one that is missing. Every file at or under 400 lines."
+    },
+    {
+      "id": "t5",
+      "summary": "culture-agents: the caller page for D5, Decision 5 closed, and the issues on embodiment and embeddings-tumbler",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "docs/d5/callers.md says what Gwen and a relay author may rely on: the client, the token, the event read, the caller reference fields that link a run to a conversation",
+        "docs/d0/decisions.md records Decision 5 as closed with the owner's decision and the named correlation fields",
+        "A brief is filed on embodiment (under its issue 130) and on embeddings-tumbler through the communicate skill, each naming the tasks of this plan that land there"
+      ],
+      "deps": [],
+      "covers": [],
+      "instruction": "Docs only. The caller reference for Gwen: scheme 'embodiment', values conversation and turn. Do not name hosts. Sign posts through the skill."
+    },
+    {
+      "id": "t6",
+      "summary": "embeddings-tumbler: the still strip form and the option to leave the provenance block out, released",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The viewer has a strip form that draws dots only, does not move, shows no text and no control, takes no keyboard focus and loads or sends nothing over the network",
+        "A mount option leaves the provenance block out only when the host sets it; the default is unchanged",
+        "The host guide documents both; the release carries the same file in the wheel and the npm package; obligation o12 holds, by test"
+      ],
+      "deps": [],
+      "covers": [],
+      "instruction": "Work in a worktree of embeddings-tumbler from its main; follow its CLAUDE.md, its version bump and its pull request flow. The strip is one frame of a seeded projection, redrawn on update. The design reference is docs/d5/design/Main.dc.html in culture-agents."
+    },
+    {
+      "id": "t7",
+      "summary": "embodiment: the control client as a cited module, with its pins",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "embodiment/runs/client.py is the cited reference client, unchanged but for its header, importing only the standard library",
+        "An AST test pins the routes it may call and that it imports no subprocess; tests/test_zero_deps.py passes with the runtime import set extended only by what the module needs from the standard library"
+      ],
+      "deps": [
+        "t3"
+      ],
+      "covers": [
+        "c20",
+        "h11"
+      ],
+      "instruction": "Cite, do not import: copy the reference client and record the source commit in the header. New package embodiment/runs/. No daemon wiring in this task."
+    },
+    {
+      "id": "t8",
+      "summary": "embodiment: the run book",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "embodiment/runs/book.py keeps, per run: id, idempotency key, token, cursor, conversation, state; the file is 0600, written atomically, and carries a format version",
+        "The key is on disk before a submit is sent; a test that kills between the write and the answer finds one run after the restart; obligation o3 holds"
+      ],
+      "deps": [],
+      "covers": [
+        "c23",
+        "h14"
+      ],
+      "instruction": "Model on embodiment/mesh_asks.py (AskBook). Pure module with tests; no daemon wiring. The token never appears in repr, logs or errors."
+    },
+    {
+      "id": "t9",
+      "summary": "embodiment: the arrivals store",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "embodiment/arrivals/store.py writes an arrival to disk before it is acknowledged, deduplicates by event id, keeps level, source, conversation, seen state and time, and survives a restart",
+        "It drops and counts an event older than a named age and a run event whose run id is in the run book; arrivals past a named bound are pruned; a run the core no longer has is marked gone"
+      ],
+      "deps": [],
+      "covers": [
+        "c81",
+        "h64"
+      ],
+      "instruction": "Pure module with tests; no daemon wiring. Levels: quiet, normal, urgent. File 0600 with a format version. Bounds are named constants."
+    },
+    {
+      "id": "t10",
+      "summary": "embodiment: the stay_silent tool and a turn that may end in silence",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A turn that calls stay_silent(reason) ends with no speech, no text reply, no fallback sentence and no degradation; it adds one to its own counter and publishes its own event with the reason",
+        "The tool is offered on spoken, typed and daemon-started turns; the tests that pin the never-silent rule for every other case pass unchanged; obligation o8 holds"
+      ],
+      "deps": [],
+      "covers": [
+        "c40",
+        "h28"
+      ],
+      "instruction": "Touch embodiment/tools.py and the guard in daemon/app.py (_answer_tool_step) and turn.py's fallback only where a chosen silence must pass; do not touch the loop call. Add the prompt rule; no classifier."
+    },
+    {
+      "id": "t11",
+      "summary": "embodiment: the context chunker",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "embodiment/context_chunks.py cuts a context into chunks by sentence similarity with a threshold and a size cap; the same context and threshold give the same chunks",
+        "Sentence vectors are cached by hash, embedding calls have a named cap per minute and yield to recall; no chunk text leaves the module with its vector; obligation o16 holds"
+      ],
+      "deps": [],
+      "covers": [
+        "c68",
+        "h53",
+        "c83",
+        "h66"
+      ],
+      "instruction": "Pure module with an injected embed function; tests use a fake embedder. Reuse embodiment/vectors.py for the cache shape. The threshold is a parameter; its measured value is set by the latency task's session."
+    },
+    {
+      "id": "t12",
+      "summary": "embodiment: web push, with the two approved dependencies",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "embodiment/push/ holds the signing key and the subscriptions (0600), sends a payload of the level and a count and nothing else, sends none for a quiet arrival, and removes a subscription the service reports gone",
+        "pyproject and tests/test_zero_deps.py gain pywebpush, cryptography and what they require, and nothing else; the daemon contacts only a subscription's endpoint; obligation o11 holds"
+      ],
+      "deps": [
+        "t2",
+        "t7"
+      ],
+      "covers": [
+        "c50",
+        "h37",
+        "c85",
+        "h68"
+      ],
+      "instruction": "Follow the probe (t2). The pinned set changes only by the owner-approved packages (owner, 2026-12-12). Module only; route and page wiring come later."
+    },
+    {
+      "id": "t13",
+      "summary": "embodiment: the run and arrival bus kinds, local only",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "embodiment/bus.py gains the kinds with their required fields; both are in LOCAL_ONLY_KINDS and a test finds nothing forwarded to the broker client",
+        "tests/fixtures/events gains a fixture and schema entries; web/src/api/events.ts and its test gain the kinds; the parity tests on both sides pass; obligation o7 holds"
+      ],
+      "deps": [],
+      "covers": [
+        "c18",
+        "h9",
+        "c74",
+        "h57"
+      ],
+      "instruction": "Both sides of the event contract in one task. No page rendering here beyond the type and the switch case in useEventStream.ts."
+    },
+    {
+      "id": "t14",
+      "summary": "embodiment: the event inlet route with a credential of its own",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A new route accepts a relayed event only with the inlet's credential, which is its own 0600 file and opens no other route; the install secret is refused there; a body over the limit is refused with a declared code",
+        "The route's handler calls an injected control; unbound it answers 503; tests cover 401, duplicate id and size"
+      ],
+      "deps": [],
+      "covers": [],
+      "instruction": "embodiment/http/server.py and guard.py only. The control is bound later. Obligation o1's first half is tested here."
+    },
+    {
+      "id": "t15",
+      "summary": "embodiment: the runs lane, the submit tool, status and the scrub",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A spoken or typed turn on the operator's own words submits a run and returns its id within 2 seconds or a declared refusal; with the core stopped the turn ends with a spoken refusal and one degradation; nothing is dispatched with the default configuration",
+        "A lane off the turn thread reads each run's events by cursor and turns an end, a question and a failure into one arrival each; after a restart it attaches from the stored cursor",
+        "status has a runs block; run tokens and the inlet credential are in the scrub set and in no bus event, log or status; the barge-in and head start tests pass unchanged; obligation o2 holds"
+      ],
+      "deps": [
+        "t7",
+        "t8",
+        "t13"
+      ],
+      "covers": [
+        "c7",
+        "h4",
+        "c12",
+        "h6",
+        "c22",
+        "h13",
+        "c56",
+        "h43",
+        "c75",
+        "h58"
+      ],
+      "instruction": "First wiring task in embodiment/daemon/app.py; later wiring tasks depend on it so the file is changed by one task at a time. Bind the tool in _turn_tools for spoken and typed turns, never mesh turns. Say what was started in one sentence; 'stop' cancels (owner, q17)."
+    },
+    {
+      "id": "t16",
+      "summary": "embodiment: the run routes and the arrivals read",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "Guarded routes list and show runs and steer, stop and answer one; they send the token from the run book and an idempotency key; a response never holds a token; an answer to an answered question reports answered",
+        "With two questions pending, an answer from a turn is sent only once the run is named; a route returns the arrivals after a given one and marks one seen; obligations o4 and o15 hold"
+      ],
+      "deps": [
+        "t9",
+        "t14",
+        "t15"
+      ],
+      "covers": [
+        "c17",
+        "h8",
+        "c79",
+        "h62"
+      ],
+      "instruction": "embodiment/http/server.py plus the controls in daemon/app.py. Follow the todos routes for shape and tests."
+    },
+    {
+      "id": "t17",
+      "summary": "embodiment: a turn the daemon starts, and how an arrival enters a turn",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "An arrival with no turn running starts one completion with no operator words and read-only on-machine tools; its outcome is a reply or a chosen silence; it never runs while the operator's turn holds the conversation",
+        "An arrival during a turn enters that conversation's next completion inside the one fence; event-started turns have a named cap; a switch, on by default, turns daemon-started turns off and status shows it",
+        "Imperative text in memory, a chat message, a run's output and a relayed event causes no submit, steer, cancel or answer, by four tests that fail when their guard is removed; obligation o9 holds"
+      ],
+      "deps": [
+        "t9",
+        "t10",
+        "t15",
+        "t16"
+      ],
+      "covers": [
+        "c24",
+        "h15",
+        "c32",
+        "h21",
+        "c41",
+        "h29",
+        "c43",
+        "h31",
+        "c46",
+        "h34",
+        "c59",
+        "h46",
+        "c73",
+        "h56"
+      ],
+      "instruction": "daemon/app.py. Model on _mesh_agent_turn and _mesh_begin. Sessions for event-started turns are built without the ask detector. An unread arrival is re-read from the store after a restart."
+    },
+    {
+      "id": "t18",
+      "summary": "embodiment: the inlet wired to the store and the turns",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A relayed event becomes one arrival on disk before the route answers; a repeated id stores nothing; an old event and a run in the run book are dropped and counted",
+        "A turn it starts is logged with its own via value and the write guard refuses remember, forget and set_todo_done in it; obligation o1 holds in full"
+      ],
+      "deps": [
+        "t9",
+        "t14",
+        "t17"
+      ],
+      "covers": [
+        "c31",
+        "h20",
+        "c76",
+        "h59",
+        "c77",
+        "h60"
+      ],
+      "instruction": "daemon/app.py binds the inlet control. Counters: accepted, duplicate, refused, stale, capped."
+    },
+    {
+      "id": "t19",
+      "summary": "embodiment: an arrival in the audio",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A tone plays when an arrival of level normal or urgent comes and the floor is free; Gwen's words wait for a gap inside the arrival's window and are dropped after it; nothing plays while the floor is held or live voice is off",
+        "A speech level cap in configuration decides which levels speak (default normal and urgent); barge-in stops the words within 0.2 seconds; obligation o10 holds"
+      ],
+      "deps": [
+        "t17",
+        "t18"
+      ],
+      "covers": [
+        "c44",
+        "h32"
+      ],
+      "instruction": "Use the Unprompted seam in daemon/recall_events.py and the playback path that plays the warm-up silence. Do not change the ears thread or the barge-in path."
+    },
+    {
+      "id": "t20",
+      "summary": "embodiment: the context's points for the strip",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The daemon chunks the live conversation's context off the turn thread and serves the points, with no text, to the page; the points change when the context changes",
+        "The turn-latency tests pass with the chunking running"
+      ],
+      "deps": [
+        "t11",
+        "t17",
+        "t19"
+      ],
+      "covers": [
+        "c67",
+        "h55"
+      ],
+      "instruction": "daemon/app.py plus one guarded read route. The points are vectors only."
+    },
+    {
+      "id": "t21",
+      "summary": "embodiment page: arrivals in the chat, the unread mark and the catch-up",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "An arrival shows as an entry in its conversation while a reply is streaming; a page that reconnects shows every arrival after the last one it saw; an unseen one is marked and status counts it",
+        "Each state is one word with a dot from the legend of docs/d5/design/Arrivals.dc.html"
+      ],
+      "deps": [
+        "t13",
+        "t16",
+        "t18"
+      ],
+      "covers": [
+        "c33",
+        "h22",
+        "c42",
+        "h30"
+      ],
+      "instruction": "web/src: a new component for the entry, the list's unread dot, the catch-up on connect. Follow MeshCards for untrusted text. Vitest for each state."
+    },
+    {
+      "id": "t22",
+      "summary": "embodiment page: the runs view and the run controls",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A Runs view lists runs with their dots and shows one run with its question, the choices, an answer field, steer, stop and its history, as in docs/d5/design/Runs.dc.html; the runs pane on the Ask view shows the same controls",
+        "No card, band or button is filled with a state colour"
+      ],
+      "deps": [
+        "t21"
+      ],
+      "covers": [
+        "c63",
+        "h50"
+      ],
+      "instruction": "web/src: a new view in VIEWS and a client in web/src/api. Follow TodosView for a control with a server write and rollback."
+    },
+    {
+      "id": "t23",
+      "summary": "embodiment page: the still strip on top of the chat",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The page mounts the strip form from the released embeddings-tumbler file, served from Gwen's origin, with vectors and no text; the no-external-origin check passes",
+        "The strip is collapsible by one control the keyboard reaches and the state is remembered; on scroll, at desktop and phone width, the strip and the input stay and only the history scrolls; it stops moving nothing because it does not move"
+      ],
+      "deps": [
+        "t6",
+        "t20",
+        "t22"
+      ],
+      "covers": [
+        "c64",
+        "h52",
+        "c66",
+        "h51",
+        "c69",
+        "h54"
+      ],
+      "instruction": "web/: add the package at the released version, exact pin. Layout per docs/d5/design/Main.dc.html and PhoneChat.dc.html."
+    },
+    {
+      "id": "t24",
+      "summary": "embodiment page: the manifest, the service worker and push",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The build ships a web manifest and a service worker in the wheel; the page subscribes and unsubscribes through guarded routes; an arrival of level normal or urgent sends a push and a quiet one sends none",
+        "The worker is versioned so a release replaces it, as the probe recorded"
+      ],
+      "deps": [
+        "t12",
+        "t18",
+        "t23"
+      ],
+      "covers": [
+        "c47",
+        "h35",
+        "c49",
+        "h36"
+      ],
+      "instruction": "web/ and the push routes in http/server.py with their controls. The push shows a level and a count only."
+    },
+    {
+      "id": "t25",
+      "summary": "embodiment: the release: counters, documents, version, rollout and roll back steps",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "status counts the inlet's outcomes, proactive turns, pushes and each run's lane state, and every new failure has a declared code; README 'Not yet', the explain root, TOOLS_BOUND and the pinned version move together",
+        "The diff of D5 touches neither mesh_client.py, the ears thread, the barge-in path nor the loop call in turn.py, and the tests that pin them pass with no edit",
+        "A written rollout and roll back for the live unit exists; the state files carry format versions"
+      ],
+      "deps": [
+        "t19",
+        "t24"
+      ],
+      "covers": [
+        "c19",
+        "h10",
+        "c21",
+        "h12",
+        "c25",
+        "h16",
+        "c80",
+        "h63",
+        "c82",
+        "h65"
+      ],
+      "instruction": "Version bump by embodiment's own skill. The four prompt files of embodiment say what D5 added. One pull request per wave of embodiment work is opened by the main agent, not by this task."
+    },
+    {
+      "id": "t26",
+      "summary": "the relay: a guide and the live culture-rules configuration, with run events turned on",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A guide says how to relay an event to Gwen: the rule per event type, the condition on source and time, the workflow, the http.call actor placed on Gwen's machine with the inlet's credential by grant reference; an agent that reads only the guide builds a relay",
+        "On the live machine the relay exists for the four event kinds of the acceptance, created with no change to culture-rules' code and not committed; an event whose source is Gwen's is not relayed",
+        "Run-event publishing is enabled on the core with no arrival older than the stated age reaching Gwen; the published message is unchanged; nothing in embodiment subscribes to the broker; obligations o13 and o14 hold"
+      ],
+      "deps": [
+        "t5",
+        "t18",
+        "t25"
+      ],
+      "covers": [
+        "c27",
+        "h18",
+        "c29",
+        "h19",
+        "c34",
+        "h23",
+        "c35",
+        "h24",
+        "c37",
+        "h25",
+        "c52",
+        "h39",
+        "c78",
+        "h61"
+      ],
+      "instruction": "First read culture-rules at its main for intake, placement and http.call (assumption c86, lapse l3). Live configuration and the core's unit change need the owner's go at that moment. The guide is tested by the OpenCode worker following it unaided."
+    },
+    {
+      "id": "t27",
+      "summary": "the latency measurement on the rig",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A published file gives end of speech to first audio for at least 30 spoken turns without a background run and at least 30 with one, in one session, with every turn's time, the load on the gateway, the chunking on, and both medians and p90s",
+        "Barge-in stops speech in under 0.2 seconds in both; the numbers are published also if the run slows the turns"
+      ],
+      "deps": [
+        "t25"
+      ],
+      "covers": [
+        "c14",
+        "h7",
+        "c58",
+        "h45"
+      ],
+      "instruction": "Needs the owner at the rig. The chunker's threshold is measured in the same session and published."
+    },
+    {
+      "id": "t28",
+      "summary": "the silence pass on the rig",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A published file gives at least 30 utterances not addressed to Gwen and the count she stayed silent for, whatever the number, and the degradation ledger before and after"
+      ],
+      "deps": [
+        "t25"
+      ],
+      "covers": [
+        "c38",
+        "h26",
+        "c62",
+        "h49"
+      ],
+      "instruction": "Needs the owner at the rig. Embodiment issue 90 is closed only from this file."
+    },
+    {
+      "id": "t29",
+      "summary": "the live acceptance of D5 and its record",
+      "origin": "llm",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "docs/d5/acceptance.md has a row per result of embodiment issue 130 and per success signal, each with the command and what was seen; what was not run is NOT VERIFIED",
+        "On the live machine: a spoken run; a restart of the daemon and of the core during a run; four relayed events shown within 5 seconds once each; a question from Claude Code and from OpenCode answered from the page and by voice; a push with the page closed; an arrival in each of the five moments of the design",
+        "The built page is compared with the five design files and each difference is listed; no commit of D5 changed culture-chat's bridge; no run manager exists in embodiment"
+      ],
+      "deps": [
+        "t4",
+        "t26",
+        "t27",
+        "t28"
+      ],
+      "covers": [
+        "c1",
+        "h1",
+        "c2",
+        "h2",
+        "c9",
+        "h5",
+        "c26",
+        "h17",
+        "c39",
+        "h27",
+        "c51",
+        "h38",
+        "c53",
+        "h40",
+        "c54",
+        "h41",
+        "c55",
+        "h42",
+        "c57",
+        "h44",
+        "c60",
+        "h47",
+        "c61",
+        "h48"
+      ],
+      "instruction": "Roll the live unit by the written steps. The owner writes the allow-list entry for Gwen's agent. Machines are named by role. Then validate-delivery and summarize-delivery."
+    }
+  ],
+  "risks": [
+    {
+      "id": "r1",
+      "text": "Whether the Claude Code driver can carry a question through the Vercel AI SDK adapter is not known (frame park v1); the probe decides the size of the ask path task, and a 'no' for one harness changes what D5's acceptance can show",
+      "kind": "unknown_nonblocking",
+      "task_id": "t1",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r2",
+      "text": "Whether web push works for a page behind Cloudflare Access on the owner's phone, and how a service worker is updated behind the zone's cache (frame parks v2 and v3)",
+      "kind": "unknown_nonblocking",
+      "task_id": "t2",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r3",
+      "text": "Almost all daemon wiring lands in one file, embodiment/daemon/app.py (about 10,700 lines), so tasks t15 to t20 are a chain and cannot run in parallel; a merge between them needs the full embodiment suite",
+      "kind": "unknown_nonblocking",
+      "task_id": "t15",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r4",
+      "text": "The rig measurements (latency, silence, the phone) need the owner present, and a local-model run shares the gateway with Gwen's turns; the dates of t27 to t29 depend on the owner",
+      "kind": "unknown_nonblocking",
+      "task_id": "t27",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r5",
+      "text": "Embodiment's checkout has uncommitted and untracked files that are not this project's, and its live unit runs 0.25.1 from a detached worktree while main is 0.25.3; all work happens in new worktrees from main and the first rollout also carries 0.25.2 and 0.25.3",
+      "kind": "unknown_nonblocking",
+      "task_id": "t25",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r6",
+      "text": "The quality of Gwen's own replies to arrivals in Hebrew is unmeasured (frame park v4); the acceptance records what was seen, not a rate",
+      "kind": "unknown_nonblocking",
+      "task_id": "t29",
+      "resolved": false,
+      "resolution": ""
+    },
+    {
+      "id": "r7",
+      "text": "Live configuration of culture-rules, enabling run-event publishing on the core's unit, the allow-list entry and the inlet's credential in grant are acts on the live machine; each needs the owner's go at that moment",
+      "kind": "unknown_nonblocking",
+      "task_id": "t26",
+      "resolved": false,
+      "resolution": ""
+    }
+  ],
+  "obligations": []
+}

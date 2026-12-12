@@ -1,0 +1,17 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-12T12:00:00Z"},
+  "title": "Gwen's page for D5",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 960, "title": "Ask: an arrival mid conversation", "expand": "fill"},
+    "Runs.dc.html": {"x": 1520, "y": 0, "w": 1440, "h": 960, "title": "Runs: read, steer, stop, answer", "expand": "fill"},
+    "PhoneChat.dc.html": {"x": 0, "y": 1080, "w": 390, "h": 844, "title": "Phone: the chat with voice on"},
+    "PhonePush.dc.html": {"x": 470, "y": 1080, "w": 390, "h": 844, "title": "Phone: after a push, the catch-up"},
+    "Arrivals.dc.html": {"x": 940, "y": 1080, "w": 1000, "h": 844, "title": "The arrival entry: every state"}
+  },
+  "order": ["Main.dc.html", "Runs.dc.html", "PhoneChat.dc.html", "PhonePush.dc.html", "Arrivals.dc.html"],
+  "notes": {},
+  "designSystems": []
+}
