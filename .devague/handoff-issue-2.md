@@ -29,7 +29,39 @@ approved for that session; a new session asks again before working there or in c
     `feat/d5-t8-run-book`, `feat/d5-t9-arrivals-store`, `feat/d5-t10-stay-silent`,
     `feat/d5-t11-context-chunker`, `feat/d5-t13-bus-kinds`, `feat/d5-t14-event-inlet`;
   - embeddings-tumbler: `feat/still-strip` (worktree `d5-still-strip`), a pull request of its own.
-- **State on 2026-12-13, about 01:00:** all of wave 1 is built and merged on the local branches
+- **State on 2026-12-13, midday: three pull requests are open, green and reviewed; they wait
+  for the owner to merge.**
+  - culture-agents 42 (0.22.0): `t1`, `t3`, `t4`, `t5`. The ask path is built in both drivers
+    and ran live once per harness (`docs/d5/ask-path-live.md`; the Claude Code run was repeated
+    on the final code). The reference client's README was followed unaided by the worker model
+    twice.
+  - embodiment 131 (0.26.0): `t2`, `t8`, `t9`, `t10`, `t11`, `t13`, `t14`, plus what the live
+    tests asked for: `silent: true` on the chat answer and a "Silent" mark on the page, the
+    explain text for silence and the inlet, Hebrew direction in the chat page, and no document
+    pan on a finger drag. The owner confirmed the mark, the alignment and the scrolling on his
+    phone.
+  - embeddings-tumbler 16 (0.14.0): `t6`, the still strip and the provenance option.
+  - Each had two reviews (an OpenCode cortex review, then an independent review of the later
+    commits) and a `/code-review` report; the reports and the testers' outputs are in the
+    acceptance directory, `d5-briefs/reports`. Cortex reviews overran a 45-minute budget by
+    hours twice and one stopped without a report: set a timer and stop them.
+  - **Next:** when 42 merges, `t7` (the cited client in embodiment, naming the commit on main),
+    then wave 3 (`t12`, `t15`). Later embodiment work starts from main after 131 merges.
+  - **Open with the owner:** lapse `l5`; the strip's old-to-new colouring (four variants were
+    shown; the owner suggested blue to red, the main agent recommended ink only or a muted cool
+    to warm) and whether it goes into 16 or a follow-up; one or several embodiment pull
+    requests (several was assumed).
+  - **For the page tasks (`t21` to `t23`):** a silence leaves no record, so the mark is gone
+    after a reload; the first line of a long reply slides under the two round buttons at the top
+    of the thread; the strip's fit runs on the main thread (about 70 ms for 1,000 real vectors,
+    about 300 ms for 1,000 of noise), so keep the context to a few hundred points.
+  - **Test instances the main agent started, to stop when the owner is done:** Gwen's D5 branch
+    on port 18823 of this machine's tailnet address (state in the session's scratchpad, mesh
+    off, role `cortex`), the strip example on port 18824, and a private core on a socket under
+    the runtime directory (`ca-t4`).
+  - **Seen and not ours:** this machine's model gateway had every local backend unreachable on
+    2026-12-13, so the persona's default role and speech output failed on the test instance.
+- **State on 2026-12-13, about 01:00 (superseded by the entry above):** all of wave 1 is built and merged on the local branches
   above; nothing is pushed and no pull request is open.
   - culture-agents `runs/d5-wave1` (0.22.0): `t1` (`docs/d5/ask-path-probe.md`: both harnesses
     ask, hold and take an answer; the D2 record already said so; lapse `l5` is proposed and is the
