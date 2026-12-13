@@ -22,7 +22,9 @@ export function recorded(): StreamPart[][] {
   const streams: StreamPart[][] = [];
   for (const line of lines) {
     const { stream, raw } = JSON.parse(line) as { stream: number; raw: StreamPart };
-    (streams[stream - 1] ??= []).push(raw);
+    const bucket = streams[stream - 1] ?? [];
+    streams[stream - 1] = bucket;
+    bucket.push(raw);
   }
   return streams;
 }
@@ -41,7 +43,11 @@ export interface Fake {
 
 export function fakeAgent(streams: StreamPart[][]): Fake {
   const fake: Fake = { agent: null as unknown as AgentLike, continued: [], steers: [], failContinue: 0, throwingStream: -1, silentStream: -1 };
-  const session: AgentSessionLike = { experimental_steerTurn: async (text) => void fake.steers.push(text), destroy: async () => undefined };
+  const session: AgentSessionLike = { experimental_steerTurn: (text) => {
+      fake.steers.push(text);
+      return Promise.resolve();
+    },
+    destroy: () => Promise.resolve(), };
   let next = 0;
   const play = (abortSignal: AbortSignal) => {
     const index = next++;
@@ -49,6 +55,7 @@ export function fakeAgent(streams: StreamPart[][]): Fake {
     if (index === fake.silentStream) return { fullStream: silent(abortSignal) };
     return {
       fullStream: (async function* (): AsyncGenerator<StreamPart> {
+        await Promise.resolve(); // one turn of the event loop, as a real stream has before its first part
         for (const part of parts) {
           if (abortSignal.aborted) {
             yield { type: "abort" };
