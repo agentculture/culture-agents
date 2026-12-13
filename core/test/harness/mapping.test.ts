@@ -130,6 +130,7 @@ function fakeAgent(parts: StreamPart[], gate?: Promise<void>) {
         }
       })(),
     }),
+    continueStream: () => Promise.reject(new Error("this fake never asks")),
   };
   return { agent, calls };
 }

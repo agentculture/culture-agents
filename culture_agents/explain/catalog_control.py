@@ -315,8 +315,13 @@ a local answer. Only the member that submitted the run may answer it. A member
 that announced an API older than 4.1 is refused `unsupported` (placement) and is
 sent nothing; one that does not answer is `unavailable`.
 
-Only the stub harness can ask today. Claude Code and OpenCode report `answer`
-as unsupported, so this verb is refused with `unsupported` for their runs.
+The stub harness asks, and so do Claude Code and OpenCode (built in D5; the
+live run per harness is recorded in docs/d5/ask-path-live.md): a real harness
+asks when its model calls its own question tool, and one call that holds
+several questions shows as several questions. A harness whose report says
+`answer` is unsupported refuses this verb with `unsupported`; read it with
+`agents agents status <agent_id>`. Tool approvals are not raised by Claude Code
+or OpenCode, and a steer to their run is refused while a question waits.
 
 ## Usage
 

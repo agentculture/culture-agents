@@ -14,9 +14,9 @@ import type { Capabilities } from "../contract/index.js";
 import { checkSandboxHarness } from "./availability.js";
 import { capabilityDocument, type CapabilityInput } from "./common/capabilities.js";
 import type { SandboxSettings } from "./common/sandbox-workspace.js";
-import { claudeCodeCore, CLAUDE_CODE_TRANSPORT } from "./claude-code/capabilities.js";
+import { claudeCodeAnswer, claudeCodeCore, CLAUDE_CODE_TRANSPORT } from "./claude-code/capabilities.js";
 import type { HarnessConfig } from "./config.js";
-import { openCodeCore, OPENCODE_TRANSPORT } from "./opencode/capabilities.js";
+import { openCodeAnswer, openCodeCore, OPENCODE_TRANSPORT } from "./opencode/capabilities.js";
 import { stubCapabilities } from "./stub/index.js";
 
 export { HarnessConfigError, loadHarnessConfig } from "./config.js";
@@ -75,7 +75,7 @@ export function listHarnesses(config: HarnessConfig): HarnessEntry[] {
     {
       id: "claude-code",
       capabilities: () =>
-        sandboxDoc(config, claudeProviders, { harness: "claude-code", transport: CLAUDE_CODE_TRANSPORT, core: claudeCodeCore() }, (l) => {
+        sandboxDoc(config, claudeProviders, { harness: "claude-code", transport: CLAUDE_CODE_TRANSPORT, core: claudeCodeCore(), answer: claudeCodeAnswer() }, (l) => {
           const cli = l["dev.culture.agents.claude-code"];
           const adapter = l["dev.culture.agents.harness-claude-code"];
           if (!cli) return null;
@@ -89,7 +89,7 @@ export function listHarnesses(config: HarnessConfig): HarnessEntry[] {
     {
       id: "opencode",
       capabilities: () =>
-        sandboxDoc(config, openCodeProviders, { harness: "opencode", transport: OPENCODE_TRANSPORT, core: openCodeCore() }, (l) =>
+        sandboxDoc(config, openCodeProviders, { harness: "opencode", transport: OPENCODE_TRANSPORT, core: openCodeCore(), answer: openCodeAnswer() }, (l) =>
           l["dev.culture.agents.opencode"] ?? null,
         ),
       driver: {

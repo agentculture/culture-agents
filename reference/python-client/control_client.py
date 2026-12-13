@@ -11,15 +11,15 @@ a copy. The copy is the caller's to own: change it freely, but a change to the
 cited part makes the drift test fail on purpose, so that it is made here too.
 
 What it does: find the core's socket, check the core's API version on connect
-(it refuses another MAJOR, and a core whose MINOR is older than the client's),
-and submit a run, show it, read its result and cancel it, with a keyed retry
-that resends the same body and the same idempotency key when the core did not
-answer. What it does not do: steer, answer a question, attach to the event
-stream, list runs, remote runs, or validate answers against the contract's
-schemas (it checks only what it reads). See ``README.md`` beside it.
+(it refuses another MAJOR, and an older MINOR), and submit a run, show it, list
+runs, read its result, steer it, answer its question, cancel it and read its events
+after a cursor, with a keyed retry (same body, same idempotency key) when the core
+did not answer. ``control_events.py`` beside it follows and resumes; the two files
+are cited together. What it does not do: the SSE stream, remote runs, validating
+answers against the contract's schemas. See ``README.md``.
 
-The run token that ``submit`` returns is the caller's to keep. The client never
-prints it, logs it, or puts it in an exception message or a ``repr``.
+The run token ``submit`` returns is the caller's to keep: never printed, logged or
+put in an exception message or a ``repr`` here.
 """
 
 # --- cited: begin ---
@@ -32,9 +32,8 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
-#: The contract's ``api.json`` -> ``api_version`` this client speaks.
 CONTRACT_VERSION = "4.2"
 VERSION_HEADER = "Agents-Api-Version"
 SOCKET_ENV = "CULTURE_AGENTS_SOCKET"
@@ -52,9 +51,8 @@ class ClientError(Exception):
 class CoreUnavailable(ClientError):
     """The core did not answer: no socket, a refused or reset connection, or a timeout.
 
-    This is not a refusal: the request may or may not have taken effect. A keyed request
-    may be repeated with the same key and the core returns the first result;
-    ``idempotency_key`` is that key when a keyed request ended this way, else None.
+    Not a refusal: the request may or may not have taken effect. ``idempotency_key`` is the
+    key of a keyed request that ended this way (repeat it with that key), else None.
     """
 
     def __init__(self, path: str, reason: str) -> None:
@@ -66,10 +64,8 @@ class CoreUnavailable(ClientError):
 
 class CoreRefused(ClientError):
     """The core answered with a typed error body. ``code`` and ``detail`` are data.
-
-    ``code`` is the contract's error code (``invalid``, ``denied``, ``not_found``,
-    ``conflict``, ``limit_reached``, ``unsupported``, ``unavailable`` and so on),
-    ``detail`` the other fields of the error (``field``, ``retryable``, ``run_id`` ...).
+    ``code`` is the contract's error code (``invalid``, ``denied``, ``not_found``, ``conflict``,
+    ``unsupported``, ``unavailable`` ...), ``detail`` the error's other fields (``field`` ...).
     """
 
     def __init__(self, status: int, error: dict[str, Any]) -> None:
@@ -84,10 +80,7 @@ class IncompatibleVersion(ClientError):
     """The core speaks another MAJOR than this client, or an older MINOR."""
 
     def __init__(self, client_version: str, server_version: str) -> None:
-        super().__init__(
-            f"incompatible API version: this client speaks {client_version}, "
-            f"the core speaks {server_version}"
-        )
+        super().__init__(f"API version: client {client_version}, core {server_version}")
         self.client_version = client_version
         self.server_version = server_version
 
@@ -98,11 +91,7 @@ class BadAnswer(ClientError):
 
 @dataclass(frozen=True)
 class Submission:
-    """What a submit returns. ``run_token`` is the caller's to keep; it is not in the repr.
-
-    ``run_token`` is None on a replay of an earlier key (the core returns it once).
-    ``idempotency_key`` is the key that was sent: reuse it to repeat the submit.
-    """
+    """What a submit returns. ``run_token`` is the caller's to keep (None on a replay of a key)."""
 
     run: dict[str, Any]
     idempotency_key: str
@@ -129,13 +118,12 @@ def parse_api_version(text: str) -> tuple[int, int]:
     match = re.fullmatch(r"(\d+)\.(\d+)", text)
     if not match:
         raise ValueError("not an API version")
-    return int(match.group(1)), int(match.group(2))
+    return int(match[1]), int(match[2])
 
 
 def versions_compatible(client: str, server: str) -> bool:
     """Same MAJOR, and the core's MINOR is at least the client's."""
-    c_major, c_minor = parse_api_version(client)
-    s_major, s_minor = parse_api_version(server)
+    (c_major, c_minor), (s_major, s_minor) = parse_api_version(client), parse_api_version(server)
     return c_major == s_major and s_minor >= c_minor
 
 
@@ -155,16 +143,18 @@ class _UnixConnection(http.client.HTTPConnection):
         self.sock = sock
 
 
+_REASONS = {
+    FileNotFoundError: "no such socket (is the core running?)",
+    ConnectionRefusedError: "connection refused (is the core running?)",
+    PermissionError: "permission denied (the socket is owner-only)",
+    TimeoutError: "timed out",
+}
+
+
 def _describe(exc: BaseException) -> str:
-    if isinstance(exc, FileNotFoundError):
-        return "no such socket (is the core running?)"
-    if isinstance(exc, ConnectionRefusedError):
-        return "connection refused (is the core running?)"
-    if isinstance(exc, PermissionError):
-        return "permission denied (the socket is owner-only)"
-    if isinstance(exc, TimeoutError):
-        return "timed out"
-    return exc.__class__.__name__
+    return next(
+        (why for kind, why in _REASONS.items() if isinstance(exc, kind)), type(exc).__name__
+    )
 
 
 def _drop_none(body: dict[str, Any]) -> dict[str, Any]:
@@ -172,12 +162,20 @@ def _drop_none(body: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in body.items() if v is not None}
 
 
+def _key(given: str | None) -> str:
+    """The caller's idempotency key, or a new one."""
+    return f"ref-{uuid.uuid4().hex}" if given is None else given
+
+
+def _route(run_id: str, suffix: str = "") -> str:
+    return f"/v1/runs/{quote(run_id, safe='')}{suffix}"
+
+
 class ControlClient:
     """One connection policy for every verb; each request opens its own connection.
 
-    ``caller`` is the principal the core records for the request, as the contract
-    says: ``{"kind": "operator" | "agent", "id": <mesh id>}``. The core does not
-    authenticate it. ``pause`` is the wait between keyed attempts.
+    ``caller`` is ``{"kind": "operator" | "agent", "id": <mesh id>}``, recorded and not
+    authenticated by the core. ``pause`` is the wait between keyed attempts.
     """
 
     def __init__(
@@ -193,11 +191,9 @@ class ControlClient:
         self.pause = pause
         self._version: dict[str, Any] | None = None
 
-    # -- transport -----------------------------------------------------------------------
     def _exchange(self, method: str, route: str, payload: bytes | None) -> tuple[int, Any]:
         headers = {VERSION_HEADER: CONTRACT_VERSION, "Accept": "application/json"}
-        if payload is not None:
-            headers["Content-Type"] = "application/json"
+        headers.update({"Content-Type": "application/json"} if payload is not None else {})
         conn = _UnixConnection(self.path, self.timeout)
         try:
             conn.request(method, route, body=payload, headers=headers)
@@ -209,10 +205,9 @@ class ControlClient:
         finally:
             conn.close()
         try:
-            parsed = json.loads(raw.decode("utf-8")) if raw else None
+            return status, (json.loads(raw.decode("utf-8")) if raw else None)
         except ValueError:  # not UTF-8, or not JSON
-            parsed = None
-        return status, parsed
+            return status, None
 
     def _json(self, method: str, route: str, body: dict[str, Any] | None = None) -> Any:
         payload = None if body is None else json.dumps(body).encode("utf-8")
@@ -223,12 +218,11 @@ class ControlClient:
                 raise CoreRefused(status, error)
             raise BadAnswer(f"the core answered HTTP {status} with no typed error body")
         if not isinstance(parsed, dict):
-            raise BadAnswer(f"the core answered HTTP {status} with a body that is not an object")
+            raise BadAnswer(f"the core answered HTTP {status} with a non-object body")
         return parsed
 
-    # -- version -------------------------------------------------------------------------
     def connect(self) -> dict[str, Any]:
-        """``GET /v1/version``; refuse an incompatible core. Cached per client."""
+        """``GET /v1/version``, once per client; refuse an incompatible core."""
         if self._version is None:
             info = self._json("GET", "/v1/version")
             server = info.get("api_version")
@@ -241,20 +235,18 @@ class ControlClient:
             self._version = info
         return self._version
 
-    # -- requests ------------------------------------------------------------------------
-    def _get(self, route: str) -> dict[str, Any]:
+    def _get(self, route: str, query: dict[str, Any] | None = None) -> dict[str, Any]:
         self.connect()
-        return self._json("GET", route)
+        params = _drop_none(query or {})
+        return self._json("GET", route + ("?" + urlencode(params) if params else ""))
 
     def post_keyed(self, route: str, body: dict[str, Any]) -> dict[str, Any]:
         """POST a body that carries an ``idempotency_key``; retry it when the core did not answer.
 
         A timeout, a refused or reset connection and an ``unavailable`` answer are retried with
         the identical body and key, so the core takes effect once and replays the rest. Any other
-        typed refusal is final. After the last attempt the error is raised as it was; a
-        ``CoreUnavailable`` then names the key, so the caller can repeat the request with it.
-        A body without a key is refused here (``ValueError``) and nothing is sent: the core
-        could not tell its retry from a new request.
+        typed refusal is final. After the last attempt the error is raised; a ``CoreUnavailable``
+        then names the key. A body without a key is refused (``ValueError``), nothing sent.
         """
         key = body.get("idempotency_key")
         if not isinstance(key, str) or not key:
@@ -269,15 +261,14 @@ class ControlClient:
         raise AssertionError("unreachable")  # pragma: no cover
 
     def _retry_wait(self, exc: ClientError, key: str, *, last: bool) -> float:
-        """Seconds to wait before the request is sent again; raises ``exc`` when it is final."""
+        """Seconds to wait before the next attempt; raises ``exc`` when it is final."""
         if isinstance(exc, CoreUnavailable):
-            if last:
-                exc.idempotency_key = key
-                raise exc
-            return self.pause
-        if last or not isinstance(exc, CoreRefused) or exc.code != "unavailable":
+            exc.idempotency_key = key
+        elif getattr(exc, "code", None) != "unavailable":
             raise exc
-        after = exc.detail.get("retry_after_ms")
+        if last:
+            raise exc
+        after = getattr(exc, "detail", {}).get("retry_after_ms")
         return after / 1000 if isinstance(after, (int, float)) else self.pause
 
     def submit(
@@ -294,13 +285,11 @@ class ControlClient:
     ) -> Submission:
         """``POST /v1/runs``: queue a run; the token comes back once, in the Submission.
 
-        ``base_commit`` is the full 40-hex commit the run starts from (API 4.2),
-        ``deadline`` an absolute UTC time (RFC 3339, ``Z``), ``caller_ref`` the
-        optional ``{"scheme": ..., "values": {...}}`` reference the core stores and
-        never acts on. Without a key (None) one is made; it is in the returned Submission,
-        or in the ``CoreUnavailable`` when no answer came. An empty key is refused.
+        ``base_commit`` is the full 40-hex commit to start from (API 4.2), ``deadline`` an RFC 3339
+        UTC time, ``caller_ref`` ``{"scheme": ..., "values": {...}}``, stored and never acted on.
+        Without a key one is made (in the Submission, or the ``CoreUnavailable``); "" is refused.
         """
-        key = f"ref-{uuid.uuid4().hex}" if idempotency_key is None else idempotency_key
+        key = _key(idempotency_key)
         body = _drop_none(
             {
                 "agent_id": agent_id,
@@ -323,11 +312,67 @@ class ControlClient:
 
     def show(self, run_id: str) -> dict[str, Any]:
         """``GET /v1/runs/{id}``: the run."""
-        return self._get(f"/v1/runs/{quote(run_id, safe='')}")
+        return self._get(_route(run_id))
+
+    def list_runs(
+        self, *, state: str | None = None, agent_id: str | None = None, limit: int | None = None
+    ) -> dict[str, Any]:
+        """``GET /v1/runs``: ``{"runs": [...]}``, newest first, optionally filtered."""
+        return self._get("/v1/runs", {"state": state, "agent_id": agent_id, "limit": limit})
+
+    def read_events(self, run_id: str, after: int = 0, limit: int | None = None) -> dict[str, Any]:
+        """``GET /v1/runs/{id}/events``: a page of the events with cursor > ``after``, oldest first.
+
+        ``more`` is true when ``limit`` cut the page; to resume, read with the last cursor got.
+        """
+        return self._get(_route(run_id, "/events"), {"after": after, "limit": limit})
 
     def result(self, run_id: str) -> dict[str, Any]:
         """``GET /v1/runs/{id}/result``: the run's result. ``final_message`` is absent when none."""
-        return self._get(f"/v1/runs/{quote(run_id, safe='')}/result")
+        return self._get(_route(run_id, "/result"))
+
+    def steer(
+        self, run_id: str, message: str, *, run_token: str, idempotency_key: str | None = None
+    ) -> dict[str, Any]:
+        """``POST /v1/runs/{id}/steer``: a mid-run instruction; it lands in the running turn."""
+        body = {"message": message, **self._authorised(run_token, idempotency_key)}
+        return self.post_keyed(_route(run_id, "/steer"), body)
+
+    def answer(
+        self,
+        run_id: str,
+        question_id: str,
+        *,
+        run_token: str,
+        answer: str | None = None,
+        choice_ids: list[str] | None = None,
+        decision: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """``POST /v1/runs/{id}/answer``: answer a question of ``run["pending_questions"]``.
+
+        Give ``answer`` (text), ``choice_ids`` or ``decision`` (``approve`` or ``deny``). The core
+        does not look an answer's key up: a repeat of one that did arrive is ``conflict``.
+        """
+        if answer is None and not choice_ids and decision is None:
+            raise ValueError("an answer needs answer, choice_ids or decision")
+        body = _drop_none(
+            {
+                "question_id": question_id,
+                "answer": answer,
+                "choice_ids": choice_ids,
+                "decision": decision,
+                **self._authorised(run_token, idempotency_key),
+            }
+        )
+        return self.post_keyed(_route(run_id, "/answer"), body)
+
+    def _authorised(self, run_token: str, idempotency_key: str | None) -> dict[str, Any]:
+        """The caller, the run token and the key every steer and answer carries."""
+        if not isinstance(run_token, str) or not run_token:
+            raise ValueError("a steer or an answer needs the run's run_token")
+        key = _key(idempotency_key)
+        return {"caller": self.caller, "idempotency_key": key, "run_token": run_token}
 
     def cancel(
         self,
@@ -340,21 +385,16 @@ class ControlClient:
     ) -> dict[str, Any]:
         """``POST /v1/runs/{id}/cancel`` with the run's token, or ``without_token=True``.
 
-        The tokenless cancel is the socket owner's, accepted only on the core's own
-        control socket, and the run records it. Give exactly one of the two.
+        The tokenless cancel is the socket owner's and the run records it. Give exactly one.
         """
         if without_token == (run_token is not None):
             raise ValueError("give exactly one of run_token and without_token=True")
-        authority: dict[str, Any] = {}
+        authority: dict[str, Any] = {} if without_token else {"run_token": run_token}
         if without_token:
             authority["without_token"] = True
-        if run_token is not None:
-            authority["run_token"] = run_token
-        key = f"ref-{uuid.uuid4().hex}" if idempotency_key is None else idempotency_key
-        body = _drop_none(
-            {"caller": self.caller, "reason": reason, "idempotency_key": key, **authority}
-        )
-        return self.post_keyed(f"/v1/runs/{quote(run_id, safe='')}/cancel", body)
+        key = {"idempotency_key": _key(idempotency_key)}
+        body = _drop_none({"caller": self.caller, "reason": reason, **key, **authority})
+        return self.post_keyed(_route(run_id, "/cancel"), body)
 
 
 # --- cited: end ---

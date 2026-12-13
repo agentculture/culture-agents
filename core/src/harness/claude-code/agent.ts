@@ -9,6 +9,8 @@
  * - The sandbox session is passed to `createSession`, so the caller (the run driver) owns the
  *   sandbox's lifecycle; `session.destroy()` ends the bridge but never deletes the sandbox.
  * - `workDir` is the cloned repository, relative to the sandbox home.
+ * - A question's answer goes back as the `askUserQuestions` tool's result through
+ *   `continueStream`, which continues the same turn (docs/d2/probe-approvals.md).
  */
 import { HarnessAgent, type HarnessAgentSession } from "@ai-sdk/harness/agent";
 import { createClaudeCode } from "@ai-sdk/harness-claude-code";
@@ -16,8 +18,21 @@ import { createClaudeCode } from "@ai-sdk/harness-claude-code";
 import { toHarnessSandboxSession } from "../../sandbox/harness-session.js";
 import type { ClaudeModel } from "../config.js";
 import type { SandboxWorkspace } from "../common/sandbox-workspace.js";
+import type { QuestionToolResult } from "./ask.js";
 import type { AgentFactory } from "./backend.js";
 import type { StreamPart } from "./map.js";
+
+type ToolResultContinuations = NonNullable<Parameters<HarnessAgent["continueStream"]>[0]["toolResultContinuations"]>;
+
+/** The adapter's tool result parts for answered questions (the shape the probe sent). */
+export function toContinuations(results: readonly QuestionToolResult[]): ToolResultContinuations {
+  return results.map((r) => ({
+    type: "tool-result" as const,
+    toolCallId: r.toolCallId,
+    toolName: r.toolName,
+    output: { type: "json" as const, value: { action: "answered", answers: { ...r.answers } } },
+  })) as unknown as ToolResultContinuations;
+}
 
 export const realAgentFactory: AgentFactory<SandboxWorkspace> = ({ workspace, model, onLog }) => {
   const agent = new HarnessAgent({
@@ -33,6 +48,14 @@ export const realAgentFactory: AgentFactory<SandboxWorkspace> = ({ workspace, mo
       agent.createSession({ sessionId, sandboxSession, ...(abortSignal ? { abortSignal } : {}) }),
     stream: async ({ session, prompt, abortSignal }) => {
       const result = await agent.stream({ session: session as unknown as HarnessAgentSession, prompt, abortSignal });
+      return { fullStream: result.stream as AsyncIterable<StreamPart> };
+    },
+    continueStream: async ({ session, toolResults, abortSignal }) => {
+      const result = await agent.continueStream({
+        session: session as unknown as HarnessAgentSession,
+        toolResultContinuations: toContinuations(toolResults),
+        abortSignal,
+      });
       return { fullStream: result.stream as AsyncIterable<StreamPart> };
     },
   };

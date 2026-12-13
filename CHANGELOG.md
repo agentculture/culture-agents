@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.22.0] - 2026-12-13
+
+### Added
+
+- The reference client (`reference/python-client/`) gains `steer`, `answer`, `list_runs` and `read_events`, and a second file, `control_events.py`, whose `follow_events` yields a run's events after a cursor and can resume. Steer and answer carry the run token and an idempotency key and retry with the same key. Standard library only; the two files are cited together (D5 plan task `t3`).
+- A real ask path in the Claude Code and OpenCode drivers (`t4`): a question the model asks its operator is stored by the worker, the run waits, one answer through `runs answer` reaches the harness and the same turn goes on. Questions only; a tool approval keeps its earlier behaviour. No contract shape changed, so the control API stays 4.2; the capability report now says `answer` is supported for both harnesses. `docs/d5/ask-path-live.md` records one live run per harness on 2026-12-13, with the core stopped and started while the question waited.
+- `docs/d5/callers.md`: what Gwen and a relay author may rely on (`t5`).
+- `docs/d5/ask-path-probe.md`: Claude Code and OpenCode each raised a question, held it for 20 seconds and took one answer, once each, on 2026-12-13; the D2 record already had the same result (`t1`). Evidence in `spikes/d5-ask-path/`.
+
+### Changed
+
+- `docs/d0/decisions.md`: Decision 5 is closed (the owner's decision of 2026-12-12).
+- The five prompt files say that D5 is being built and what of it is on disk here.
+- The handoff note: the owner's go on the split (2026-12-13) and wave 1.
+- The D5 frame gains lapse `l5` (proposed): the scope survey missed the D2 probe of the ask path.
+
 ## [0.21.4] - 2026-12-12
 
 ### Added

@@ -130,12 +130,12 @@ test("capability documents validate against the contract, available or not", asy
       }
       // t30: the schema lets placement be supported; no harness of this core supports it until part two.
       assert.match(doc.capabilities.placement.reason ?? "", /\S/, `${entry.id}: placement has a reason`);
-      // t13: answer is what the driver does. The stub asks; the real drivers have no ask path yet, and
-      // say so with what the probe measured (5 minute holds) and did not (12 hours).
+      // t13, D5 t4: answer is what the driver does. The stub asks; Claude Code and OpenCode ask while
+      // their ask-path constant is on, and say what was measured (5 minute holds) and what was not.
       const answer = doc.capabilities.answer;
-      assert.equal(answer.supported, entry.id === "stub", `${entry.id}: answer`);
-      if (entry.id === "stub") assert.match(answer.caveats.join(" "), /12 hours/);
-      else assert.match(answer.reason ?? "", /no ask path.*5 minutes measured, 12 hours not/s);
+      assert.equal(answer.supported, true, `${entry.id}: answer`);
+      assert.match(answer.caveats.join(" "), /12 hours/);
+      if (entry.id !== "stub") assert.match(answer.caveats.join(" "), /5 minutes.*docs\/d5\/ask-path-live\.md/s);
       assert.equal(doc.capabilities.reconnect.supported, true, `${entry.id}: reconnect is supported`);
       // t8: worktree_isolation states what is guaranteed: a clone per run (a sandbox clone for a sandboxed harness), never a host worktree.
       const isolation = doc.capabilities.worktree_isolation;
@@ -161,8 +161,8 @@ test("every undeclared capability of every harness is refused, typed, and never 
   for (const entry of listHarnesses(config)) {
     const doc = await entry.capabilities();
     const undeclared = (Object.keys(doc.capabilities) as CapabilityName[]).filter((c) => !doc.capabilities[c].supported);
-    // The five deferred ones, and answer where the driver has no ask path (all but the stub, t13).
-    assert.ok(undeclared.length >= (entry.id === "stub" ? 5 : 6));
+    // The five deferred ones; answer is supported by every driver of this core (t13, D5 t4).
+    assert.ok(undeclared.length >= 5);
     for (const capability of undeclared) {
       const refusal = refusalFor(doc, capability);
       assert.ok(refusal, `${entry.id}: ${capability} refused`);

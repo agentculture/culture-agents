@@ -154,6 +154,7 @@ test("closing a Claude Code session that never finishes is bounded and reported"
   const agent: AgentLike = {
     createSession: async () => ({ experimental_steerTurn: async () => undefined, destroy: () => hang() }),
     stream: async () => ({ fullStream: (async function* () {})() }),
+    continueStream: () => Promise.reject(new Error("this fake never asks")),
   };
   const sunk: TurnEvent[] = [];
   const backend = new ClaudeCodeBackend("r1", "haiku", () => agent, undefined, 100);

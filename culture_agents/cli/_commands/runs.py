@@ -332,7 +332,7 @@ _ANSWER_HINTS = {
         "time limit passed, or the run is not running; see 'agents runs show <run_id>'"
     ),
     "unsupported": (
-        "this run's harness cannot ask or take answers (only the stub harness can today); "
+        "this run's harness reports that it cannot ask or take answers; "
         "see 'agents agents status <agent_id>'"
     ),
     "not_found": "check the run id and the question id: 'agents runs show <run_id>' lists them",

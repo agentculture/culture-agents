@@ -127,13 +127,23 @@ grant stops an SSE stream that is already open.
 
 ## Decision 5: Embodiment history versus executable sessions
 
-**Status: open.** The issue's recommendation is "yes": Embodiment keeps its
-conversational history and culture-agents owns only executable agent sessions,
-with IDs and correlation defined explicitly. No spec claim confirms it.
+**Status: closed, 2026-12-12 (D5 spec; owner's decision).** Embodiment keeps its
+conversational history, and culture-agents owns only executable runs. The
+correlation between a conversation and a run is carried in the run's caller
+reference (`caller_ref`, control API 4.0, `contract/common.json`), which the
+core stores and returns unchanged on the run and on every event and never acts
+on. The named correlation fields are:
 
-To close it: the embodiment owner accepts the split in
-[embodiment#130](https://github.com/agentculture/embodiment/issues/130), and
-the correlation ID fields are named in the run schema.
+- `scheme`: `embodiment`.
+- `values.conversation`: the id of the embodiment conversation the run belongs to.
+- `values.turn`: the turn of that conversation that asked for the run.
+
+No new field is added to the run schema: the caller reference already carries
+them. They are untrusted data, so a caller that reads them back checks them
+against its own run book. What a caller may rely on is in `docs/d5/callers.md`.
+The embodiment owner's acceptance of the split is asked for in
+[embodiment#130](https://github.com/agentculture/embodiment/issues/130)
+(D5 brief posted there, see `docs/d5/callers.md`).
 
 ## Decision 6: resource signals
 

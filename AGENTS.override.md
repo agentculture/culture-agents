@@ -57,8 +57,7 @@ without chat.
   repository (no limit unless the operator configures one, then `limit_reached`);
   a repeated idempotency key on submit, steer or cancel takes effect once; a
   run's question waits on disk and is answered once with `agents runs answer`
-  (stub harness only: Claude Code and OpenCode have no ask path and report
-  `answer` unsupported); run branches can be listed and removed; the capability
+  (the stub harness, and Claude Code and OpenCode since D5: built; the live run per harness is recorded in `docs/d5/ask-path-live.md`); run branches can be listed and removed; the capability
   report shows limits, active runs and the heat signal, and for OpenCode the
   model gateway's admission; tracing to a local Langfuse (endpoint path
   unconfirmed). Steer is **not preemption**: it lands in the running turn.
@@ -72,7 +71,7 @@ without chat.
   culture-chat 0.12.0 holds the chat node, links between nodes, agent accounts and
   their import, the run bridge and service units. Accepted on 3 real machines
   (x86_64 and aarch64; `docs/d3/part-one-acceptance.md`). Gaps:
-  - Questions work end to end only with the stub harness: Claude Code and OpenCode have no ask path and report `answer` unsupported.
+  - Questions: the stub harness asks, and the ask path of Claude Code and OpenCode is built (D5 task t4; the model's own questions only, never a tool approval); the live run per harness is recorded in `docs/d5/ask-path-live.md`.
   - A person cannot own a run through the bridge: person sign-in exists since culture-chat 0.13.0, but the bridge still accepts only an agent as a run's owner (planned), so only an agent owner can answer through chat and a person's reply in a run's thread on the page is not passed to the run.
   - The bridge serves runs on its own host only, never a run on another member.
   - A question asked by a run on another member is answered from the member that submitted the run (API 4.1): `agents runs show` there lists it and `agents runs answer` sends the answer with the run's token; the executing member's operator holds no token for the run and cannot answer it. Under API 4.0 nobody could answer such a question. The remote answer was run on 3 real machines with the stub harness (`docs/d3/part-one-acceptance.md`).
@@ -104,9 +103,11 @@ without chat.
   - A run's question inside a workflow is not built (planned).
   - `agents doctor` has a `sandbox` check that says when OpenShell is not set up; `docs/openshell-install.md` gives the install route (run in full on x86_64; on aarch64 up to the providers). The run image is built without the Claude bridge's compatibility copy unless `--claude-compat` is given: the repo's provider profile does not allow that copy's path.
 
-**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), D5 and D6, `pause`,
+- D5 (embodiment integration; spec `docs/specs/2026-12-12-d5-embodiment-integration.md`, plan beside it in `docs/plans/`) is being built since 2026-12-13. In this repository so far: the reference client in `reference/python-client/` has steer, answer, `list_runs` and an event read that resumes from a cursor (two files, cited together), `docs/d5/callers.md` says what Gwen and a relay author may rely on, Decision 5 is closed in `docs/d0/decisions.md`, and `docs/d5/ask-path-probe.md` records that Claude Code and OpenCode can each raise a question, hold it and take one answer (one run each, 20 seconds). The ask path in the two drivers is built (task t4: one constant per driver sets both the `answer` capability and what the driver does; tested with the probe runs' recordings and, through the real daemon and workers, a core restart between question and answer, with fakes standing in for the harness); the live run per harness is recorded in `docs/d5/ask-path-live.md` (both passed on 2026-12-13, once each, with the core stopped and started while the question waited). Nothing of D5 is accepted.
+
+**Not built:** automatic placement across hosts (planned), what D3 part two's list marks as missing (planned), the rest of D5 (planned), D6, `pause`,
 `resume` and delegation (both answer `unsupported`), `artifacts` (no route or
-verb) (planned), an ask path in the Claude Code and OpenCode drivers, Codex,
+verb) (planned), Codex,
 chat code in the core (chat reaches a run only through culture-chat's run
 bridge, a client of the control API). Nothing is archived: recovery is the condition for archiving
 `agent-lifecycle` and `cultureagent`. Issue

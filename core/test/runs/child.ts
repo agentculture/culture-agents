@@ -7,16 +7,19 @@ import { fileURLToPath } from "node:url";
 import type { Capabilities, Capability } from "../../src/contract/index.js";
 import { main } from "../../src/daemon/main.js";
 import type { HarnessCatalog, HarnessEntry } from "../../src/runs/ports.js";
+import { askCapabilities } from "./ask-drivers.js";
 import type { FakeHarness } from "./support.js";
 
 const FAKE_DRIVER = fileURLToPath(new URL("../../src/worker/fake-driver.js", import.meta.url));
 const STUB_DRIVER = fileURLToPath(new URL("../../src/harness/stub/index.js", import.meta.url));
+const ASK_DRIVER = fileURLToPath(new URL("./ask-drivers.js", import.meta.url));
 const STUB_OPTIONS = { ref: "HEAD", identity: { name: "culture-agents run", email: "runs@culture-agents.invalid" }, stepMs: 30 };
 
 const yes: Capability = { supported: true, reason: null, caveats: [] };
 const no = (reason: string) => ({ supported: false as const, reason, caveats: [] });
 
 export function capabilitiesOf(harness: FakeHarness): Capabilities {
+  if (harness.real !== undefined) return askCapabilities(harness.real, harness.id);
   const deferred = no("deferred beyond D1");
   return {
     harness: harness.id,
@@ -40,11 +43,16 @@ export function capabilitiesOf(harness: FakeHarness): Capabilities {
   };
 }
 
+function driverOf(h: FakeHarness): HarnessEntry["driver"] {
+  if (h.real !== undefined) return { module: ASK_DRIVER, options: { kind: h.real, ref: STUB_OPTIONS.ref, identity: STUB_OPTIONS.identity } };
+  return h.stub === true ? { module: STUB_DRIVER, options: STUB_OPTIONS } : { module: FAKE_DRIVER, options: { steps: h.steps } };
+}
+
 function fakeCatalog(harnesses: FakeHarness[]): HarnessCatalog {
   const entries: HarnessEntry[] = harnesses.map((h) => ({
     id: h.id,
     capabilities: () => Promise.resolve(capabilitiesOf(h)),
-    driver: h.stub === true ? { module: STUB_DRIVER, options: STUB_OPTIONS } : { module: FAKE_DRIVER, options: { steps: h.steps } },
+    driver: driverOf(h),
   }));
   // FAKE_GATEWAY_URL: a loopback test server standing in for the model gateway; every fake harness uses it.
   const url = process.env["FAKE_GATEWAY_URL"];
