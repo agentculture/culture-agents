@@ -221,14 +221,16 @@ The order matters:
 
 The stub harness (used in tests, no model) asks when a line of the task starts
 with `ask:` (any letter case, spaces before it allowed). The rest of the line
-is the question text; the question allows free text and one choice. A line
-`choices: red, blue` adds the choices with the ids `c1`, `c2`. A line
+is the question text; the question accepts free text and has no choices. A line
+`choices: red, blue` adds the choices with the ids `c1`, `c2`; an answer may
+then name one of them. A line
 starting with `approval:` asks an approval instead (the answer is a
 `decision`; `deny` skips the writes). The stub writes the files named by a
-`files:` line after the answer. The script below needs a core with the stub
+`files:` line after the answer; with no `files:` line the run writes nothing,
+makes no commit, and its result has no branch. The script below needs a core with the stub
 harness, an allow-list entry for `thor-worker`, `stub` and a git repository,
-and the two cited files beside the script. It was checked against the
-signatures and not executed.
+and the two cited files beside the script. A script of this shape was run
+against a core with the stub harness on 2026-12-13.
 
 ```python
 import sys
@@ -266,7 +268,8 @@ for event in follow_events(client, run_id, max_idle=240):
     print(event["cursor"], event["kind"])
 
 print(client.show(run_id)["state"])
-print(client.result(run_id)["summary"])
+result = client.result(run_id)
+print(result["summary"], result.get("final_message"), result.get("branch"))
 print([r["state"] for r in client.list_runs(limit=5)["runs"]])
 ```
 
