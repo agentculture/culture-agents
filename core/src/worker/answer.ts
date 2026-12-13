@@ -3,13 +3,15 @@
  * first, and `run.answer` is appended only once the driver took it, so `run.answer` means delivered.
  * The question is held while it is delivered (worker/questions.ts), so a second answer is refused
  * with `conflict` and a question gets exactly one. A failed delivery leaves the question pending and
- * is logged as a non-fatal `run.error`; a driver without an ask path answers `unsupported`.
+ * is logged as a non-fatal `run.error`; a driver without an ask path answers `unsupported`. A driver
+ * whose harness stopped waiting for the answer (`StoppedWaitingError`) gets the question withdrawn
+ * and the answer refused with `conflict`: it is never recorded as delivered.
  */
 import type { ActionRecord, ErrorBody, RunEvent, RunId, RunState } from "../contract/index.js";
 import type { EventInput } from "../store/event-log.js";
 import { answerFields } from "../store/questions.js";
 import type { ControlReply, DeliveredAnswer } from "./control.js";
-import type { Driver } from "./driver.js";
+import { isStoppedWaiting, type Driver } from "./driver.js";
 import type { QuestionDesk } from "./questions.js";
 
 /** What delivery needs from the worker. */
@@ -23,6 +25,8 @@ export interface AnswerHost {
   state: () => RunState | null;
   /** Append to the run's log; null when the run is already terminal. */
   append: (input: EventInput, durable?: boolean) => RunEvent | null;
+  /** Withdraw the question the harness raised as `ref` (worker/asking.ts). */
+  withdraw: (ref: string) => void;
 }
 
 const clip = (text: string) => (text.length > 2000 ? `${text.slice(0, 1997)}...` : text);
@@ -61,6 +65,11 @@ export async function deliverAnswer(host: AnswerHost, action: ActionRecord, requ
     await withTimeout(Promise.resolve(driver.answer(ref, fields)), host.timeoutMs);
   } catch (err) {
     host.desk.abort(qid);
+    if (isStoppedWaiting(err)) {
+      host.withdraw(ref);
+      const message = clip(`The answer ${action.id} was refused: ${messageOf(err)}`);
+      return { ok: false, error: { code: "conflict", message, retryable: false, run_id: host.runId, question_id: qid } };
+    }
     const body = (err as { body?: ErrorBody }).body;
     if (body?.code === "unsupported") return { ok: false, error: body };
     const error: ErrorBody = { code: "unavailable", message: clip(`The answer ${action.id} could not be delivered to the harness: ${messageOf(err)}`), retryable: true };

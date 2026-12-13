@@ -8,14 +8,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { toContinuations } from "../../src/harness/claude-code/agent.js";
+import { CLAUDE_QUESTION_TIMEOUT_MS, toContinuations } from "../../src/harness/claude-code/agent.js";
 import { askParts, type QuestionToolResult } from "../../src/harness/claude-code/ask.js";
 import { ClaudeCodeBackend, type AgentLike, type AgentSessionLike } from "../../src/harness/claude-code/backend.js";
 import { claudeCodeAnswer, CLAUDE_CODE_ASK_PATH } from "../../src/harness/claude-code/capabilities.js";
 import type { StreamPart } from "../../src/harness/claude-code/map.js";
+import { AskedCalls, answerTaken } from "../../src/harness/claude-code/taken.js";
 import { STEER_WHILE_ASKING } from "../../src/harness/common/asks.js";
 import type { TurnEvent, TurnHandle, Workspace } from "../../src/harness/common/types.js";
-import type { AskedQuestion } from "../../src/worker/driver.js";
+import { QUESTION_LIMIT_MS } from "../../src/store/questions.js";
+import { isStoppedWaiting, type AskedQuestion } from "../../src/worker/driver.js";
 
 const FIXTURES = new URL("../../../test/harness/fixtures/", import.meta.url);
 const ANSWER = "ultraviolet-7341";
@@ -40,15 +42,18 @@ interface Fake {
   failContinue: number;
   /** The index of a stream (0 is the first) that throws once its parts are consumed; -1 for none. */
   throwingStream: number;
+  /** The index of a stream that yields only the AI SDK's own `start` and then nothing until aborted (the harness stopped waiting); -1 for none. */
+  silentStream: number;
 }
 
 function fakeAgent(streams: StreamPart[][]): Fake {
-  const fake: Fake = { agent: null as unknown as AgentLike, continued: [], steers: [], failContinue: 0, throwingStream: -1 };
+  const fake: Fake = { agent: null as unknown as AgentLike, continued: [], steers: [], failContinue: 0, throwingStream: -1, silentStream: -1 };
   const session: AgentSessionLike = { experimental_steerTurn: async (text) => void fake.steers.push(text), destroy: async () => undefined };
   let next = 0;
   const play = (abortSignal: AbortSignal) => {
     const index = next++;
     const parts = streams[index] ?? [];
+    if (index === fake.silentStream) return { fullStream: silent(abortSignal) };
     return {
       fullStream: (async function* (): AsyncGenerator<StreamPart> {
         for (const part of parts) {
@@ -77,11 +82,18 @@ function fakeAgent(streams: StreamPart[][]): Fake {
   return fake;
 }
 
+/** A continued stream as seen live after a 46-minute wait: the AI SDK's `start`, then nothing until the turn is aborted. */
+async function* silent(abortSignal: AbortSignal): AsyncGenerator<StreamPart> {
+  yield { type: "start" };
+  await new Promise((resolve) => abortSignal.addEventListener("abort", resolve, { once: true }));
+  yield { type: "abort" };
+}
+
 const workspace = { workdir: "/sandbox/work" } as Workspace;
 
-async function start(streams: StreamPart[][], ask = true): Promise<{ fake: Fake; turn: TurnHandle; events: TurnEvent[]; questions: () => Promise<AskedQuestion[]> }> {
+async function start(streams: StreamPart[][], ask = true, answerWaitMs?: number): Promise<{ fake: Fake; turn: TurnHandle; events: TurnEvent[]; questions: () => Promise<AskedQuestion[]> }> {
   const fake = fakeAgent(streams);
-  const backend = new ClaudeCodeBackend("thor-a.run.01ABC", "haiku", () => fake.agent, undefined, 1000, ask);
+  const backend = new ClaudeCodeBackend("thor-a.run.01ABC", "haiku", () => fake.agent, undefined, 1000, ask, answerWaitMs);
   const session = await backend.open(workspace, new AbortController().signal, () => undefined);
   const turn = await session.startTurn("ask me");
   const events: TurnEvent[] = [];
@@ -267,4 +279,119 @@ test("a continued stream that throws while it is consumed fails the turn with th
   const outcome = await turn.outcome;
   assert.equal(outcome.kind, "failed");
   assert.match(outcome.kind === "failed" ? outcome.error.message : "", /The Claude Code stream failed: the stream broke/);
+});
+
+test("a continued stream that never yields after the answer: the answer is refused, the turn fails saying the harness stopped waiting", async () => {
+  const { fake, turn, events, questions } = await start(recorded(), true, 50);
+  fake.silentStream = 1;
+  const [question] = await questions();
+  await assert.rejects(Promise.resolve(turn.answer?.(question?.ref ?? "", { answer: ANSWER })), (err: Error) => isStoppedWaiting(err) && /stopped waiting/.test(err.message));
+  assert.equal(fake.continued.length, 1, "the answer was passed once");
+  const outcome = await turn.outcome;
+  assert.equal(outcome.kind, "failed", "never left running, never reported as interrupted");
+  assert.match(outcome.kind === "failed" ? outcome.error.message : "", /Claude Code stopped waiting for the answer to its question/);
+  assert.equal(events.filter((e) => e.type === "withdraw").length, 0, "the answered question is withdrawn by the worker, not twice");
+});
+
+test("an answer that arrives after the harness gave up is refused, not taken", async () => {
+  const { fake, turn, questions } = await start([[twoQuestions, { type: "finish", finishReason: "tool-calls" }]], true, 50);
+  fake.silentStream = 1;
+  await questions();
+  await turn.answer?.("toolu_two#question-2", { answer: "thor" });
+  await assert.rejects(Promise.resolve(turn.answer?.("toolu_two#question-1", { answer: "green" })), (err: Error) => isStoppedWaiting(err));
+  await assert.rejects(Promise.resolve(turn.answer?.("toolu_two#question-1", { answer: "late" })), /has ended/);
+  assert.equal(fake.continued.length, 1, "nothing more is passed to the harness");
+});
+
+test("a continued stream that only starts late still continues the turn when its first part comes within the wait", async () => {
+  const late: StreamPart[] = [{ type: "start" }, { type: "start-step" }, { type: "text-delta", text: "done" }, { type: "finish", finishReason: "stop" }];
+  const { turn, questions } = await start([recorded()[0] ?? [], late], true, 2000);
+  const [question] = await questions();
+  await turn.answer?.(question?.ref ?? "", { answer: ANSWER });
+  assert.deepEqual(await turn.outcome, { kind: "completed", summary: "done" });
+});
+
+const HOOK_TIMEOUT = "Error: PreToolUse hook did not respond before its timeout (host client may be unreachable). The tool call was not executed; other configured hooks may not have completed.";
+/**
+ * What the live driver run saw after Claude Code's own wait had ended, the model had asked again
+ * while the host was away and its turn had finished: the harness's error for that second call
+ * (one the host never saw), then the model's closing text.
+ */
+const lostReplay: StreamPart[] = [
+  { type: "start" },
+  { type: "start-step" },
+  { type: "tool-error", toolName: "askUserQuestions", toolCallId: "toolu_asked_again", error: HOOK_TIMEOUT },
+  { type: "text-delta", text: "I couldn't ask which colour to use." },
+  { type: "finish", finishReason: "stop" },
+];
+
+test("a continued stream that replays the harness's own error for the asked call: the answer is refused and the turn fails, never completed", async () => {
+  const { turn, questions } = await start([recorded()[0] ?? [], lostReplay], true, 2000);
+  const [question] = await questions();
+  await assert.rejects(Promise.resolve(turn.answer?.(question?.ref ?? "", { answer: "Green" })), (err: Error) => isStoppedWaiting(err) && /ended the question on its own side \(Error: PreToolUse hook did not respond/.test(err.message));
+  const outcome = await turn.outcome;
+  assert.equal(outcome.kind, "failed");
+  assert.match(outcome.kind === "failed" ? outcome.error.message : "", /never got the answer/);
+});
+
+test("an error for the answered call further on in the continued stream fails the turn even though it ends with stop", async () => {
+  const later: StreamPart[] = [{ type: "start" }, { type: "start-step" }, { type: "text-delta", text: "thinking" }, ...lostReplay.slice(2)];
+  const { turn, questions } = await start([recorded()[0] ?? [], later], true, 2000);
+  const [question] = await questions();
+  await turn.answer?.(question?.ref ?? "", { answer: "Green" });
+  const outcome = await turn.outcome;
+  assert.equal(outcome.kind, "failed");
+  assert.match(outcome.kind === "failed" ? outcome.error.message : "", /stopped waiting/);
+});
+
+async function* parts(list: StreamPart[], end?: Error): AsyncGenerator<StreamPart> {
+  yield* list;
+  if (end) throw end;
+}
+
+async function drain(stream: AsyncIterable<StreamPart>): Promise<string[]> {
+  const seen: string[] = [];
+  for await (const part of stream) seen.push(part.type);
+  return seen;
+}
+
+test("answerTaken: an empty stream is taken; a broken one is taken and replays its error; a bridge part with nothing decisive is taken after the wait", async () => {
+  const calls = new AskedCalls();
+  calls.answer([CALL_ID]);
+  const empty = await answerTaken(parts([]), calls, 50);
+  assert.equal(empty.kind, "taken");
+  const broken = await answerTaken(parts([{ type: "start" }], new Error("the bridge closed")), calls, 50);
+  assert.equal(broken.kind, "taken");
+  const replayed = drain(broken.kind === "taken" ? broken.stream : parts([]));
+  await assert.rejects(replayed, /the bridge closed/);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const slow = (async function* (): AsyncGenerator<StreamPart> {
+    yield { type: "start" };
+    yield { type: "raw" };
+    await gate;
+    yield { type: "text-delta", text: "late" };
+  })();
+  const taken = await answerTaken(slow, calls, 50);
+  assert.equal(taken.kind, "taken", "the bridge spoke, so the harness is there");
+  release();
+  assert.deepEqual(await drain(taken.kind === "taken" ? taken.stream : parts([])), ["start", "raw", "text-delta"], "the part read across the wait is not lost");
+  assert.deepEqual(await answerTaken(parts(lostReplay), calls, 50), { kind: "refused", reason: HOOK_TIMEOUT });
+});
+
+test("AskedCalls: an error for an answered call or for a question call never seen is lost; a seen, unanswered call's error or another tool's is not", () => {
+  const calls = new AskedCalls();
+  const error = (toolCallId: string, toolName = "askUserQuestions"): StreamPart => ({ type: "tool-error", toolCallId, toolName, error: "boom" });
+  calls.answer(["toolu_answered"]);
+  assert.equal(calls.lost(error("toolu_answered")), "boom");
+  assert.equal(calls.lost(error("toolu_never_seen")), "boom");
+  assert.equal(calls.lost({ type: "tool-call", toolCallId: "toolu_seen", toolName: "askUserQuestions" }), null);
+  assert.equal(calls.lost(error("toolu_seen")), null, "a malformed question the host saw fails as the model's own tool error");
+  assert.equal(calls.lost(error("toolu_bash", "bash")), null);
+});
+
+test("Claude Code holds a question longer than the worker's longest question limit, so the run's own limit comes first", () => {
+  // Unset, Claude Code's hook gave up after 10 minutes live (docs/d5/ask-path-live.md, 2026-12-13).
+  assert.ok(CLAUDE_QUESTION_TIMEOUT_MS > QUESTION_LIMIT_MS);
+  assert.ok(Number.isInteger(CLAUDE_QUESTION_TIMEOUT_MS / 1000), "the adapter passes it to Claude Code in whole seconds");
 });

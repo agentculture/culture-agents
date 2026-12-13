@@ -152,6 +152,11 @@ A question has a time limit. `answer_by` is 12 hours after it was asked, or less
 when the operator set less. After it, the answer is `conflict` and the run ends
 in the state `unanswered`. A question takes one answer: a second answer is
 `conflict`, and so is an answer to a question the harness withdrew. An answer needs a `running` run, and the token from `submit`.
+If the harness itself stopped waiting before your answer came (Claude Code's
+own question wait, which the core sets past the 12 hours; see
+`docs/d5/ask-path-live.md`), the answer is `conflict` too and is not recorded,
+the question leaves `pending_questions`, and a Claude Code run ends `failed`; do not send
+it again.
 
 ## Reading events
 

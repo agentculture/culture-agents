@@ -352,7 +352,7 @@ export class RunWorker {
 
   /** Deliver an answer, then record it (worker/answer.ts); the deadline then reports the time spent waiting. */
   private async answer(action: ActionRecord, request: DeliveredAnswer, ok: () => ControlReply): Promise<ControlReply> {
-    const host: AnswerHost = { runId: this.record.id, desk: this.desk, driver: this.driver, clock: this.clock, timeoutMs: this.options.answerTimeoutMs ?? ANSWER_TIMEOUT_MS, state: () => this.writer.state, append: (input, durable) => this.append(input, durable) };
+    const host: AnswerHost = { runId: this.record.id, desk: this.desk, driver: this.driver, clock: this.clock, timeoutMs: this.options.answerTimeoutMs ?? ANSWER_TIMEOUT_MS, state: () => this.writer.state, append: (input, durable) => this.append(input, durable), withdraw: (ref) => withdrawQuestion(this.askingHost(), ref) };
     const refused = await deliverAnswer(host, action, request);
     if (refused !== null) return refused;
     this.writeMovedDeadline();

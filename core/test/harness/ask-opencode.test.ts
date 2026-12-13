@@ -14,7 +14,7 @@ import type { TurnEvent } from "../../src/harness/common/types.js";
 import { OpenCodeClient, type FormInfo, type V2Event } from "../../src/harness/opencode/client.js";
 import { openCodeAnswer, OPENCODE_ASK_PATH } from "../../src/harness/opencode/capabilities.js";
 import { startOpenCodeTurn } from "../../src/harness/opencode/turn.js";
-import type { AskedQuestion } from "../../src/worker/driver.js";
+import { isStoppedWaiting, type AskedQuestion } from "../../src/worker/driver.js";
 import { FakeOpenCode } from "./fake-opencode.js";
 
 const FIXTURES = new URL("../../../test/harness/fixtures/", import.meta.url);
@@ -149,6 +149,19 @@ test("a failed reply leaves the question answerable again", async (t) => {
   assert.equal(server.replies.length, 1);
   server.finish("succeeded");
   await turn.outcome;
+});
+
+test("a form the server no longer holds (it stopped waiting, unannounced): the answer is refused, not offered again", async (t) => {
+  const { server, turn, questions } = await setup(t);
+  const form = recordedForm(server.sessionId);
+  server.addForm(form);
+  const [question] = await questions();
+  server.forms.splice(0, server.forms.length); // gone on the server, with no form.cancelled on the stream
+  await assert.rejects(Promise.resolve(turn.answer?.(question?.ref ?? "", { answer: ANSWER })), (err: Error) => isStoppedWaiting(err) && /no longer holds/.test(err.message));
+  await assert.rejects(Promise.resolve(turn.answer?.(question?.ref ?? "", { answer: "late" })), /no pending question/);
+  assert.equal(server.replies.length, 0);
+  server.finish("failed");
+  assert.equal((await turn.outcome).kind, "failed", "the execution ends as the session authority says");
 });
 
 test("a cancel while a question waits interrupts the execution and sends no reply", async (t) => {

@@ -131,11 +131,11 @@ test("capability documents validate against the contract, available or not", asy
       // t30: the schema lets placement be supported; no harness of this core supports it until part two.
       assert.match(doc.capabilities.placement.reason ?? "", /\S/, `${entry.id}: placement has a reason`);
       // t13, D5 t4: answer is what the driver does. The stub asks; Claude Code and OpenCode ask while
-      // their ask-path constant is on, and say what was measured (5 minute holds) and what was not.
+      // their ask-path constant is on, and say what was measured (30 minute holds) and what was not.
       const answer = doc.capabilities.answer;
       assert.equal(answer.supported, true, `${entry.id}: answer`);
       assert.match(answer.caveats.join(" "), /12 hours/);
-      if (entry.id !== "stub") assert.match(answer.caveats.join(" "), /5 minutes.*docs\/d5\/ask-path-live\.md/s);
+      if (entry.id !== "stub") assert.match(answer.caveats.join(" "), /30 minutes.*docs\/d5\/ask-path-live\.md/s);
       assert.equal(doc.capabilities.reconnect.supported, true, `${entry.id}: reconnect is supported`);
       // t8: worktree_isolation states what is guaranteed: a clone per run (a sandbox clone for a sandboxed harness), never a host worktree.
       const isolation = doc.capabilities.worktree_isolation;

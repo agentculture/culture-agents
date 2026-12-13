@@ -107,3 +107,22 @@ test("a question the harness withdraws leaves the pending set and the deadline r
   now += 2 * HOUR;
   await waitFor(() => w.worker.state === "timed_out", 3000, "timed_out, not unanswered");
 });
+
+test("an answer the harness can no longer take is refused with conflict, never recorded; the question is withdrawn and the run fails", async (t) => {
+  const now = Date.now();
+  const gaveUp = "Claude Code stopped waiting for the answer to its question";
+  const w = await open(t, () => now, { steps: ASK_THEN_HANG, answerStoppedWaiting: gaveUp });
+  const question = await w.question();
+  const refused = errorOf(await w.answer({ question_id: question.id, answer: "Green" }));
+  assert.equal(refused.code, "conflict");
+  assert.equal(refused.retryable, false);
+  assert.equal(refused.question_id, question.id);
+  assert.match(refused.message, /stopped waiting/);
+  await waitFor(() => w.worker.state === "failed", 3000, "failed");
+  const log = w.log();
+  assert.equal(log.some((e) => e.kind === "run.answer"), false, "the answer is not recorded as delivered");
+  assert.ok(log.some((e) => e.kind === "run.output" && String((e.data as { text: string }).text) === `question withdrawn: ${question.id}`));
+  assert.ok(log.some((e) => e.kind === "run.error" && (e.data as { fatal: boolean }).fatal && /stopped waiting/.test(JSON.stringify(e.data))));
+  assert.deepEqual(showRunAt(w.dir, { controllable: true })?.run.pending_questions ?? [], []);
+  assert.equal(errorOf(await w.answer({ question_id: question.id, answer: "again" })).code, "conflict", "a late answer is refused");
+});

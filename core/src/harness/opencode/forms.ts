@@ -12,11 +12,15 @@
  *
  * A form that is not a question, or holds a field of another type, is not raised: the driver takes
  * no tool approvals and answers no other form; it is reported once as a diagnostic.
+ *
+ * A reply the server refuses with 404 means it no longer holds the form (it stopped waiting and the
+ * stream did not say so): the answer is refused (`StoppedWaitingError`; the worker withdraws its
+ * question) instead of being offered again, and the execution ends as the session authority says.
  */
-import type { AnswerReply } from "../../worker/driver.js";
+import { StoppedWaitingError, type AnswerReply } from "../../worker/driver.js";
 import { AskBook, joinAnswer, type AskPart, type CompleteRequest } from "../common/asks.js";
 import type { TurnEvent } from "../common/types.js";
-import type { FormAnswer, FormInfo, V2Event } from "./client.js";
+import { OpenCodeApiError, type FormAnswer, type FormInfo, type V2Event } from "./client.js";
 
 interface KeptField {
   multiple: boolean;
@@ -148,6 +152,9 @@ export class FormDesk {
     try {
       await this.ports.reply(this.sessionId, complete.id, formAnswer(complete));
     } catch (err) {
+      if (err instanceof OpenCodeApiError && err.status === 404) {
+        throw new StoppedWaitingError(`OpenCode no longer holds the question form ${complete.id.slice(0, 100)}: it stopped waiting for the answer, which was not taken.`);
+      }
       this.book.restore(ref, complete);
       throw err;
     }

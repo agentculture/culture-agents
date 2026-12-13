@@ -11,16 +11,26 @@
  * - `workDir` is the cloned repository, relative to the sandbox home.
  * - A question's answer goes back as the `askUserQuestions` tool's result through
  *   `continueStream`, which continues the same turn (docs/d2/probe-approvals.md).
+ * - `questionTimeoutMs`: the adapter holds a question in a Claude Code PreToolUse hook. Unset, the
+ *   hook's timeout is Claude Code's default, measured at 10 minutes: the tool call then fails inside
+ *   the sandbox ("PreToolUse hook did not respond before its timeout"), the model goes on (live: it
+ *   asked again under a new call id the host never saw), and an answer to the first call is taken
+ *   by `continueStream` and goes nowhere (docs/d5/ask-path-live.md, 2026-12-13). It is set past the
+ *   worker's longest question limit, so the worker's limit (the run ends `unanswered`) comes first.
  */
 import { HarnessAgent, type HarnessAgentSession } from "@ai-sdk/harness/agent";
 import { createClaudeCode } from "@ai-sdk/harness-claude-code";
 
 import { toHarnessSandboxSession } from "../../sandbox/harness-session.js";
+import { QUESTION_LIMIT_MS } from "../../store/questions.js";
 import type { ClaudeModel } from "../config.js";
 import type { SandboxWorkspace } from "../common/sandbox-workspace.js";
 import type { QuestionToolResult } from "./ask.js";
 import type { AgentFactory } from "./backend.js";
 import type { StreamPart } from "./map.js";
+
+/** How long Claude Code holds a question: the worker's longest question limit (12 hours) and ten minutes. */
+export const CLAUDE_QUESTION_TIMEOUT_MS = QUESTION_LIMIT_MS + 10 * 60_000;
 
 type ToolResultContinuations = NonNullable<Parameters<HarnessAgent["continueStream"]>[0]["toolResultContinuations"]>;
 
@@ -36,7 +46,7 @@ export function toContinuations(results: readonly QuestionToolResult[]): ToolRes
 
 export const realAgentFactory: AgentFactory<SandboxWorkspace> = ({ workspace, model, onLog }) => {
   const agent = new HarnessAgent({
-    harness: createClaudeCode({ auth: {} }),
+    harness: createClaudeCode({ auth: {}, questionTimeoutMs: CLAUDE_QUESTION_TIMEOUT_MS }),
     model: model as ClaudeModel,
     permissionMode: "allow-all",
     sandboxConfig: { workDir: workspace.relativeWorkdir },

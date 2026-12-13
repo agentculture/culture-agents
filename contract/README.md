@@ -1191,9 +1191,21 @@ No contract shape changed for them:
   allow-everything permissions. While a question waits, a steer to such a run
   is refused (not delivered, `unavailable`) and a cancel ends the run.
 - A question waits in the worker process and in the harness's session, so a
-  core restart keeps it and a worker that ends takes it with the run. A 12
-  hour hold inside a real harness was not measured (the longest was 5
-  minutes).
+  core restart keeps it and a worker that ends takes it with the run. Claude
+  Code holds a question in a hook whose own timeout defaults to 10 minutes;
+  the driver sets it past the question's limit (12 hours and 10 minutes), so
+  the limit comes first. Measured live: a 30 minute hold for Claude Code with
+  a hook timeout of 12 hours, and for OpenCode (`docs/d5/ask-path-live.md`);
+  a 12 hour hold inside a real harness was not measured.
+- When the harness stopped waiting on its own side before the answer came,
+  the answer is refused with `conflict` (not retryable, naming the question)
+  and no `run.answer` is written, and the question is withdrawn (the
+  diagnostic line below). The Claude Code driver finds this at the answer:
+  the continued turn stays silent for 20 seconds, or replays the harness's
+  own error for a question call; the run then ends `failed` with a message
+  that says Claude Code stopped waiting. The OpenCode driver finds it when the
+  server no longer holds the form (a cancelled form that the server announces
+  withdraws its questions); the run then ends as the server's session says.
 
 - A run asks by appending `run.question` to its log. The `question` has an
   id, a `kind`, `text`, the `choices` the harness offers, whether free text
