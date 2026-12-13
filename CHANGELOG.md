@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.22.1] - 2026-12-13
+
+### Fixed
+
+- A question from a Claude Code run could not be answered after about 10 minutes, and the run then stayed `running` for good with the answer recorded. The adapter held the question in a hook with Claude Code's own default timeout, measured at 10 minutes; past it the harness went on alone and the answer was accepted and dropped. The driver now sets the hook's timeout above the worker's own 12-hour question limit, so a question stays answerable for as long as the worker says it is.
+- When a harness has stopped waiting anyway, the answer is refused with `conflict`, the question is withdrawn, no `run.answer` is written, and the Claude Code run ends `failed` with a message that says so; it is never left `running`. For OpenCode, an answer to a form the server no longer holds is refused the same way.
+
+### Added
+
+- `docs/d5/ask-path-live.md`: what was seen (an answer after a 46-minute wait that went nowhere) and what was measured (holds of 20 seconds to 30 minutes on real sandboxes, with and without the timeout set; OpenCode held 30 minutes). Probes and evidence in `spikes/d5-ask-path/`.
+
+### Changed
+
+- The D5 frame: lapse `l5` approved by the owner.
+
 ## [0.22.0] - 2026-12-13
 
 ### Added
