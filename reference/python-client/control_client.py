@@ -351,7 +351,7 @@ class ControlClient:
     ) -> dict[str, Any]:
         """``POST /v1/runs/{id}/answer``: answer a question of ``run["pending_questions"]``.
 
-        Give ``answer`` (text), ``choice_ids`` or ``decision`` (``allow`` or ``deny``). The core
+        Give ``answer`` (text), ``choice_ids`` or ``decision`` (``approve`` or ``deny``). The core
         does not look an answer's key up: a repeat of one that did arrive is ``conflict``.
         """
         if answer is None and not choice_ids and decision is None:
