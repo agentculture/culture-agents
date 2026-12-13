@@ -49,20 +49,19 @@ def test_a_terminal_run_read_from_its_end_ends_at_once(ce, client, fake) -> None
 def test_a_gap_in_the_cursors_is_an_event_gap(ce, client, fake) -> None:
     fake.page_events = True
     fake.events = [e for e in fake.events if e["cursor"] != 3]
+    following = ce.follow_events(client, RUN_ID, poll=0.0)
     with pytest.raises(ce.EventGap) as caught:
-        list(ce.follow_events(client, RUN_ID, poll=0.0))
+        list(following)
     assert caught.value.expected == 3
 
 
 def test_the_core_going_away_raises_and_the_caller_resumes(cc, ce, client, fake) -> None:
     fake.page_events = True
-    seen = []
     following = ce.follow_events(client, RUN_ID, limit=2, poll=0.0)
+    seen = [next(following), next(following)]
+    fake.stop()
     with pytest.raises(cc.CoreUnavailable):
-        for event in following:
-            seen.append(event)
-            if len(seen) == 2:
-                fake.stop()
+        next(following)
     fake.start()
     rest = list(ce.follow_events(client, RUN_ID, after=seen[-1]["cursor"], poll=0.0))
     assert seen + rest == fake.events

@@ -57,23 +57,31 @@ def follow_events(
     cursor, idle = after, 0
     while True:
         page = client.read_events(run_id, cursor, limit)
-        events = page["events"]
-        for event in events:
+        for event in page["events"]:
             cursor = _next_cursor(cursor, event)
             yield event
             if _is_terminal(event):
                 return
-        if events:
-            idle = 0
-            if page["more"]:
-                continue
-        elif _finished(client.show(run_id), cursor):
+        idle = 0 if page["events"] else idle + 1
+        step = _after_page(client, run_id, page, cursor, idle, max_idle)
+        if step == _END:
             return
-        else:
-            idle += 1
-            if _idle_out(idle, max_idle):
-                return
-        sleep(poll)
+        if step == _WAIT:
+            sleep(poll)
+
+
+_END, _WAIT, _MORE = "end", "wait", "more"
+
+
+def _after_page(
+    client: Any, run_id: str, page: dict[str, Any], cursor: int, idle: int, max_idle: int | None
+) -> str:
+    """What to do after a page with no terminal event: read on at once, wait, or end."""
+    if page["events"]:
+        return _MORE if page["more"] else _WAIT
+    if _finished(client.show(run_id), cursor) or _idle_out(idle, max_idle):
+        return _END
+    return _WAIT
 
 
 def _next_cursor(cursor: int, event: dict[str, Any]) -> int:
