@@ -57,8 +57,9 @@ def test_a_gap_in_the_cursors_is_an_event_gap(ce, client, fake) -> None:
 def test_the_core_going_away_raises_and_the_caller_resumes(cc, ce, client, fake) -> None:
     fake.page_events = True
     seen = []
+    following = ce.follow_events(client, RUN_ID, limit=2, poll=0.0)
     with pytest.raises(cc.CoreUnavailable):
-        for event in ce.follow_events(client, RUN_ID, limit=2, poll=0.0):
+        for event in following:
             seen.append(event)
             if len(seen) == 2:
                 fake.stop()

@@ -61,20 +61,22 @@ export async function startClaudeTurn(agent: AgentLike, session: AgentSessionLik
     return waiting;
   };
 
+  /** Consume one stream, wait for the answers, then continue with the next stream; null when the turn ended as the stream did. */
+  const runStreams = async (stream: Stream): Promise<TurnOutcome | null> => {
+    await consume(stream);
+    const waiting = waitForAnswers();
+    if (waiting === null) return null;
+    const continued = await waiting;
+    resume = null;
+    if (continued === null) return { kind: "interrupted" };
+    mapper.continued();
+    return runStreams(continued);
+  };
+
   const outcome = (async (): Promise<TurnOutcome> => {
     let out: TurnOutcome | null = null;
     try {
-      let stream: Stream | null = first.fullStream;
-      while (stream !== null) {
-        await consume(stream);
-        const waiting = waitForAnswers();
-        if (waiting === null) break;
-        stream = await waiting;
-        resume = null;
-        if (stream === null) out = { kind: "interrupted" };
-        else mapper.continued();
-      }
-      out ??= mapper.outcome();
+      out = (await runStreams(first.fullStream)) ?? mapper.outcome();
     } catch (err) {
       out = abort.signal.aborted ? { kind: "interrupted" } : failed(`The Claude Code stream failed: ${errorMessage(err)}`);
     }

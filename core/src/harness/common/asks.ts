@@ -78,7 +78,7 @@ export class AskBook<D> {
   take(ref: string, reply: AnswerReply): CompleteRequest<D> | null {
     const at = splitRef(ref);
     const request = at === null ? undefined : this.requests.get(at.requestId);
-    if (at === null || request === undefined || !request.keys.includes(at.key)) throw new AskRefusedError(`The harness has no pending question ${ref}.`);
+    if (at === null || !request?.keys.includes(at.key)) throw new AskRefusedError(`The harness has no pending question ${ref}.`);
     if (request.replies.has(at.key)) throw new AskRefusedError(`The question ${ref} already has its answer.`);
     request.replies.set(at.key, reply);
     if (request.replies.size < request.keys.length) return null;

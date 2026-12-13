@@ -7,6 +7,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 
 import type { Capabilities } from "../../src/contract/index.js";
 import { ClaudeCodeBackend, type AgentLike } from "../../src/harness/claude-code/backend.js";
@@ -49,9 +50,13 @@ export function askCapabilities(kind: AskKind, harness: string): Capabilities {
 /** A fake agent playing the live run's two streams; the continuation writes the answer it carries. */
 function replayAgent(workdir: string): AgentLike {
   const streams: StreamPart[][] = [];
-  for (const { stream, raw } of fixture<{ stream: number; raw: StreamPart }>("claude-code-question.ndjson")) (streams[stream - 1] ??= []).push(raw);
+  for (const { stream, raw } of fixture<{ stream: number; raw: StreamPart }>("claude-code-question.ndjson")) {
+    const bucket = streams[stream - 1] ?? [];
+    streams[stream - 1] = bucket;
+    bucket.push(raw);
+  }
   const play = (parts: StreamPart[], signal: AbortSignal) => ({
-    fullStream: (async function* (): AsyncGenerator<StreamPart> {
+    fullStream: Readable.from((function* (): Generator<StreamPart> {
       for (const part of parts) {
         if (signal.aborted) {
           yield { type: "abort" };
@@ -59,7 +64,7 @@ function replayAgent(workdir: string): AgentLike {
         }
         yield part;
       }
-    })(),
+    })()),
   });
   return {
     createSession: async () => ({ experimental_steerTurn: async () => undefined, destroy: async () => undefined }),

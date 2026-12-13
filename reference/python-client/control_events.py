@@ -57,14 +57,13 @@ def follow_events(
     cursor, idle = after, 0
     while True:
         page = client.read_events(run_id, cursor, limit)
-        for event in page["events"]:
-            if event["cursor"] != cursor + 1:
-                raise EventGap(cursor + 1, event["cursor"])
-            cursor = event["cursor"]
+        events = page["events"]
+        for event in events:
+            cursor = _next_cursor(cursor, event)
             yield event
             if _is_terminal(event):
                 return
-        if page["events"]:
+        if events:
             idle = 0
             if page["more"]:
                 continue
@@ -72,9 +71,21 @@ def follow_events(
             return
         else:
             idle += 1
-            if max_idle is not None and idle >= max_idle:
+            if _idle_out(idle, max_idle):
                 return
         sleep(poll)
+
+
+def _next_cursor(cursor: int, event: dict[str, Any]) -> int:
+    """The event's cursor, which must be the one after ``cursor``; ``EventGap`` otherwise."""
+    if event["cursor"] != cursor + 1:
+        raise EventGap(cursor + 1, event["cursor"])
+    return int(event["cursor"])
+
+
+def _idle_out(idle: int, max_idle: int | None) -> bool:
+    """True when ``max_idle`` empty reads in a row have been reached."""
+    return max_idle is not None and idle >= max_idle
 
 
 def _finished(run: dict[str, Any], cursor: int) -> bool:
