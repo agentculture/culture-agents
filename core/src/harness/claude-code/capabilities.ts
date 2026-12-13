@@ -41,7 +41,7 @@ export function claudeCodeAnswer(on: boolean = CLAUDE_CODE_ASK_PATH): Capability
     "While a question waits, a steer is refused and not delivered; a cancel ends the wait and the run.",
     "The question waits in the worker process and the harness's session: a core restart keeps it, but if the worker ends, the question ends with the run.",
     "A question has its own time limit of 12 hours, or less when the operator configured less; the run's deadline pauses while it is pending. Claude Code holds a question in a hook whose own timeout defaults to 10 minutes; the driver sets it to 12 hours and 10 minutes, so the run's own limit comes first. Measured live: holds up to 9 minutes with the default, and 30 minutes with a hook timeout of 12 hours; a longer hold was not measured.",
-    "If the harness has stopped waiting when the answer comes (its continued turn stays silent for 20 seconds, or replays the harness's own error for a question call), the answer is refused with conflict and not recorded, the question is withdrawn, and the run ends failed saying Claude Code stopped waiting.",
+    "If the harness has stopped waiting when the answer comes (its continued turn stays silent for 5 seconds, or shows the harness's own error for a question call), the answer is refused with conflict and not recorded, the question is withdrawn, and the run ends failed saying Claude Code stopped waiting.",
     "The live run of this path is recorded in docs/d5/ask-path-live.md.",
   );
 }

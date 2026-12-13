@@ -23,10 +23,10 @@ const UNDECIDED = new Set(["start", "raw", "start-step"]);
 export type Taken =
   /** The harness took it: the stream, with the parts read so far replayed first. */
   | { kind: "taken"; stream: Stream }
-  /** Nothing came from the bridge within the wait. */
-  | { kind: "silent" }
-  /** The harness reported the asked call failed on its own side (its wait ended): its reason. */
-  | { kind: "refused"; reason: string };
+  /** Nothing came from the bridge within the wait; `read` are the parts read (the AI SDK's own). */
+  | { kind: "silent"; read: StreamPart[] }
+  /** The harness reported the asked call failed on its own side (its wait ended): its reason, and the parts read up to it. */
+  | { kind: "refused"; reason: string; read: StreamPart[] };
 
 /** The question calls of one turn, as the host saw and answered them. */
 export class AskedCalls {
@@ -39,13 +39,15 @@ export class AskedCalls {
 
   /**
    * Note one part; when it is the harness's own error for a question call (one the host answered,
-   * or one the host never saw asked), the reason: the harness stopped waiting and the answer was lost.
+   * or, once an answer was passed, one the host never saw asked), the reason: the harness stopped
+   * waiting and the answer was lost. Before any answer, an unseen question call's error is the
+   * model's own failed call (Claude Code refused it before the adapter's hook ran), not a lost answer.
    */
   lost(part: StreamPart): string | null {
     const id = typeof part.toolCallId === "string" ? part.toolCallId : "";
     if (part.type === "tool-call" && id !== "") this.seen.add(id);
     if (part.type !== "tool-error" || id === "") return null;
-    const unseenAsk = part.toolName === ASK_TOOL && !this.seen.has(id);
+    const unseenAsk = this.answered.size > 0 && part.toolName === ASK_TOOL && !this.seen.has(id);
     return this.answered.has(id) || unseenAsk ? stringify(part.error ?? "no reason given", 300) : null;
   }
 }
@@ -72,6 +74,12 @@ async function* replay(seen: readonly StreamPart[], rest: Rest): AsyncGenerator<
 
 const LATE = Symbol("late");
 
+/** Let go of the stream the answer was lost on (the turn's abort ends it in the adapter as well). */
+function close(it: AsyncIterator<StreamPart>, taken: Taken): Taken {
+  void Promise.resolve(it.return?.()).catch(() => undefined);
+  return taken;
+}
+
 /**
  * Read the continued stream until it shows whether the harness took the answer to the answered
  * calls, for at most `ms`. A stream that ends or breaks is taken (the turn's own reading of it
@@ -86,13 +94,13 @@ export async function answerTaken(stream: Stream, calls: AskedCalls, ms: number)
   const step = async (): Promise<Taken> => {
     const next = it.next();
     const got = await Promise.race([next.then((r) => ({ r }), (err: unknown) => ({ err })), late]);
-    if (got === LATE) return alive ? { kind: "taken", stream: replay(seen, { it, pending: next }) } : { kind: "silent" };
+    if (got === LATE) return alive ? { kind: "taken", stream: replay(seen, { it, pending: next }) } : close(it, { kind: "silent", read: seen });
     if ("err" in got) return { kind: "taken", stream: replay(seen, { failure: { err: got.err } }) };
     if (got.r.done) return { kind: "taken", stream: replay(seen, {}) };
     const part = got.r.value;
     seen.push(part);
     const lost = calls.lost(part);
-    if (lost !== null) return { kind: "refused", reason: lost };
+    if (lost !== null) return close(it, { kind: "refused", reason: lost, read: seen });
     if (!UNDECIDED.has(part.type)) return { kind: "taken", stream: replay(seen, { it }) };
     alive ||= part.type !== "start";
     return step();

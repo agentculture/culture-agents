@@ -329,7 +329,9 @@ def runs_answer(
 _ANSWER_HINTS = {
     "conflict": (
         "an answer is never retried or replayed: the question already has its answer, or its "
-        "time limit passed, or the run is not running; see 'agents runs show <run_id>'"
+        "time limit passed, or the harness stopped waiting for it (the run's events then show "
+        "'question withdrawn' and no run.answer), or the run is not running; see "
+        "'agents runs logs <run_id>'"
     ),
     "unsupported": (
         "this run's harness reports that it cannot ask or take answers; "

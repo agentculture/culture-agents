@@ -36,6 +36,8 @@ export interface FakeHarness {
   stub?: boolean;
   /** Run the real Claude Code or OpenCode driver code over a fake harness (ask-drivers.ts), with that driver's own capability document. */
   real?: "claude-code" | "opencode";
+  /** With `real: "claude-code"`: what the fake harness does after the answer (ask-drivers.ts); default as the live run. */
+  continuation?: "silent" | "slow";
 }
 
 export const HANG: FakeHarness = { id: "fake", steps: [{ op: "started" }, { op: "output", data: { channel: "text", text: "Working" } }, { op: "hang" }] };

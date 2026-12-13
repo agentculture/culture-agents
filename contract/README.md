@@ -1201,11 +1201,18 @@ No contract shape changed for them:
   the answer is refused with `conflict` (not retryable, naming the question)
   and no `run.answer` is written, and the question is withdrawn (the
   diagnostic line below). The Claude Code driver finds this at the answer:
-  the continued turn stays silent for 20 seconds, or replays the harness's
-  own error for a question call; the run then ends `failed` with a message
-  that says Claude Code stopped waiting. The OpenCode driver finds it when the
-  server no longer holds the form (a cancelled form that the server announces
-  withdraws its questions); the run then ends as the server's session says.
+  the continued turn stays silent for 5 seconds, or shows the harness's own
+  error for a question call; the run then ends `failed` with a message that
+  says Claude Code stopped waiting. The OpenCode driver finds it when the
+  server answers the form's reply with 404 and its form list no longer holds
+  the form (a cancelled form that the server announces withdraws its
+  questions); the run then ends as the server's session says.
+- This `conflict` has the same code as a second answer to a question that
+  already has its answer. A caller tells them apart by the run's events: the
+  harness stopped waiting when the run has no `run.answer` for that question
+  and has the line `question withdrawn: <question id>`; the run then ends
+  (for Claude Code, `failed`). After an accepted answer there is a
+  `run.answer` for the question.
 
 - A run asks by appending `run.question` to its log. The `question` has an
   id, a `kind`, `text`, the `choices` the harness offers, whether free text
@@ -1233,10 +1240,21 @@ No contract shape changed for them:
   the run moves to `cancelling` with reason `question_limit` and ends
   `unanswered`. A question being delivered still counts toward its own
   limit, so a slow delivery cannot hold the run past it.
-- Delivering an answer to the harness takes at most 30 seconds (the worker's
-  `answerTimeoutMs`). Past that the delivery failed: the answer was not
-  delivered, no `run.answer` is written, a non-fatal `run.error` is logged,
-  the caller gets `unavailable` (retryable) and the question is pending again.
+- The core waits at most 8 seconds for the worker's reply to an answer. Past
+  that the caller gets `unavailable` (retryable) with "the answer may still
+  take effect": the worker may still deliver it or refuse it. Read the run's
+  events before sending it again: a `run.answer` for the question means it
+  was delivered, a `question withdrawn` line means it can no longer be
+  answered, and neither means it may be sent again (a resend while it is
+  still being delivered is `conflict`, "is being delivered", which is not an
+  acceptance).
+- The worker gives the harness at most 30 seconds to take an answer (its
+  `answerTimeoutMs`); the drivers decide well inside the core's 8 seconds
+  (the Claude Code driver within 5 seconds of the continuation). Past the
+  worker's bound the delivery failed: the answer was not delivered, no
+  `run.answer` is written, a non-fatal `run.error` is logged, and the
+  question is pending again; the caller has by then heard `unavailable`
+  from the core.
 - A harness may withdraw a question it raised. No 3.0 event kind fits, so the
   worker logs a diagnostic `run.output` line `question withdrawn: <question
   id>`. The question leaves `pending_questions`, an answer to it is refused

@@ -164,6 +164,18 @@ test("a form the server no longer holds (it stopped waiting, unannounced): the a
   assert.equal((await turn.outcome).kind, "failed", "the execution ends as the session authority says");
 });
 
+test("a 404 for a form the server still lists is a failed delivery: the answer can be sent again", async (t) => {
+  const { server, turn, questions } = await setup(t);
+  server.addForm(recordedForm(server.sessionId));
+  const [question] = await questions();
+  server.notFoundReplies = 1;
+  await assert.rejects(Promise.resolve(turn.answer?.(question?.ref ?? "", { answer: ANSWER })), (err: Error) => !isStoppedWaiting(err) && /returned 404/.test(err.message));
+  server.onReply = () => server.finish("succeeded");
+  await turn.answer?.(question?.ref ?? "", { answer: ANSWER });
+  assert.equal(server.replies.length, 1);
+  assert.equal((await turn.outcome).kind, "completed");
+});
+
 test("a cancel while a question waits interrupts the execution and sends no reply", async (t) => {
   const { server, turn, questions } = await setup(t);
   server.addForm(recordedForm(server.sessionId));

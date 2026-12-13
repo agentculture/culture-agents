@@ -112,7 +112,8 @@ after the answer. No timeout of OpenCode's own was seen.
 
 The driver's checks, run live with the built core (`spikes/d5-ask-path/claude-driver-gave-up.mjs`:
 the driver's own turn code and agent factory, with only the question timeout shortened to 60 s so
-that the harness gives up within minutes):
+that the harness gives up within minutes). These ran with the first wait of 20 seconds, before the
+review below cut it to 5:
 
 | Hold | Question timeout | What the driver did |
 | --- | --- | --- |
@@ -125,22 +126,63 @@ Two earlier versions of the check, also run live, are kept as evidence
 took the answer and the turn ended `completed`, and looking only for an error on the answered call
 missed the error on the second call. Both are what the final check corrects.
 
-### What changed (0.22.0 to this change)
+### What changed (0.22.0 to 0.22.1)
 
 - The Claude Code driver sets the adapter's `questionTimeoutMs` to 12 hours and 10 minutes
-  (`CLAUDE_QUESTION_TIMEOUT_MS` in `core/src/harness/claude-code/agent.ts`), past the longest
-  question limit the worker gives, so the worker's limit comes first and the run ends
-  `unanswered` as the contract says.
+  (`CLAUDE_QUESTION_TIMEOUT_MS`, through `claudeCodeSettings()` in
+  `core/src/harness/claude-code/agent.ts`), past the longest question limit the worker gives, so
+  the worker's limit comes first and the run ends `unanswered` as the contract says.
 - If the harness has stopped waiting anyway, the driver finds it at the answer
-  (`core/src/harness/claude-code/taken.ts`): it reads the continued stream for at most 20 seconds
-  until it shows whether the harness took the answer. Silence past the AI SDK's own `start`, or
-  the harness's own error for a question call the host answered or never saw, means it did not:
-  the answer is refused, the worker withdraws the question and answers the caller `conflict` (no
-  `run.answer`), and the run ends `failed` with a message that says Claude Code stopped waiting.
-  Such an error seen later in the continued stream fails the run too, instead of `succeeded`.
+  (`core/src/harness/claude-code/taken.ts`): it reads the continued stream for at most 5 seconds
+  (`CLAUDE_ANSWER_WAIT_MS`) until it shows whether the harness took the answer. Silence past the
+  AI SDK's own `start`, or the harness's own error for a question call the host answered or (once
+  an answer was passed) never saw, means it did not: the harness's error line is written to the
+  run's log, the answer is refused, the worker withdraws the question and answers the caller
+  `conflict` (no `run.answer`), and the run ends `failed` with a message that says Claude Code
+  stopped waiting. Such an error seen later in the continued stream fails the run too, instead of
+  `succeeded`. A cancel while the driver waits leaves the answer unrecorded.
+- Why 5 seconds: the core waits 8 seconds for the worker's reply to an answer
+  (`STEER_TIMEOUT_MS` in `core/src/worker/spawn.ts`). With the first wait of 20 seconds the core
+  answered the caller `unavailable` at 8 seconds and the worker's `conflict` reached nobody (a
+  review found it; `core/test/runs/ask-lost.test.ts` now checks the caller's answer through the
+  real daemon and worker). Measured here, the decisive part came 0.6 to 1.1 seconds after an
+  answer the harness took and 1.6 to 2.2 seconds after one it had lost.
 - The OpenCode driver refuses an answer the same way when the server answers its reply with 404
-  (it no longer holds the form); the run then ends as the server's session says. A form the
+  and its form list no longer holds the form; the run then ends as the server's session says. A
+  404 for a form still listed is a failed delivery, and the answer can be sent again. A form the
   server cancels and announces already withdrew its questions.
+
+### End to end, through a core and the CLI (2026-12-13)
+
+A core of its own, built from a scratch copy of this change in which only
+`CLAUDE_QUESTION_TIMEOUT_MS` was set to 60 seconds, on its own socket (a 0700 directory under the
+runtime directory), state directory, configuration directory and allow-list; the installed core
+and the owner's private core were not touched. The real `agents` CLI, a real Claude Code sandbox
+(model `haiku`), the same task as above. Evidence in `spikes/d5-ask-path/evidence/e2e/` (`runB.*`
+for this run; paths replaced by `<scratch>`).
+
+- `agents runs submit`: exit 0. The question was pending 5 seconds after the submit (event 24,
+  12:31:08.7 UTC).
+- Held 90 seconds (Claude Code's own wait ended after 60).
+- `agents runs answer <run> --question <question> --answer Green`, at 12:32:39.3 UTC. It returned
+  5.3 seconds later with **exit 1** and printed:
+
+  ```text
+  error: conflict: The answer thor-culture-agents.act.01M9QP853BT410N3C9K3VQTRJY was refused: Claude Code stopped waiting for the answer to its question: the continued turn showed no sign of life within 5 s of the answer, so the harness no longer takes it (its own wait for the question had ended).
+  hint: an answer is never retried or replayed: the question already has its answer, or its time limit passed, or the run is not running; see 'agents runs show <run_id>'
+  ```
+
+  (The hint now also names the harness that stopped waiting and points at `runs logs`.)
+- The run's events after the question: event 25 `run.output` "question withdrawn: " followed by the question id
+  (12:32:44.6), event 26 `run.error` fatal with the same message, event 27 `run.state` `running`
+  to `failed` (12:32:49.95). No `run.answer`. `runs show`: state `failed`, `pending_questions`
+  empty.
+- The sandbox was deleted with the run (`openshell sandbox list` showed none); the core was
+  stopped afterwards.
+
+An earlier run on the same core (`runA.*`), held about 2.5 minutes because of a slip in the
+waiting script, ended the same way: exit 1, `conflict` with the same message 5.2 seconds after the
+answer, the question withdrawn, the run `failed`.
 
 ## Not verified
 
@@ -148,8 +190,16 @@ missed the error on the second call. Both are what the final check corrects.
 - A wait longer than 30 minutes (Claude Code with the driver's question timeout, and OpenCode).
   The 12-hour limit was not reached; that Claude Code honours a hook timeout of 12 hours and 10
   minutes is inferred from the 30-minute hold with 12 hours, not measured to the end.
-- The long holds were run with the probes, not through a core and the `agents` CLI; the driver's
-  checks ran the driver's turn code directly, without a worker.
+- The long holds were run with the probes, not through a core and the `agents` CLI. Through a
+  core and the CLI only the lost answer was run (twice, with the question timeout shortened); the
+  answer taken after a long hold was not.
+- The second lost shape (the harness's own error replayed) was run through the driver's turn code
+  only, not through a core and the CLI.
+- Not covered: Claude Code's hook times out and the model carries on without asking again, so
+  the continued stream shows no error for a question call; the answer then counts as taken and
+  goes nowhere. And with several questions in one call, the earlier parts are already recorded as
+  answered when the last one is refused. Both need the hook to give up before the 12 hours, which
+  the driver's setting now prevents; nothing is built for them.
 - An OpenCode server that drops a form without announcing it (the 404 path is tested with the
   fake server only); OpenCode gave no sign of a question timeout of its own in 30 minutes.
 - A steer or a cancel while a question waits, on a real harness (tested with fakes).

@@ -13,9 +13,10 @@
  * A form that is not a question, or holds a field of another type, is not raised: the driver takes
  * no tool approvals and answers no other form; it is reported once as a diagnostic.
  *
- * A reply the server refuses with 404 means it no longer holds the form (it stopped waiting and the
- * stream did not say so): the answer is refused (`StoppedWaitingError`; the worker withdraws its
- * question) instead of being offered again, and the execution ends as the session authority says.
+ * A reply the server refuses with 404, for a form its form list no longer shows, means it stopped
+ * waiting and the stream did not say so: the answer is refused (`StoppedWaitingError`; the worker
+ * withdraws its question) instead of being offered again, and the execution ends as the session
+ * authority says. A 404 for a form still listed is a failed delivery: the answer can be sent again.
  */
 import { StoppedWaitingError, type AnswerReply } from "../../worker/driver.js";
 import { AskBook, joinAnswer, type AskPart, type CompleteRequest } from "../common/asks.js";
@@ -152,11 +153,26 @@ export class FormDesk {
     try {
       await this.ports.reply(this.sessionId, complete.id, formAnswer(complete));
     } catch (err) {
-      if (err instanceof OpenCodeApiError && err.status === 404) {
+      if (await this.formGone(err, complete.id)) {
         throw new StoppedWaitingError(`OpenCode no longer holds the question form ${complete.id.slice(0, 100)}: it stopped waiting for the answer, which was not taken.`);
       }
       this.book.restore(ref, complete);
       throw err;
+    }
+  }
+
+  /**
+   * Whether a failed reply means the server no longer holds the form: a 404, AND the form is
+   * absent from the session's form list. A 404 alone is not enough (an unknown route, or a repeated
+   * reply whose first response was lost); when the list still has the form, or cannot be read, the
+   * delivery merely failed and the answer can be sent again.
+   */
+  private async formGone(err: unknown, formId: string): Promise<boolean> {
+    if (!(err instanceof OpenCodeApiError) || err.status !== 404) return false;
+    try {
+      return !(await this.ports.forms(this.sessionId)).some((f) => f.id === formId);
+    } catch {
+      return false;
     }
   }
 

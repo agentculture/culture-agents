@@ -28,6 +28,12 @@ import type { DriverSelection } from "./driver.js";
 /** The compiled worker entry point. */
 export const WORKER_ENTRY = fileURLToPath(new URL("./main.js", import.meta.url));
 
+/**
+ * How long the core waits for the worker's reply to a steer or an answer. Those are answered only
+ * once the harness took them, which can take seconds; past it the caller hears `unavailable`.
+ */
+export const STEER_TIMEOUT_MS = 8000;
+
 /** Live control of one worker over its control socket. */
 export class WorkerControl {
   constructor(
@@ -37,7 +43,7 @@ export class WorkerControl {
      * A steer is answered only after the harness took the message, which can take seconds. Giving up
      * earlier would tell the caller `unavailable` for a steer that is then delivered.
      */
-    private readonly steerTimeoutMs = 8000,
+    private readonly steerTimeoutMs = STEER_TIMEOUT_MS,
   ) {}
 
   ping(): Promise<ControlReply> {

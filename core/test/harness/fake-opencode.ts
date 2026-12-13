@@ -26,6 +26,8 @@ export class FakeOpenCode {
   readonly replies: { formId: string; answer: FormAnswer }[] = [];
   /** Replies to refuse with a 500 before one is taken. */
   failReplies = 0;
+  /** Replies to answer 404 while the form stays listed (an unknown route, a lost first response). */
+  notFoundReplies = 0;
   /** Called after a reply is taken (and `form.replied` emitted). */
   onReply: ((formId: string, answer: FormAnswer) => void) | null = null;
   /** Called after a prompt that starts an execution is taken. */
@@ -145,6 +147,10 @@ export class FakeOpenCode {
     if (this.failReplies > 0) {
       this.failReplies -= 1;
       return this.json(res, 500, { _tag: "Boom", message: "reply failed" });
+    }
+    if (this.notFoundReplies > 0) {
+      this.notFoundReplies -= 1;
+      return this.json(res, 404, { _tag: "NotFound", message: "no such route" });
     }
     const at = this.forms.findIndex((f) => f.id === formId);
     if (at < 0) return this.json(res, 404, { _tag: "NotFound", message: formId });

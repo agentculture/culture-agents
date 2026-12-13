@@ -55,7 +55,7 @@ host, part two across hosts) and D3 part one (D3 part two is built in culture-ch
   active runs and the heat signal; tracing to a local Langfuse. Gaps: questions
   work end to end with the stub harness, and the ask path of Claude Code and OpenCode is built in
   D5 (the live run per harness is recorded in `docs/d5/ask-path-live.md`); no hold of 12 hours was
-  measured (longest 30 minutes; Claude Code's own question timeout, 10 minutes by default, is set past the 12 hour limit by the driver, and an answer the harness no longer waits for is refused with `conflict` and the run ends `failed`: `docs/d5/ask-path-live.md`, "A question that waits long"); the model gateway's admission is read for OpenCode
+  measured (longest 30 minutes; Claude Code's own question timeout, 10 minutes by default, is set past the 12 hour limit by the driver, and an answer the harness no longer waits for is refused with `conflict`; a Claude Code run then ends `failed`, an OpenCode run as its session says: `docs/d5/ask-path-live.md`, "A question that waits long"); the model gateway's admission is read for OpenCode
   (read once against a running gateway, which said hold; an admit NOT VERIFIED); a run directory the core cannot read is skipped by `runs list`, which warns once and counts it, and `agents runs unreadable` names it;
   `succeeded` means the turn ended cleanly, not that the task was done; enabling
   broker publishing on a store with history replays it (loopback URL only); the

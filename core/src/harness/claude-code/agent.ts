@@ -44,9 +44,14 @@ export function toContinuations(results: readonly QuestionToolResult[]): ToolRes
   })) as unknown as ToolResultContinuations;
 }
 
+/** The adapter's settings for a run: no host credential, and the question timeout above. */
+export function claudeCodeSettings(): Parameters<typeof createClaudeCode>[0] & { questionTimeoutMs: number } {
+  return { auth: {}, questionTimeoutMs: CLAUDE_QUESTION_TIMEOUT_MS };
+}
+
 export const realAgentFactory: AgentFactory<SandboxWorkspace> = ({ workspace, model, onLog }) => {
   const agent = new HarnessAgent({
-    harness: createClaudeCode({ auth: {}, questionTimeoutMs: CLAUDE_QUESTION_TIMEOUT_MS }),
+    harness: createClaudeCode(claudeCodeSettings()),
     model: model as ClaudeModel,
     permissionMode: "allow-all",
     sandboxConfig: { workDir: workspace.relativeWorkdir },

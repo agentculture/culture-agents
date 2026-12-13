@@ -1,0 +1,2 @@
+error: conflict: The answer thor-culture-agents.act.01M9QP4JQ18JTM3S64A6QKR2MB was refused: Claude Code stopped waiting for the answer to its question: the continued turn showed no sign of life within 5 s of the answer, so the harness no longer takes it (its own wait for the question had ended).
+hint: an answer is never retried or replayed: the question already has its answer, or its time limit passed, or the run is not running; see 'agents runs show <run_id>'

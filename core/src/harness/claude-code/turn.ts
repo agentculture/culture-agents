@@ -37,11 +37,13 @@ export interface ClaudeTurnOptions {
 
 /**
  * How long the continued stream may stay undecided after an answer before the driver concludes the
- * harness stopped waiting (when nothing came from the bridge). Live, the first bridge part came
- * within 0.02 s and the model's first within 1 s (docs/d5/ask-path-live.md); it stays under the
- * worker's 30 s bound on delivering an answer (worker/answer.ts).
+ * harness stopped waiting. Measured live (docs/d5/ask-path-live.md, 2026-12-13): the first bridge
+ * part 0.0 to 0.1 s after the answer; the first decisive part 0.6 to 1.1 s after it when the answer
+ * was taken, and the harness's own error 1.6 to 2.2 s after it when it was lost. The whole answer
+ * path must settle well inside the core's wait for the worker's reply (`STEER_TIMEOUT_MS`, 8 s, in
+ * worker/spawn.ts), or the caller hears `unavailable` instead of the worker's verdict.
  */
-export const CLAUDE_ANSWER_WAIT_MS = 20_000;
+export const CLAUDE_ANSWER_WAIT_MS = 5_000;
 
 const silentMessage = (ms: number): string =>
   `Claude Code stopped waiting for the answer to its question: the continued turn showed no sign of life within ${Math.round(ms / 100) / 10} s of the answer, so the harness no longer takes it (its own wait for the question had ended).`;
@@ -67,13 +69,16 @@ export async function startClaudeTurn(agent: AgentLike, session: AgentSessionLik
   const answerWaitMs = options.answerWaitMs ?? CLAUDE_ANSWER_WAIT_MS;
   abort.signal.addEventListener("abort", () => resume?.(null), { once: true });
 
+  /** Tap one part and turn it into the run's output; an error for a question call means an answer was lost. */
+  const notePart = (part: StreamPart): void => {
+    options.tap?.(part);
+    const lost = calls.lost(part);
+    if (lost !== null) stopped ??= lostMessage(lost);
+    for (const event of mapper.map(part)) queue.push(event);
+  };
+  const note = (parts: readonly StreamPart[]): void => parts.forEach(notePart);
   const consume = async (stream: Stream): Promise<void> => {
-    for await (const part of stream) {
-      options.tap?.(part);
-      const lost = calls.lost(part);
-      if (lost !== null) stopped ??= lostMessage(lost);
-      for (const event of mapper.map(part)) queue.push(event);
-    }
+    for await (const part of stream) notePart(part);
   };
 
   /** Raise the questions the stream ended on and wait for the continued stream; null when there are none. */
@@ -147,10 +152,14 @@ export async function startClaudeTurn(agent: AgentLike, session: AgentSessionLik
     ready = [];
     calls.answer(results.map((r) => r.toolCallId));
     const taken = await answerTaken(continued, calls, answerWaitMs);
-    if (abort.signal.aborted) return; // interrupted while it waited: the turn ends interrupted
-    if (taken.kind === "taken") resume?.(taken.stream);
-    else if (taken.kind === "refused") stopWaiting(lostMessage(taken.reason));
-    else stopWaiting(silentMessage(answerWaitMs));
+    // Interrupted while it waited: the turn ends interrupted, and the answer is not recorded as delivered.
+    if (abort.signal.aborted) throw new Error("The Claude Code turn has ended.");
+    if (taken.kind === "taken") {
+      resume?.(taken.stream);
+      return;
+    }
+    note(taken.read); // the harness's own error line reaches the run's log
+    stopWaiting(taken.kind === "refused" ? lostMessage(taken.reason) : silentMessage(answerWaitMs));
   };
 
   return {

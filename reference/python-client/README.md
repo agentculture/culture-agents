@@ -154,9 +154,16 @@ in the state `unanswered`. A question takes one answer: a second answer is
 `conflict`, and so is an answer to a question the harness withdrew. An answer needs a `running` run, and the token from `submit`.
 If the harness itself stopped waiting before your answer came (Claude Code's
 own question wait, which the core sets past the 12 hours; see
-`docs/d5/ask-path-live.md`), the answer is `conflict` too and is not recorded,
-the question leaves `pending_questions`, and a Claude Code run ends `failed`; do not send
-it again.
+`docs/d5/ask-path-live.md`), the answer is `conflict` too and is not recorded:
+do not send it again. Its code is the same as for a second answer; tell them
+apart by the run's events (`read_events`): no `run.answer` for that question
+and a `run.output` line `question withdrawn: <question id>` mean the harness
+stopped waiting, and a Claude Code run then ends `failed`. If the core's own
+wait for the worker (8 seconds) passes first, the core answers `unavailable`
+("the answer may still take effect") and `answer()` sends it again with the
+same key, so what you see may be that `unavailable`, or a `conflict` that says
+the answer "is being delivered", which is not an acceptance. In either case
+read the run's events before you send it again, as above.
 
 ## Reading events
 
