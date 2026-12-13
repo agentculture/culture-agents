@@ -41,6 +41,15 @@ red and green through the AskUserQuestion tool, then write the answer to `colour
 
 Both sandboxes were gone after the runs (`openshell sandbox list` showed none).
 
+## Claude Code repeated on the final code
+
+After the Claude Code driver's loop was restructured (commit `0e8bb46`), the Claude Code live
+run was repeated on 2026-12-13 on the final code, once. The question was listed 5 seconds after
+the submit and held 20 seconds. The core was stopped and started with the same question still
+pending. One answer was accepted, the same answer again was refused with `conflict`, and the run
+ended `succeeded` with the answer in `colour.txt` on its branch. The OpenCode run was not
+repeated: its driver did not change after its run.
+
 ## Not verified
 
 - One run per harness, one model each. Another model may not call its question tool.

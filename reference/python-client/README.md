@@ -18,8 +18,8 @@ older minor version than 4.2.
   when you give one (a filesystem path of the socket, used as it is). Without
   it, `CULTURE_AGENTS_SOCKET`, else `$XDG_RUNTIME_DIR/culture-agents/core.sock`,
   else `${XDG_STATE_HOME:-$HOME/.local/state}/culture-agents/core.sock`.
-  `socket_path()` returns the path the second rule gives. Nothing connects
-  until the first request.
+  `socket_path()` follows that whole chain and returns the path the client uses
+  when no `path` is given. Nothing connects until the first request.
 - `submit`: queues a run, with an optional base commit, deadline, idempotency
   key and caller reference. It returns a `Submission` holding the run, the key
   that was sent and the run token (once).
@@ -95,17 +95,33 @@ not write a real token into a test, a log or a commit.
   `CoreRefused`). The list is the file
   `${XDG_CONFIG_HOME:-$HOME/.config}/culture-agents/allowlist.json`, which only
   the operator edits; it ships empty, so every submit is `denied` until an entry
-  is added. An entry looks like
-  `{"agent_id": "thor-worker", "harness": "stub", "repo": "/srv/repos/demo"}`.
-  The `repo` is an absolute path on the core's host.
-- The node part of `agent_id` must be the core's own node. Another node is
-  `unsupported` (this client does not submit to a remote member).
+  is added. The file is `{"version": 1, "entries": [ ... ]}`, for example:
+
+  ```json
+  {
+    "version": 1,
+    "entries": [
+      {"agent_id": "thor-worker", "harness": "stub", "repo": "/srv/repos/demo"}
+    ]
+  }
+  ```
+
+  A missing file is an empty list, and so is a file that does not validate
+  against `contract/allowlist.json`: every submit is then `denied`. The `repo` is
+  an absolute path on the core's host; the core resolves the submitted `repo` to
+  its real path (symlinks followed) and matches that against the entry.
+- The node part of `agent_id` must be the core's own node. The check comes after
+  the allow-list, and after the harness is found to be known and available: an
+  agent id on another node with no matching entry is `denied`; with a matching
+  entry it is `unsupported`, and the refusal names the capability `placement`
+  (this client does not submit to a remote member).
 
 ## Questions and answers
 
 A run that needs its operator asks a question. It waits for the answer, and
 `show(run_id)["pending_questions"]` lists the questions with no answer yet,
-oldest first (an empty list when none). Each one is an object with these
+oldest first (an empty list when none). A question the harness withdrew is not
+listed either. Each one is an object with these
 fields:
 
 | Field | Meaning |
@@ -135,7 +151,7 @@ What the answer must hold depends on `kind`. The core checks it and answers
 A question has a time limit. `answer_by` is 12 hours after it was asked, or less
 when the operator set less. After it, the answer is `conflict` and the run ends
 in the state `unanswered`. A question takes one answer: a second answer is
-`conflict`. An answer needs a `running` run, and the token from `submit`.
+`conflict`, and so is an answer to a question the harness withdrew. An answer needs a `running` run, and the token from `submit`.
 
 ## Reading events
 
@@ -175,8 +191,10 @@ sleep=time.sleep)` is a generator.
   already terminal at the start, it yields the events after `after` up to that
   event and ends; when `after` is already at or past it, it yields nothing and
   ends.
-- While a question waits for an answer the run writes no events, so the follow
-  keeps reading empty pages. With `max_idle=None` it waits until the run
+- While a question waits for an answer the run writes no events of its own, so the
+  follow keeps reading empty pages. (A refused answer or steer is written as a
+  `run.refused` event, which ends a stretch of empty reads and resets the
+  idle count.) With `max_idle=None` it waits until the run
   ends, which for an unanswered question is the question's own limit
   (`answer_by`, 12 hours at most). Set `max_idle` to stop sooner, or answer the
   question from another thread. About `max_idle * poll` seconds pass before it
@@ -201,7 +219,8 @@ newest first by `created_at`.
   `idempotency_key`, `deadline`, `state`, `state_reason`, `terminal`,
   `created_at`, `updated_at`, `started_at`, `ended_at`, `cursor` (the newest
   event cursor), `live_control`, `worker_pid` and `branch`. It may also have
-  `base_commit`, `submitter`, `caller_ref`, `trace` and `pending_questions`.
+  `base_commit`, `submitter`, `caller_ref`, `trace`, `extension` and
+  `pending_questions`.
   Times are UTC timestamps; `terminal` is true for the six final states.
 
 ## A whole flow
@@ -217,7 +236,9 @@ The order matters:
 4. `follow_events` after the answer, so the follow does not sit idle on a
    waiting run. It ends at the terminal event.
 5. `result` last: it is served only for a terminal run, which the follow has
-   just shown.
+   just shown. If `max_idle` ended the follow first, the run is not terminal and
+   `client.result` raises `CoreRefused`; check `client.show(run_id)["terminal"]`
+   before you read the result, as the script does.
 
 The stub harness (used in tests, no model) asks when a line of the task starts
 with `ask:` (any letter case, spaces before it allowed). The rest of the line
@@ -227,9 +248,20 @@ then name one of them. A line
 starting with `approval:` asks an approval instead (the answer is a
 `decision`; `deny` skips the writes). The stub writes the files named by a
 `files:` line after the answer; with no `files:` line the run writes nothing,
-makes no commit, and its result has no branch. The script below needs a core with the stub
-harness, an allow-list entry for `thor-worker`, `stub` and a git repository,
-and the two cited files beside the script. A script of this shape was run
+makes no commit, and its result has no branch. The script below needs:
+
+- a core with the stub harness enabled: the environment variable
+  `CULTURE_AGENTS_HARNESS_STUB=1` (or `true`) when the core starts, or
+  `"stub": true` in `harness.json` (`core/src/harness/config.ts`). Without it
+  the core does not list `stub`, and the submit is `not_found`;
+- a core whose node is `thor` (`server.name` in its `server.yaml`), because the
+  script submits for `thor-worker` as the caller `thor-rules`. On another node,
+  replace `thor` in both ids (and in the allow-list entry) with your node's
+  name;
+- an allow-list entry for `thor-worker`, `stub` and the git repository you pass,
+  and the two cited files beside the script.
+
+A script of this shape was run
 against a core with the stub harness on 2026-12-13.
 
 ```python
@@ -267,9 +299,11 @@ for question in run.get("pending_questions", []):
 for event in follow_events(client, run_id, max_idle=240):
     print(event["cursor"], event["kind"])
 
-print(client.show(run_id)["state"])
-result = client.result(run_id)
-print(result["summary"], result.get("final_message"), result.get("branch"))
+final = client.show(run_id)
+print(final["state"])
+if final["terminal"]:  # max_idle can end the follow before the run is terminal
+    result = client.result(run_id)
+    print(result["summary"], result.get("final_message"), result.get("branch"))
 print([r["state"] for r in client.list_runs(limit=5)["runs"]])
 ```
 
@@ -312,6 +346,9 @@ through `testpaths`):
   steer, answer, list, the event page and `follow_events`, against the same fake
   core and the contract's fixtures and event streams.
 - `test_refclient_real_core.py`: against the built core with the stub harness
-  (`cd core && npm ci && npm run build` first; CI builds it). The checks that
-  need the core's own 4.2 behaviour are skipped with a reason naming the plan
-  task that builds it.
+  (`cd core && npm ci && npm run build` first; CI builds it). Every test in it
+  needs Node on `PATH` and `core/dist/src/daemon/main.js`. When either is
+  missing, the tests are skipped with a reason that starts `NOT VERIFIED`
+  (naming what is missing), unless `CULTURE_AGENTS_ACCEPTANCE_REQUIRE=1` is set,
+  as CI does: then the missing build fails the run. No test in the file is
+  skipped for any other reason.

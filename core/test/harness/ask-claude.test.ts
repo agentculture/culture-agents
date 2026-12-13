@@ -38,14 +38,17 @@ interface Fake {
   steers: string[];
   /** continueStream calls to fail before one succeeds. */
   failContinue: number;
+  /** The index of a stream (0 is the first) that throws once its parts are consumed; -1 for none. */
+  throwingStream: number;
 }
 
 function fakeAgent(streams: StreamPart[][]): Fake {
-  const fake: Fake = { agent: null as unknown as AgentLike, continued: [], steers: [], failContinue: 0 };
+  const fake: Fake = { agent: null as unknown as AgentLike, continued: [], steers: [], failContinue: 0, throwingStream: -1 };
   const session: AgentSessionLike = { experimental_steerTurn: async (text) => void fake.steers.push(text), destroy: async () => undefined };
   let next = 0;
   const play = (abortSignal: AbortSignal) => {
-    const parts = streams[next++] ?? [];
+    const index = next++;
+    const parts = streams[index] ?? [];
     return {
       fullStream: (async function* (): AsyncGenerator<StreamPart> {
         for (const part of parts) {
@@ -55,6 +58,7 @@ function fakeAgent(streams: StreamPart[][]): Fake {
           }
           yield part;
         }
+        if (index === fake.throwingStream) throw new Error("the stream broke");
       })(),
     };
   };
@@ -226,4 +230,41 @@ test("a question input given as JSON text is read like an object; ids the model 
   ]);
   assert.deepEqual(askParts("toolu_y", "not json").parts, []);
   assert.deepEqual(askParts("toolu_z", 7).parts, []);
+});
+
+/** Wait, a turn of the event loop at a time, until the condition holds. */
+async function until(condition: () => boolean): Promise<void> {
+  if (condition()) return;
+  await new Promise((r) => setImmediate(r));
+  return until(condition);
+}
+
+function askOnce(id: string, question: string): StreamPart[] {
+  const call: StreamPart = { ...twoQuestions, toolCallId: id, input: { questions: [{ id: "question-1", question, options: [] }] } };
+  return [call, { type: "finish", finishReason: "tool-calls" }];
+}
+
+test("a continued stream that asks again raises the second question; each answer continues the turn once", async () => {
+  const { fake, turn, events } = await start([askOnce("toolu_a", "First?"), askOnce("toolu_b", "Second?"), [{ type: "text-delta", text: "done" }, { type: "finish", finishReason: "stop" }]]);
+  const asked = () => events.flatMap((e) => (e.type === "question" ? [e.question] : []));
+  await until(() => asked().length === 1);
+  assert.equal(asked()[0]?.text, "First?");
+  await turn.answer?.("toolu_a#question-1", { answer: "one" });
+  await until(() => asked().length === 2);
+  assert.deepEqual(asked().map((q) => q.ref), ["toolu_a#question-1", "toolu_b#question-1"]);
+  assert.equal(fake.continued.length, 1, "the second question waits for its own answer");
+  await turn.answer?.("toolu_b#question-1", { answer: "two" });
+  assert.equal(fake.continued.length, 2);
+  assert.deepEqual(fake.continued.map((results) => results[0]?.toolCallId), ["toolu_a", "toolu_b"]);
+  assert.deepEqual(await turn.outcome, { kind: "completed", summary: "done" });
+});
+
+test("a continued stream that throws while it is consumed fails the turn with the stream error and does not hang", async () => {
+  const { fake, turn, questions } = await start(recorded());
+  fake.throwingStream = 1;
+  const [question] = await questions();
+  await turn.answer?.(question?.ref ?? "", { answer: ANSWER });
+  const outcome = await turn.outcome;
+  assert.equal(outcome.kind, "failed");
+  assert.match(outcome.kind === "failed" ? outcome.error.message : "", /The Claude Code stream failed: the stream broke/);
 });
