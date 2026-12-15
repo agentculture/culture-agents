@@ -1,0 +1,25 @@
+{
+  "plan_slug": "d5-embodiment-integration",
+  "schema_version": 2,
+  "created": "2026-12-15T18:44:51Z",
+  "updated": "2026-12-15T18:44:51Z",
+  "deviations": [
+    {
+      "id": "d1",
+      "what": "A relayed event that names no conversation goes to one default conversation, not to a new conversation each time. The default conversation exists by default and the operator can change it: move it to another existing conversation, or create a new one. An event that names a conversation still goes to that one (a side conversation).",
+      "task_ref": "t18",
+      "reason": "Owner decision on 2026-12-15, after an independent review found that one new conversation per event allows up to 360 new conversations an hour at the inlet's cap. The owner's words: '1 default conversation by default, but side conversations allowed. Default conversation can change (Move to another one or create a new one)'. Condition h17's first half (one relayed event starts a new conversation) is met in the acceptance by an event that arrives when the operator has just created a new default conversation, or by naming one.",
+      "affects": [
+        "t29",
+        "t21"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 1
+    }
+  ],
+  "evidence": [],
+  "deltas": [],
+  "supersessions": []
+}
