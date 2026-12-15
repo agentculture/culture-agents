@@ -2,7 +2,7 @@
   "plan_slug": "d5-embodiment-integration",
   "schema_version": 2,
   "created": "2026-12-15T18:44:51Z",
-  "updated": "2026-12-15T18:53:58Z",
+  "updated": "2026-12-15T20:59:38Z",
   "deviations": [
     {
       "id": "d1",
@@ -31,6 +31,37 @@
       "status": "approved",
       "classification": "acceptable",
       "seq": 2
+    },
+    {
+      "id": "d3",
+      "what": "Every lane D5 adds to Gwen is off until the operator turns it on, so an upgrade to embodiment 0.27.0 alone changes nothing she does. Turns the daemon starts for an arrival are off unless EMBODIMENT_PROACTIVE_TURNS=on; an arrival's tone and words are off unless EMBODIMENT_SPEECH_LEVEL is normal or urgent; web push is off unless EMBODIMENT_WEB_PUSH=on and a public hostname are set; the runs lane stays off until its three settings are named. Claim c46 (proactive turns ship on in D5) and condition h34 (the switch's default is on in the released configuration) no longer hold as written: the switch exists and its default is off. The level cap for speech (q18, default normal and urgent) keeps its levels; its default is off. The event inlet has no switch: nothing arrives until the operator hands its credential to a relay.",
+      "task_ref": "t17",
+      "reason": "Owner decision on 2026-12-15 ('b it is', option B: off by default, each lane turned on explicitly like the runs lane). The release task found that daemon-started turns and arrival audio were on by default, so an upgrade alone would let Gwen speak unprompted about an arrival. The acceptance (t29) turns each lane on by its setting and checks h34's other half unchanged: turning the switch off stops daemon-started turns and spoken words but not the entries in the chat, and status shows its state.",
+      "affects": [
+        "t19",
+        "t24",
+        "t25",
+        "t29"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 3
+    },
+    {
+      "id": "d4",
+      "what": "A check of Gwen's replies is added, which the plan did not have: after a reply of the operator's own turn in which no run tool was called, the gateway's decision model is asked whether the reply claims that Gwen started, stopped, steered or answered a run; at 0.8 or more a fixed correction is written to the conversation, naming the reply it corrects, shown on the page under that reply and spoken for a spoken turn with live voice on. It is off unless EMBODIMENT_RUN_CLAIM_CHECK=on and the runs lane is on, it fails closed (a slow, failed or unclear check adds nothing), and it comes after the reply (about a second), it does not prevent it. Measured against 80 replies: 77 right, 13 of 16 held-out rows, no clear reply corrected.",
+      "task_ref": "t15",
+      "reason": "Owner decision on 2026-12-15 ('Model check, in this PR'), after a live reply said a run was started when no run tool had been called. The honest replies (h43) cover a tool call that was refused, not a claim with no tool call at all. Built in the embodiment 0.27.0 pull request with its own measured list of replies, by the owner's rule that intent is decided by the decision model and not by word rules.",
+      "affects": [
+        "t22",
+        "t25",
+        "t29"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 4
     }
   ],
   "evidence": [],
