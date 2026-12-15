@@ -46,7 +46,8 @@ export interface AnswerReply {
 /**
  * Thrown by `Driver.answer` when the harness can no longer take an answer to the request (it stopped
  * waiting for it). The worker then withdraws the question and refuses the answer with `conflict`
- * (never `run.answer`); the driver ends the run `failed`. Read by its marker, not `instanceof`.
+ * (no `run.answer` for that question). The Claude Code driver then ends the run `failed`; an
+ * OpenCode run ends as its session says. Read by its marker, not `instanceof`.
  */
 export class StoppedWaitingError extends Error {
   override readonly name = "StoppedWaitingError";
