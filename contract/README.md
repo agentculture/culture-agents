@@ -1206,7 +1206,9 @@ No contract shape changed for them:
   says Claude Code stopped waiting. The OpenCode driver finds it when the
   server answers the form's reply with 404 and its form list no longer holds
   the form (a cancelled form that the server announces withdraws its
-  questions); the run then ends as the server's session says.
+  questions); the run then ends as the server's session says. When an
+  earlier attempt to send that form's answer ended in an error or a timeout,
+  the refusal says the earlier attempt may have been taken.
 - Two exceptions to "no `run.answer`". First, with a harness call of
   several questions (a Claude Code question call, an OpenCode form), the
   driver passes the answers to the harness only once every question of the

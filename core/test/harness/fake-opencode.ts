@@ -26,8 +26,10 @@ export class FakeOpenCode {
   readonly replies: { formId: string; answer: FormAnswer }[] = [];
   /** Replies to refuse with a 500 before one is taken. */
   failReplies = 0;
-  /** Replies to answer 404 while the form stays listed (an unknown route, a lost first response). */
+  /** Replies to answer 404 while the form stays listed (an unknown route). */
   notFoundReplies = 0;
+  /** Reads of the form list to refuse with a 500. */
+  failFormLists = 0;
   /** Called after a reply is taken (and `form.replied` emitted). */
   onReply: ((formId: string, answer: FormAnswer) => void) | null = null;
   /** Called after a prompt that starts an execution is taken. */
@@ -162,6 +164,14 @@ export class FakeOpenCode {
     this.onReply?.(formId, body.answer);
   }
 
+  private formList(res: ServerResponse): void {
+    if (this.failFormLists > 0) {
+      this.failFormLists -= 1;
+      return this.json(res, 500, { _tag: "Boom", message: "list failed" });
+    }
+    this.json(res, 200, { data: this.forms });
+  }
+
   private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     if (!this.authorized(req)) return this.json(res, 401, { _tag: "UnauthorizedError", message: "no" });
     const url = req.url ?? "";
@@ -182,7 +192,7 @@ export class FakeOpenCode {
       case `POST /api/experimental/session/${id}/wait`:
         return this.wait(res);
       case `GET /api/session/${id}/form`:
-        return this.json(res, 200, { data: this.forms });
+        return this.formList(res);
       case `POST /api/session/${id}/interrupt`:
         return this.interrupt(res);
       default:

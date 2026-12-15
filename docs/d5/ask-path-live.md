@@ -159,7 +159,11 @@ missed the error on the second call. Both are what the final check corrects.
 - The OpenCode driver refuses an answer the same way when the server answers its reply with 404
   and its form list no longer holds the form; the run then ends as the server's session says. A
   404 for a form still listed is a failed delivery, and the answer can be sent again. A form the
-  server cancels and announces already withdrew its questions.
+  server cancels and announces already withdrew its questions. The list cannot tell a form the
+  server dropped from one an earlier reply already answered (its response lost, and the stream
+  missing `form.replied`): after an earlier reply attempt ended in an error or a timeout, the
+  refusal says that attempt may have been taken, never that the answer was not taken. Whether
+  OpenCode answers 404 for a form it already took is not verified.
 
 ### End to end, through a core and the CLI (2026-12-13)
 
