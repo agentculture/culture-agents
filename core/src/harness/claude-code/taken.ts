@@ -38,16 +38,29 @@ export class AskedCalls {
   }
 
   /**
-   * Note one part; when it is the harness's own error for a question call (one the host answered,
-   * or, once an answer was passed, one the host never saw asked), the reason: the harness stopped
-   * waiting and the answer was lost. Before any answer, an unseen question call's error is the
-   * model's own failed call (Claude Code refused it before the adapter's hook ran), not a lost answer.
+   * Note one part for the rest of the turn; when it is the harness's own error for a question call
+   * the host answered, the reason: the harness stopped waiting and the answer was lost. An unseen
+   * question call's error here is the model's own failed call (Claude Code refused it before the
+   * adapter's hook ran, a malformed call for one), before an answer or after one was taken.
    */
   lost(part: StreamPart): string | null {
+    return this.check(part, false);
+  }
+
+  /**
+   * Note one part of the stream that decides whether the answer just passed was taken
+   * (`answerTaken`): there, an error for a question call the host never saw asked is lost too (the
+   * model asked again while the host was away, and its turn ended meanwhile).
+   */
+  lostAnswer(part: StreamPart): string | null {
+    return this.check(part, true);
+  }
+
+  private check(part: StreamPart, taking: boolean): string | null {
     const id = typeof part.toolCallId === "string" ? part.toolCallId : "";
     if (part.type === "tool-call" && id !== "") this.seen.add(id);
     if (part.type !== "tool-error" || id === "") return null;
-    const unseenAsk = this.answered.size > 0 && part.toolName === ASK_TOOL && !this.seen.has(id);
+    const unseenAsk = taking && part.toolName === ASK_TOOL && !this.seen.has(id);
     return this.answered.has(id) || unseenAsk ? stringify(part.error ?? "no reason given", 300) : null;
   }
 }
@@ -99,7 +112,7 @@ export async function answerTaken(stream: Stream, calls: AskedCalls, ms: number)
     if (got.r.done) return { kind: "taken", stream: replay(seen, {}) };
     const part = got.r.value;
     seen.push(part);
-    const lost = calls.lost(part);
+    const lost = calls.lostAnswer(part);
     if (lost !== null) return close(it, { kind: "refused", reason: lost, read: seen });
     if (!UNDECIDED.has(part.type)) return { kind: "taken", stream: replay(seen, { it }) };
     alive ||= part.type !== "start";

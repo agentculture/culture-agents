@@ -77,16 +77,23 @@ const laterError = (toolCallId: string): StreamPart[] => [
   { type: "finish", finishReason: "stop" },
 ];
 
-for (const [what, id] of [["the answered call itself", CALL_ID], ["a question call the host never saw", "toolu_asked_again"]] as const) {
-  test(`an error for ${what} further on in the continued stream fails the turn even though it ends with stop`, async () => {
-    const { turn, questions } = await start([recorded()[0] ?? [], laterError(id)], true, 2000);
-    const [question] = await questions();
-    await turn.answer?.(question?.ref ?? "", { answer: "Green" });
-    const outcome = await turn.outcome;
-    assert.equal(outcome.kind, "failed");
-    assert.match(outcome.kind === "failed" ? outcome.error.message : "", /stopped waiting/);
-  });
-}
+test("an error for the answered call itself further on in the continued stream fails the turn even though it ends with stop", async () => {
+  const { turn, questions } = await start([recorded()[0] ?? [], laterError(CALL_ID)], true, 2000);
+  const [question] = await questions();
+  await turn.answer?.(question?.ref ?? "", { answer: "Green" });
+  const outcome = await turn.outcome;
+  assert.equal(outcome.kind, "failed");
+  assert.match(outcome.kind === "failed" ? outcome.error.message : "", /stopped waiting/);
+});
+
+test("after a taken answer, the model's own malformed question call (an error for a call the host never saw) is its failed call, not a lost answer", async () => {
+  const malformed: StreamPart = { type: "tool-error", toolName: "askUserQuestions", toolCallId: "toolu_malformed", error: "InputValidationError: questions is required" };
+  const goesOn: StreamPart[] = [{ type: "start" }, { type: "start-step" }, { type: "text-delta", text: "Green it is" }, malformed, { type: "text-start" }, { type: "text-delta", text: "asked differently" }, { type: "finish", finishReason: "stop" }];
+  const { turn, questions } = await start([recorded()[0] ?? [], goesOn], true, 2000);
+  const [question] = await questions();
+  await turn.answer?.(question?.ref ?? "", { answer: "Green" });
+  assert.deepEqual(await turn.outcome, { kind: "completed", summary: "asked differently" }, "handled as before any answer: the turn goes on as the stream says");
+});
 
 test("before any answer, a question call's error with an id the host never saw is the model's own failed call: the turn goes on as the stream says", async () => {
   // Claude Code may refuse an AskUserQuestion before the adapter's hook runs; the adapter then never emitted the call.
@@ -143,16 +150,18 @@ test("answerTaken: an empty stream is taken; a broken one is taken and replays i
   assert.equal(refused.kind === "refused" ? refused.reason : "", HOOK_TIMEOUT);
 });
 
-test("AskedCalls: once an answer was passed, an error for an answered call or for a question call never seen is lost; a seen call's error or another tool's is not", () => {
+test("AskedCalls: an error for an answered call is lost; one for a question call never seen is lost only while deciding whether the answer was taken; a seen call's error or another tool's is not", () => {
   const calls = new AskedCalls();
   const error = (toolCallId: string, toolName = "askUserQuestions"): StreamPart => ({ type: "tool-error", toolCallId, toolName, error: "boom" });
   assert.equal(calls.lost(error("toolu_before_any_answer")), null, "no answer passed yet: nothing to lose");
   calls.answer(["toolu_answered"]);
   assert.equal(calls.lost(error("toolu_answered")), "boom");
-  assert.equal(calls.lost(error("toolu_never_seen")), "boom");
+  assert.equal(calls.lostAnswer(error("toolu_answered")), "boom");
+  assert.equal(calls.lostAnswer(error("toolu_never_seen")), "boom", "while the answer is being taken: the model asked again while the host was away");
+  assert.equal(calls.lost(error("toolu_never_seen")), null, "for the rest of the turn: the model's own failed call");
   assert.equal(calls.lost({ type: "tool-call", toolCallId: "toolu_seen", toolName: "askUserQuestions" }), null);
-  assert.equal(calls.lost(error("toolu_seen")), null, "a malformed question the host saw fails as the model's own tool error");
-  assert.equal(calls.lost(error("toolu_bash", "bash")), null);
+  assert.equal(calls.lostAnswer(error("toolu_seen")), null, "a malformed question the host saw fails as the model's own tool error");
+  assert.equal(calls.lostAnswer(error("toolu_bash", "bash")), null);
 });
 
 test("the real factory's adapter settings hold a question longer than the worker's longest question limit, so the run's own limit comes first", () => {

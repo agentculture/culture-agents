@@ -135,12 +135,14 @@ missed the error on the second call. Both are what the final check corrects.
 - If the harness has stopped waiting anyway, the driver finds it at the answer
   (`core/src/harness/claude-code/taken.ts`): it reads the continued stream for at most 5 seconds
   (`CLAUDE_ANSWER_WAIT_MS`) until it shows whether the harness took the answer. Silence past the
-  AI SDK's own `start`, or the harness's own error for a question call the host answered or (once
-  an answer was passed) never saw, means it did not: the harness's error line is written to the
+  AI SDK's own `start`, or the harness's own error for a question call the host answered or (in
+  that read only) never saw, means it did not: the harness's error line is written to the
   run's log, the answer is refused, the worker withdraws the question and answers the caller
   `conflict` (no `run.answer`), and the run ends `failed` with a message that says Claude Code
-  stopped waiting. Such an error seen later in the continued stream fails the run too, instead of
-  `succeeded`. A cancel while the driver waits leaves the answer unrecorded.
+  stopped waiting. An error for the answered call seen later in the continued stream fails the run
+  too, instead of `succeeded`; an error for a question call the host never saw, once the answer was
+  taken, is the model's own failed call (a malformed one, say) and the run goes on, as it does
+  before any answer. A cancel while the driver waits leaves the answer unrecorded.
 - Why 5 seconds: the core waits 8 seconds for the worker's reply to an answer
   (`STEER_TIMEOUT_MS` in `core/src/worker/spawn.ts`). With the first wait of 20 seconds the core
   answered the caller `unavailable` at 8 seconds and the worker's `conflict` reached nobody (a
