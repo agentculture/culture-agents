@@ -2,7 +2,7 @@
   "plan_slug": "d5-embodiment-integration",
   "schema_version": 2,
   "created": "2026-12-15T18:44:51Z",
-  "updated": "2026-12-15T18:44:51Z",
+  "updated": "2026-12-15T18:53:58Z",
   "deviations": [
     {
       "id": "d1",
@@ -17,6 +17,20 @@
       "status": "approved",
       "classification": "acceptable",
       "seq": 1
+    },
+    {
+      "id": "d2",
+      "what": "The run-control gate asks the gateway's decision model before a start, stop, steer or answer, with its own deadline of 2.5 seconds; the call to the core then keeps its own 2 seconds. Obligation o2's 2 seconds for a start no longer covers the whole tool call: the bound is decision within 2.5 s, then the core within 2 s (worst case 4.5 s; measured decision latency median 0.95 s, 90th percentile 1.06 s over 121 sentences).",
+      "task_ref": "t15",
+      "reason": "Owner decision on 2026-12-15 ('2.5 s + 2 s'). The owner ruled on 2026-12-13 that intent is decided by the decision model, not by word rules; a 1.2 s decision deadline timed out on a cold call, and a refusal on a slow first call costs the operator more than a second of waiting. The gate fails closed either way.",
+      "affects": [
+        "t16",
+        "t29"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 2
     }
   ],
   "evidence": [],
