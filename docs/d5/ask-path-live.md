@@ -143,6 +143,13 @@ missed the error on the second call. Both are what the final check corrects.
   too, instead of `succeeded`; an error for a question call the host never saw, once the answer was
   taken, is the model's own failed call (a malformed one, say) and the run goes on, as it does
   before any answer. A cancel while the driver waits leaves the answer unrecorded.
+- Two exceptions to "no `run.answer`" (a review of PR 43 found them; neither is changed here):
+  with a call of several questions, the answers reach the harness only once every question has
+  one, so a question answered before the refused one stays accepted and recorded as `run.answer`
+  although the model never received it, and only the refused question is withdrawn
+  (`core/test/runs/ask-lost.test.ts` pins it through the daemon and the worker); and the Claude
+  Code driver's later find of the harness's own error for the answered call fails the run after
+  the caller already got its accepted answer and the `run.answer` was written.
 - Why 5 seconds: the core waits 8 seconds for the worker's reply to an answer
   (`STEER_TIMEOUT_MS` in `core/src/worker/spawn.ts`). With the first wait of 20 seconds the core
   answered the caller `unavailable` at 8 seconds and the worker's `conflict` reached nobody (a

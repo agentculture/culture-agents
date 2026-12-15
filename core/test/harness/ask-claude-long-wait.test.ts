@@ -27,7 +27,7 @@ test("a continued stream that never yields after the answer: the answer is refus
   assert.equal(events.filter((e) => e.type === "withdraw").length, 0, "the answered question is withdrawn by the worker, not twice");
 });
 
-test("an answer that arrives after the harness gave up is refused, not taken", async () => {
+test("a call of two questions after the harness gave up: the first answer is accepted (passed on with the last), the last is refused, nothing more is passed", async () => {
   const { fake, turn, questions } = await start([[twoQuestions, { type: "finish", finishReason: "tool-calls" }]], true, 50);
   fake.silentStream = 1;
   await questions();

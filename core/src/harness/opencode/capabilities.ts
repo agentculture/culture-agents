@@ -46,7 +46,7 @@ export function openCodeAnswer(on: boolean = OPENCODE_ASK_PATH): Capability {
     "While a question waits, a steer is refused and not delivered; a cancel ends the wait and the run.",
     "The question waits in the worker process and the OpenCode server: a core restart keeps it, but if the worker ends, the question ends with the run.",
     "A question has its own time limit of 12 hours, or less when the operator configured less; the run's deadline pauses while it is pending. Measured live: a hold of 30 minutes, with no timeout of OpenCode's own seen; a longer hold was not measured.",
-    "An answer to a form the server no longer holds (its reply answered 404) is refused with conflict and not recorded, and the question is withdrawn; the run then ends as the server's session says.",
+    "An answer to a form the server no longer holds (its reply answered 404) is refused with conflict and not recorded, and the question is withdrawn; the run then ends as the server's session says. One exception: with a form of several questions, a question answered before the refused one stays accepted and recorded although the model never received it (the form's reply is sent only once every question has its answer).",
     "The live run of this path is recorded in docs/d5/ask-path-live.md.",
   );
 }

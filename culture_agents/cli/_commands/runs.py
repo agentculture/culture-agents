@@ -330,7 +330,8 @@ _ANSWER_HINTS = {
     "conflict": (
         "an answer is never retried or replayed: the question already has its answer, or its "
         "time limit passed, or the harness stopped waiting for it (the run's events then show "
-        "'question withdrawn' and no run.answer), or the run is not running; see "
+        "'question withdrawn' and no run.answer for it; a question of the same call answered "
+        "before it stays recorded, though the model never got it), or the run is not running; see "
         "'agents runs logs <run_id>'"
     ),
     "unsupported": (

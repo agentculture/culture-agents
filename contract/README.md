@@ -1207,6 +1207,16 @@ No contract shape changed for them:
   server answers the form's reply with 404 and its form list no longer holds
   the form (a cancelled form that the server announces withdraws its
   questions); the run then ends as the server's session says.
+- Two exceptions to "no `run.answer`". First, with a harness call of
+  several questions (a Claude Code question call, an OpenCode form), the
+  driver passes the answers to the harness only once every question of the
+  call has one: a question answered before the refused one was accepted
+  (202) and stays recorded as `run.answer` although the model never received
+  it, and only the refused question is withdrawn. Second, the Claude Code
+  driver may find the harness's own error for the answered call later in the
+  continued stream, after it took the answer: the run then ends `failed`
+  after the caller already got its accepted answer and the `run.answer` was
+  written.
 - This `conflict` has the same code as a second answer to a question that
   already has its answer. A caller tells them apart by the run's events: the
   harness stopped waiting when the run has no `run.answer` for that question

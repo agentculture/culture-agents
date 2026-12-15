@@ -158,7 +158,11 @@ own question wait, which the core sets past the 12 hours; see
 do not send it again. Its code is the same as for a second answer; tell them
 apart by the run's events (`read_events`): no `run.answer` for that question
 and a `run.output` line `question withdrawn: <question id>` mean the harness
-stopped waiting, and a Claude Code run then ends `failed`. If the core's own
+stopped waiting, and a Claude Code run then ends `failed`. Two exceptions: a
+question of the same call (several questions asked together) that you answered
+before stays recorded as `run.answer`, accepted, although the model never got
+it; and a Claude Code run may still end `failed` after an accepted answer, when
+the harness's own error for that call shows up later in its stream. If the core's own
 wait for the worker (8 seconds) passes first, the core answers `unavailable`
 ("the answer may still take effect") and `answer()` sends it again with the
 same key, so what you see may be that `unavailable`, or a `conflict` that says

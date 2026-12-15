@@ -22,6 +22,9 @@ import { rememberToken, withToken } from "../daemon/run-tokens.js";
 import { GIT } from "../harness/helpers.js";
 import { killStoreWorkers, stopChild, teardown } from "../support/teardown.js";
 
+/** What the fake Claude Code harness does after the answer (ask-drivers.ts). */
+export type Continuation = "silent" | "slow" | "silent-two";
+
 export const AGENT = "thor-culture-agents";
 export const CALLER = { kind: "operator", id: "thor-operator" } as const;
 
@@ -37,7 +40,7 @@ export interface FakeHarness {
   /** Run the real Claude Code or OpenCode driver code over a fake harness (ask-drivers.ts), with that driver's own capability document. */
   real?: "claude-code" | "opencode";
   /** With `real: "claude-code"`: what the fake harness does after the answer (ask-drivers.ts); default as the live run. */
-  continuation?: "silent" | "slow";
+  continuation?: Continuation;
 }
 
 export const HANG: FakeHarness = { id: "fake", steps: [{ op: "started" }, { op: "output", data: { channel: "text", text: "Working" } }, { op: "hang" }] };
