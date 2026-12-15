@@ -12,6 +12,9 @@ import type { AcceptedResponse, Run } from "../../src/contract/index.js";
 import { WITHDRAWN_PREFIX } from "../../src/store/questions.js";
 import { CALLER, events, makeEnv, ok, refused, startDaemon, submitBody, waitRun, type FakeHarness } from "./support.js";
 
+const CLAUDE_CODE = "claude-code";
+const RUN_ENDS = "the run ends";
+
 async function askedRun(t: Parameters<typeof makeEnv>[0], harness: FakeHarness, count = 1) {
   const env = makeEnv(t, [harness]);
   await startDaemon(t, env);
@@ -24,14 +27,14 @@ async function askedRun(t: Parameters<typeof makeEnv>[0], harness: FakeHarness, 
 }
 
 test("the harness stopped waiting: the caller gets conflict naming the question, no run.answer, the question withdrawn, the run failed", async (t) => {
-  const { env, run, question } = await askedRun(t, { id: "claude-code-silent", steps: [], real: "claude-code", continuation: "silent" });
+  const { env, run, question } = await askedRun(t, { id: "claude-code-silent", steps: [], real: CLAUDE_CODE, continuation: "silent" });
   const started = Date.now();
   const error = await refused(env, "POST", `/v1/runs/${run.id}/answer`, "conflict", { caller: CALLER, question_id: question.id, answer: "Green" });
   assert.ok(Date.now() - started < 8000, "the worker's verdict came inside the core's wait");
   assert.equal(error.question_id, question.id);
   assert.equal(error.retryable, false);
   assert.match(error.message, /stopped waiting/);
-  const done = await waitRun(env, run.id, (r) => r.terminal, "the run ends", 15_000);
+  const done = await waitRun(env, run.id, (r) => r.terminal, RUN_ENDS, 15_000);
   assert.equal(done.state, "failed");
   assert.deepEqual(done.pending_questions, []);
   const log = await events(env, run.id);
@@ -41,23 +44,24 @@ test("the harness stopped waiting: the caller gets conflict naming the question,
 });
 
 test("the harness takes the answer slowly but inside the driver's wait: the caller's answer is accepted and the run succeeds", async (t) => {
-  const { env, run, question } = await askedRun(t, { id: "claude-code-slow", steps: [], real: "claude-code", continuation: "slow" });
+  const { env, run, question } = await askedRun(t, { id: "claude-code-slow", steps: [], real: CLAUDE_CODE, continuation: "slow" });
   await ok<AcceptedResponse>(env, "POST", `/v1/runs/${run.id}/answer`, 202, "control-action#accepted_response", { caller: CALLER, question_id: question.id, answer: "Green" });
-  const done = await waitRun(env, run.id, (r) => r.terminal, "the run ends", 15_000);
+  const done = await waitRun(env, run.id, (r) => r.terminal, RUN_ENDS, 15_000);
   assert.equal(done.state, "succeeded");
   assert.equal((await events(env, run.id)).filter((e) => e.kind === "run.answer").length, 1);
 });
 
 test("a call of several questions whose harness stopped waiting: the part answered first is recorded as run.answer although the model never got it; only the refused last part is withdrawn", async (t) => {
   // Today's behaviour, pinned (docs/d5/ask-path-live.md): the driver passes the answers only once every part has one.
-  const { env, run, questions } = await askedRun(t, { id: "claude-code-silent-two", steps: [], real: "claude-code", continuation: "silent-two" }, 2);
+  const { env, run, questions } = await askedRun(t, { id: "claude-code-silent-two", steps: [], real: CLAUDE_CODE, continuation: "silent-two" }, 2);
   const [first, last] = questions;
-  assert.ok(first !== undefined && last !== undefined);
+  assert.ok(first !== undefined);
+  assert.ok(last !== undefined);
   await ok<AcceptedResponse>(env, "POST", `/v1/runs/${run.id}/answer`, 202, "control-action#accepted_response", { caller: CALLER, question_id: first.id, answer: "Green" });
   const error = await refused(env, "POST", `/v1/runs/${run.id}/answer`, "conflict", { caller: CALLER, question_id: last.id, answer: "colour.txt" });
   assert.equal(error.question_id, last.id);
   assert.match(error.message, /stopped waiting/);
-  const done = await waitRun(env, run.id, (r) => r.terminal, "the run ends", 15_000);
+  const done = await waitRun(env, run.id, (r) => r.terminal, RUN_ENDS, 15_000);
   assert.equal(done.state, "failed");
   const log = await events(env, run.id);
   const answered = log.filter((e) => e.kind === "run.answer").map((e) => (e.data as { question_id: string }).question_id);
