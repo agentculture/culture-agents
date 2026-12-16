@@ -27,9 +27,10 @@ Read this entry first; the ones under it are older.
   - decided by the owner on 2026-12-16: the decision model that gates a start is shown the task
     only, not the repository's name or the harness (finding S4 of the review; left as it is).
     Nothing of the review waits for him now.
-  - culture-agents 43: its `npm-stage` job fails because npm holds 100 staged development
-    versions of the core, which only the owner can remove (2FA). The job is not required; whether
-    the release on merge is affected is not known.
+  - culture-agents 43: its `npm-stage` job failed because npm held 100 staged development
+    versions of the core (its limit). The owner rejected them on 2026-12-16 with the script of
+    the personal skill `npm-clear-staging` (a reject needs his one-time code); all checks pass.
+    Every pull request push stages one more, so it fills again; issue 44 asks for a CLI verb.
   - the test instance on port 18825 now needs `EMBODIMENT_EVENT_INLET=on` at its start.
 
 - **Open pull requests, all waiting for the owner to merge:**
