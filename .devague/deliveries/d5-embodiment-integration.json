@@ -2,7 +2,7 @@
   "plan_slug": "d5-embodiment-integration",
   "schema_version": 2,
   "created": "2026-12-15T18:44:51Z",
-  "updated": "2026-12-15T20:59:38Z",
+  "updated": "2026-12-16T07:30:23Z",
   "deviations": [
     {
       "id": "d1",
@@ -62,6 +62,34 @@
       "status": "approved",
       "classification": "acceptable",
       "seq": 4
+    },
+    {
+      "id": "d5",
+      "what": "The event inlet becomes a lane with its own switch, amending d3: EMBODIMENT_EVENT_INLET is off by default. With it off, a start of embodiment reads and writes no inlet credential file and the inlet refuses every caller; with it on, the credential is read or minted at that start, and the operator still hands it to a relay by hand. Before this, 0.27.0 minted the credential at the first start with no setting.",
+      "task_ref": "t14",
+      "reason": "Owner decision, 2026-12-16 (\"1. recommendation accepted\"), on finding S2 of the review of embodiment pull request 133: minting the file at the first start broke the rule that an upgrade changes nothing until a lane is turned on.",
+      "affects": [
+        "t18",
+        "t25",
+        "t26"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 5
+    },
+    {
+      "id": "d6",
+      "what": "The default conversation for events starts as the conversation the operator is in, amending d1: with no default yet (or one that no longer exists), the first event that names no conversation joins the daemon's live conversation and makes it the default, with no new conversation and no first row. With no live conversation, or one another agent holds over the mesh, the event opens a new conversation as d1 built. An event never replaces a default that exists.",
+      "task_ref": "t18",
+      "reason": "Owner decision, 2026-12-16 (\"3. yes\"), on the question d1 left open: whether the default should start as the conversation he is in.",
+      "affects": [
+        "t20"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 6
     }
   ],
   "evidence": [],

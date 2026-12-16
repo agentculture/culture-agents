@@ -12,9 +12,26 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Start here (2026-12-15, night): D5's embodiment pull request is open; three pull requests wait for the owner
+## Start here (2026-12-16): embodiment 133 was reviewed and fixed; three pull requests wait for the owner
 
 Read this entry first; the ones under it are older.
+
+- **What changed on 2026-12-16** (embodiment 133, tip `01d130d`, 6893 passed):
+  - a review of the whole pull request (verdict: request changes) found three defects and
+    eleven smaller ones; all are fixed in 133 except one the owner left open (below). The
+    review is `pr133.md` in the reports directory beside the briefs. Issue 134 is fixed in 133.
+  - the owner's decisions: the event inlet is a lane with its own switch,
+    `EMBODIMENT_EVENT_INLET`, off by default, and no credential file is written while it is off
+    (`d5`); the default conversation for events starts as the conversation the owner is in
+    (`d6`). Both were tried on the test instance.
+  - **open with the owner:** whether the decision model that gates a start should also be shown
+    the repository's name and the harness the model chose (today it is shown the task only;
+    both are bounded by the configured lists). Showing them changes the gate's wording, so the
+    gate would be measured again. He asked why it is needed; nothing is built.
+  - culture-agents 43: its `npm-stage` job fails because npm holds 100 staged development
+    versions of the core, which only the owner can remove (2FA). The job is not required; whether
+    the release on merge is affected is not known.
+  - the test instance on port 18825 now needs `EMBODIMENT_EVENT_INLET=on` at its start.
 
 - **Open pull requests, all waiting for the owner to merge:**
   - embodiment 133 (0.27.0, branch `feat/d5-runs-lane`): every embodiment task of the plan up to
@@ -24,7 +41,7 @@ Read this entry first; the ones under it are older.
     reviewed and fixed; this note and deviations `d1` to `d4` are on that branch.
   - embeddings-tumbler 17 (0.15.0, `feat/strip-tone`, worktree `strip-tone`): `strip.tone(values)`.
 - **The owner's decisions of 2026-12-15** (all eight are answered; `d1` to `d4` are recorded with
-  `devague deviate`, the others confirm what was built):
+  `devague deviate`, the others confirm what was built; `d5` and `d6` are of 2026-12-16):
   1. the gate's decision gets 2.5 s, then the core its 2 s (`d2`);
   2. an approval by words is judged from the owner's words alone;
   3. keep `pywebpush`;
@@ -32,9 +49,8 @@ Read this entry first; the ones under it are older.
   5. no fallback model for an event's turn;
   6. a decision-model check of replies that claim a run action, in this pull request (`d4`);
   7. "1 default conversation by default, but side conversations allowed. Default conversation
-     can change (Move to another one or create a new one)" (`d1`). **Unanswered:** whether the
-     default should start as the conversation the owner is in (built: the first event creates a
-     dedicated conversation);
+     can change (Move to another one or create a new one)" (`d1`). Answered on 2026-12-16 (`d6`): the default starts
+     as the conversation the owner is in; with no live conversation the event opens one;
   8. every new lane is off until the operator turns it on (`d3`). Standing rule: an upgrade must
      not change how Gwen behaves.
 - **Next, in order:**
@@ -49,7 +65,7 @@ Read this entry first; the ones under it are older.
   and can be removed once the pull request is merged. The main checkout has uncommitted files
   that are not ours: never touch it, nor the live unit.
 - **Follow-ups filed in embodiment:** issue 132 (intermittent tests, five by now) and
-  issue 134 (an event that names an agent's conversation still goes there).
+  issue 134 (an event that names an agent's conversation; fixed in 133, close it at the merge).
 - **Not verified, for the acceptance:** an arrival's tone and words and a spoken correction
   through a real speaker; the 0.2 s barge-in bound; the context's points against a real
   embedding backend; push from the built page to the owner's phone; a real arrivals file from
