@@ -6,7 +6,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 
 import type { ErrorBody, OutputData } from "../contract/index.js";
-import type { AnswerReply, AskedQuestion, Driver, DriverContext, DriverEvent } from "./driver.js";
+import { StoppedWaitingError, type AnswerReply, type AskedQuestion, type Driver, type DriverContext, type DriverEvent } from "./driver.js";
 
 export type FakeStep =
   | { op: "sleep"; ms: number }
@@ -44,6 +44,8 @@ export interface FakeDriverOptions {
   answerHangs?: number;
   /** When set, delivering an answer fails with this message. */
   answerError?: string;
+  /** When set, the harness stopped waiting: the answer is refused (`StoppedWaitingError`) with this message and the run fails. */
+  answerStoppedWaiting?: string;
   /** A sandbox the driver keeps once it is cancelled, while its stop is still in progress (retention cleanup). */
   retainOnCancel?: { sandbox: string; until: string };
 }
@@ -86,6 +88,11 @@ export class FakeDriver implements Driver {
       return new Promise<void>(() => undefined);
     }
     if (this.options.answerError !== undefined) return Promise.reject(new Error(this.options.answerError));
+    const gaveUp = this.options.answerStoppedWaiting;
+    if (gaveUp !== undefined) {
+      setImmediate(() => this.emit({ type: "failed", error: { code: "internal", message: gaveUp, retryable: false } }));
+      return Promise.reject(new StoppedWaitingError(gaveUp));
+    }
     if (this.waiting?.ref !== ref) return Promise.reject(new Error(`no pending request ${ref}`));
     const { resolve } = this.waiting;
     this.waiting = null;

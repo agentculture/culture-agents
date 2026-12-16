@@ -44,7 +44,7 @@ export function capabilitiesOf(harness: FakeHarness): Capabilities {
 }
 
 function driverOf(h: FakeHarness): HarnessEntry["driver"] {
-  if (h.real !== undefined) return { module: ASK_DRIVER, options: { kind: h.real, ref: STUB_OPTIONS.ref, identity: STUB_OPTIONS.identity } };
+  if (h.real !== undefined) return { module: ASK_DRIVER, options: { kind: h.real, ref: STUB_OPTIONS.ref, identity: STUB_OPTIONS.identity, ...(h.continuation && { continuation: h.continuation }) } };
   return h.stub === true ? { module: STUB_DRIVER, options: STUB_OPTIONS } : { module: FAKE_DRIVER, options: { steps: h.steps } };
 }
 

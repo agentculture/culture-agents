@@ -28,6 +28,13 @@ export type AskKind = "claude-code" | "opencode";
 
 export interface AskDriverOptions {
   kind: AskKind;
+  /**
+   * Claude Code only, after the answer: `silent`, the harness stopped waiting (the AI SDK's own
+   * `start`, then nothing, as seen live); `slow`, it takes the answer after `SLOW_MS`, inside the
+   * driver's wait; `silent-two`, the model asks one call of two questions and the harness has
+   * stopped waiting by the time both have their answers. Default: the live run's continuation at once.
+   */
+  continuation?: "silent" | "slow" | "silent-two";
   ref: string;
   identity: { name: string; email: string };
 }
@@ -47,13 +54,32 @@ export function askCapabilities(kind: AskKind, harness: string): Capabilities {
     : capabilityDocument({ ...base, transport: OPENCODE_TRANSPORT, core: openCodeCore(), answer: openCodeAnswer() });
 }
 
+/** How long the `slow` harness stays undecided after an answer: inside CLAUDE_ANSWER_WAIT_MS (5 s). */
+export const SLOW_MS = 3000;
+
+/** A continued stream that says nothing past the AI SDK's own `start` until the turn is aborted. */
+async function* silentStream(signal: AbortSignal): AsyncGenerator<StreamPart> {
+  yield { type: "start" };
+  await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+  yield { type: "abort" };
+}
+
+/** The live run's question call with a second question after the first: one call of two questions. */
+function withSecondQuestion(part: StreamPart): StreamPart {
+  if (part.type !== "tool-call" || part.toolName !== "askUserQuestions") return part;
+  const input = part.input as { questions: unknown[] };
+  const second = { id: "question-2", question: "Which file should it go in?", header: "File", options: [] };
+  return { ...part, input: { ...input, questions: [...input.questions, second] } };
+}
+
 /** A fake agent playing the live run's two streams; the continuation writes the answer it carries. */
-function replayAgent(workdir: string): AgentLike {
+function replayAgent(workdir: string, continuation?: AskDriverOptions["continuation"]): AgentLike {
+  const two = continuation === "silent-two";
   const streams: StreamPart[][] = [];
   for (const { stream, raw } of fixture<{ stream: number; raw: StreamPart }>("claude-code-question.ndjson")) {
     const bucket = streams[stream - 1] ?? [];
     streams[stream - 1] = bucket;
-    bucket.push(raw);
+    bucket.push(two ? withSecondQuestion(raw) : raw);
   }
   const play = (parts: StreamPart[], signal: AbortSignal) => ({
     fullStream: Readable.from((function* (): Generator<StreamPart> {
@@ -70,6 +96,8 @@ function replayAgent(workdir: string): AgentLike {
     createSession: async () => ({ experimental_steerTurn: async () => undefined, destroy: async () => undefined }),
     stream: async ({ abortSignal }) => play(streams[0] ?? [], abortSignal),
     continueStream: async ({ toolResults, abortSignal }) => {
+      if (continuation === "silent" || two) return { fullStream: silentStream(abortSignal) };
+      if (continuation === "slow") await new Promise((r) => setTimeout(r, SLOW_MS));
       const answer = Object.values(toolResults[0]?.answers ?? {})[0];
       writeFileSync(join(workdir, "colour.txt"), `${answer?.freeform ?? answer?.optionIds.join(",") ?? ""}\n`);
       return play(streams[1] ?? [], abortSignal);
@@ -106,7 +134,7 @@ export function createDriver(context: DriverContext): Driver {
   const workspaces = new StubWorkspaceFactory(run.id, run.repo, { ref: run.base_commit ?? options.ref, identity: options.identity });
   const backend: HarnessBackend<Workspace> =
     options.kind === "claude-code"
-      ? new ClaudeCodeBackend<Workspace>(run.id, "haiku", ({ workspace }) => replayAgent(workspace.workdir), undefined, 1000, CLAUDE_CODE_ASK_PATH)
+      ? new ClaudeCodeBackend<Workspace>(run.id, "haiku", ({ workspace }) => replayAgent(workspace.workdir, options.continuation), undefined, 1000, CLAUDE_CODE_ASK_PATH)
       : new FakeServerBackend();
   const driver = new RunDriver(workspaces, backend, { task: run.task, commitMessage: `run ${run.id}: changes by ${options.kind}`, processSettleMs: 0 });
   return guardDriver(driver, askCapabilities(options.kind, run.harness));

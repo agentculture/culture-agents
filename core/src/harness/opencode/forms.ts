@@ -12,11 +12,18 @@
  *
  * A form that is not a question, or holds a field of another type, is not raised: the driver takes
  * no tool approvals and answers no other form; it is reported once as a diagnostic.
+ *
+ * A reply the server refuses with 404, for a form its form list no longer shows, means it stopped
+ * waiting and the stream did not say so: the answer is refused (`StoppedWaitingError`; the worker
+ * withdraws its question) instead of being offered again, and the execution ends as the session
+ * authority says. A 404 for a form still listed is a failed delivery: the answer can be sent again.
+ * After an earlier reply attempt for the form ended in an error or a timeout, the refusal says that
+ * attempt may have been taken: the list cannot tell a form the server dropped from one it took.
  */
-import type { AnswerReply } from "../../worker/driver.js";
+import { StoppedWaitingError, type AnswerReply } from "../../worker/driver.js";
 import { AskBook, joinAnswer, type AskPart, type CompleteRequest } from "../common/asks.js";
 import type { TurnEvent } from "../common/types.js";
-import type { FormAnswer, FormInfo, V2Event } from "./client.js";
+import { OpenCodeApiError, type FormAnswer, type FormInfo, type V2Event } from "./client.js";
 
 interface KeptField {
   multiple: boolean;
@@ -99,6 +106,8 @@ export interface FormDeskPorts {
 export class FormDesk {
   private readonly book = new AskBook<KeptForm>();
   private readonly skipped = new Set<string>();
+  /** Forms whose earlier reply attempt ended in an error or a timeout: the server may have taken it. */
+  private readonly attempted = new Set<string>();
 
   constructor(
     private readonly sessionId: string,
@@ -148,12 +157,40 @@ export class FormDesk {
     try {
       await this.ports.reply(this.sessionId, complete.id, formAnswer(complete));
     } catch (err) {
+      if (await this.formGone(err, complete.id)) throw new StoppedWaitingError(this.goneMessage(complete.id));
+      this.attempted.add(complete.id);
       this.book.restore(ref, complete);
       throw err;
+    }
+    this.attempted.delete(complete.id);
+  }
+
+  /** Why an answer to a form the server no longer holds is refused; never "not taken" after an earlier attempt failed. */
+  private goneMessage(formId: string): string {
+    const form = `OpenCode no longer holds the question form ${formId.slice(0, 100)}`;
+    if (!this.attempted.delete(formId)) return `${form}: it stopped waiting for the answer, which was not taken.`;
+    return `${form}, and an earlier attempt to send its answer ended in an error or timed out: that attempt may have been taken by the model; this answer is refused (see the run's events).`;
+  }
+
+  /**
+   * Whether a failed reply means the server no longer holds the form: a 404, AND the form is
+   * absent from the session's form list. A 404 alone is not enough (an unknown route); when the list
+   * still has the form, or cannot be read, the delivery merely failed and the answer can be sent
+   * again. The list cannot tell a form the server dropped from one an earlier reply already answered
+   * (a first response lost, and the stream missed its `form.replied`): `goneMessage` words the
+   * refusal for that case, it does not guard against it.
+   */
+  private async formGone(err: unknown, formId: string): Promise<boolean> {
+    if (!(err instanceof OpenCodeApiError) || err.status !== 404) return false;
+    try {
+      return !(await this.ports.forms(this.sessionId)).some((f) => f.id === formId);
+    } catch {
+      return false;
     }
   }
 
   clear(): void {
     this.book.clear();
+    this.attempted.clear();
   }
 }

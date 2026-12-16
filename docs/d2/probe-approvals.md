@@ -258,6 +258,9 @@ decision or values.
   Code adapter has a `questionTimeoutMs` setting whose unset value is "the
   Claude Code default"; that default was not found and no question was held
   long enough to hit it. OpenCode's limit, if it has one, was not looked for.
+  (Measured on 2026-12-13: the default is 10 minutes, and an answer after it
+  is lost; OpenCode held a question 30 minutes. See
+  `docs/d5/ask-path-live.md`, "A question that waits long".)
 - **The worker process ending while a request is pending.** Every run kept
   the session in one process. The AI SDK has `suspendTurn`, `detach` and
   `createSession({ continueFrom })` carrying `pendingToolApprovals`; none was

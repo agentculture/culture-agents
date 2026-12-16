@@ -1,0 +1,71 @@
+{"t":72,"raw":{"type":"start"}}
+{"t":1757,"raw":{"type":"raw","rawValue":{"type":"system","subtype":"init","sessionId":"50ce0231-c4a0-438f-a7bf-679cc94bfbe4","permissionMode":"bypassPermissions"}}}
+{"t":1759,"raw":{"type":"raw","rawValue":{"type":"system","subtype":"status"}}}
+{"t":2027,"raw":{"type":"raw","rawValue":{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1797175800,"rateLimitType":"five_hour","overageStatus":"rejected","overageDisabledReason":"out_of_credits","isUsingOverage":false,"unifiedWindows":{"five_hour":{"utilization":0.4,"resetsAt":1797175800,"status":"allowed"},"seven_day":{"utilization":0.65,"resetsAt":1797267600,"status":"allowed"}}},"uuid":"391eedf5-95ff-44a9-a819-056f570e117d","session_id":"50ce0231-c4a0-438f-a7bf-679cc94bfbe4"}}}
+{"t":2955,"raw":{"type":"start-step","request":{},"warnings":[]}}
+{"t":2956,"raw":{"type":"tool-call","toolCallId":"toolu_01Sfje45AeujiLWWp3XfDVq2","toolName":"askUserQuestions","input":{"allowPartialAnswers":true,"questions":[{"id":"question-1","question":"Which colour should I use?","header":"Colour","options":[{"id":"option-1","label":"red","description":"Use red"},{"id":"option-2","label":"green","description":"Use green"}],"allowMultiple":false,"allowFreeForm":true}]},"providerExecuted":false,"providerMetadata":{"claude-code":{"nativeRequest":{"questions":[{"question":"Which colour should I use?","header":"Colour","options":[{"label":"red","description":"Use red"},{"label":"green","description":"Use green"}],"multiSelect":false}]},"nativeToolName":"AskUserQuestion"}}}}
+{"t":2956,"raw":{"type":"raw","rawValue":{"type":"stream_event","event":{"type":"message_stop"},"session_id":"50ce0231-c4a0-438f-a7bf-679cc94bfbe4","parent_tool_use_id":null,"uuid":"b42feb3e-e11b-43dd-a9c6-76857f98c5c8","api_message_id":"msg_011ChygSMkgXi7aL9heQWYuk","usage":{"input_tokens":2,"cache_creation_input_tokens":4103,"cache_read_input_tokens":15382,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":4103},"output_tokens":123,"service_tier":"standard","inference_geo":"global","speed":"standard","output_tokens_details":{"thinking_tokens":0},"iterations":[{"input_tokens":2,"output_tokens":123,"cache_read_input_tokens":15382,"cache_creation_input_tokens":4103,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":4103},"type":"message"}]}}}}
+{"t":2957,"raw":{"type":"finish-step","finishReason":"tool-calls","usage":{"inputTokens":0,"inputTokenDetails":{"noCacheTokens":0,"cacheReadTokens":0,"cacheWriteTokens":0},"outputTokens":0,"outputTokenDetails":{"textTokens":0},"totalTokens":0},"providerMetadata":{"claude-code":{"inferredStep":true}},"response":{"id":"ZLTO8ZuDxxR3ZIOz-0","timestamp":"2026-12-13T11:54:47.977Z","modelId":"claude-haiku-5-5","messages":[]},"performance":{"effectiveOutputTokensPerSecond":0,"effectiveTotalTokensPerSecond":0,"stepTimeMs":0,"responseTimeMs":0,"toolExecutionMs":{}}}}
+{"t":2958,"raw":{"type":"finish","finishReason":"tool-calls","totalUsage":{"inputTokens":0,"inputTokenDetails":{"noCacheTokens":0,"cacheReadTokens":0,"cacheWriteTokens":0},"outputTokens":0,"outputTokenDetails":{"textTokens":0},"totalTokens":0},"providerMetadata":{"claude-code":{"inferredStep":true}}}}
+{"t":124637,"raw":{"type":"start"}}
+{"t":124638,"raw":{"type":"start-step","request":{},"warnings":[]}}
+{"t":124638,"raw":{"type":"tool-error","toolCallId":"toolu_016xKp4Fjz8GmygaHF9eoELh","toolName":"askUserQuestions","error":"Error: PreToolUse hook did not respond before its timeout (host client may be unreachable). The tool call was not executed; other configured hooks may not have completed.","providerExecuted":true}}
+{"t":124641,"raw":{"type":"raw","rawValue":{"type":"system","subtype":"status"}}}
+{"t":125311,"raw":{"type":"start-step","request":{},"warnings":[]}}
+{"t":125312,"raw":{"type":"reasoning-start","id":"0a143d67-7385-4496-89ff-669568a0ff02"}}
+{"t":126087,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":"I've"}}
+{"t":126087,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":" fail"}}
+{"t":126088,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":"ed twice now"}}
+{"t":126088,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":", so I won't write colour"}}
+{"t":126088,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":".txt without a"}}
+{"t":126088,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":" real answer or guess at"}}
+{"t":126090,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":" one"}}
+{"t":126091,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":". I should"}}
+{"t":126091,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":" report the fail"}}
+{"t":126091,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":"ure instead of sa"}}
+{"t":126091,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":"ying it"}}
+{"t":126091,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":"'s done."}}
+{"t":126091,"raw":{"type":"reasoning-delta","id":"0a143d67-7385-4496-89ff-669568a0ff02","text":"\n\n"}}
+{"t":126091,"raw":{"type":"reasoning-end","id":"0a143d67-7385-4496-89ff-669568a0ff02"}}
+{"t":126092,"raw":{"type":"text-start","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b"}}
+{"t":126092,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":"I"}}
+{"t":126092,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" couldn't get your"}}
+{"t":126092,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" answer, so I haven't"}}
+{"t":126092,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" created `colour.txt`"}}
+{"t":126092,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" and I'"}}
+{"t":126092,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":"m not replying \"done\""}}
+{"t":126092,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" yet.\n\nThe question tool"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" fail"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":"ed tw"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":"ice with the same error"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":": a PreToolUse"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" hook didn't respond before"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" its timeout, so the question"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" never reached you"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":". I"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" didn't guess a colour"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":", because"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" the"}}
+{"t":126093,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" file should"}}
+{"t":126094,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" contain only your"}}
+{"t":126094,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" answer.\n\nTo fin"}}
+{"t":126094,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":"ish,"}}
+{"t":126094,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" I need either"}}
+{"t":126094,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":":\n- Your"}}
+{"t":126094,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" cho"}}
+{"t":126094,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":"ice,"}}
+{"t":126094,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" red or green, in"}}
+{"t":126094,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" your"}}
+{"t":126095,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" next"}}
+{"t":126102,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" message. I'll write"}}
+{"t":126122,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" it"}}
+{"t":126146,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" to `colour.txt`"}}
+{"t":126166,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" stra"}}
+{"t":126192,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":"ight away.\n- Or the"}}
+{"t":126214,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" hook problem fixed,"}}
+{"t":126234,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":" so I can ret"}}
+{"t":126252,"raw":{"type":"text-delta","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b","text":"ry the question."}}
+{"t":126276,"raw":{"type":"text-end","id":"f2ab159d-97a2-431c-8cfa-01afbd7c642b"}}
+{"t":126287,"raw":{"type":"raw","rawValue":{"type":"stream_event","event":{"type":"message_stop"},"session_id":"50ce0231-c4a0-438f-a7bf-679cc94bfbe4","parent_tool_use_id":null,"uuid":"75d21cfa-2a57-4b6a-92e8-c9a0af384786","api_message_id":"msg_011ChygbQeK6ujst8AFfFuaM","usage":{"input_tokens":2,"cache_creation_input_tokens":331,"cache_read_input_tokens":19691,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":331},"output_tokens":206,"service_tier":"standard","inference_geo":"global","speed":"standard","output_tokens_details":{"thinking_tokens":42},"iterations":[{"input_tokens":2,"output_tokens":206,"cache_read_input_tokens":19691,"cache_creation_input_tokens":331,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":331},"type":"message"}]}}}}
+{"t":126287,"raw":{"type":"finish-step","finishReason":"stop","rawFinishReason":"stop","usage":{"inputTokens":20024,"inputTokenDetails":{"noCacheTokens":2,"cacheReadTokens":19691,"cacheWriteTokens":331},"outputTokens":206,"outputTokenDetails":{"textTokens":206},"totalTokens":20230},"response":{"id":"7lCs4LYms9qrH1rL-0","timestamp":"2026-12-13T11:56:51.307Z","modelId":"haiku","messages":[]},"performance":{"effectiveOutputTokensPerSecond":0,"effectiveTotalTokensPerSecond":0,"stepTimeMs":0,"responseTimeMs":0,"toolExecutionMs":{}}}}
+{"t":126585,"raw":{"type":"finish","finishReason":"stop","rawFinishReason":"stop","totalUsage":{"inputTokens":59204,"inputTokenDetails":{"noCacheTokens":6,"cacheReadTokens":54558,"cacheWriteTokens":4640},"outputTokens":577,"outputTokenDetails":{"textTokens":577},"totalTokens":59781},"providerMetadata":{"claude-code":{"costUsd":0.0018964799999999999,"sessionId":"50ce0231-c4a0-438f-a7bf-679cc94bfbe4"}}}}

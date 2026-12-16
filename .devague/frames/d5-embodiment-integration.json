@@ -4,7 +4,7 @@
   "schema_version": 6,
   "status": "exported",
   "created": "2026-12-12T17:33:26Z",
-  "updated": "2026-12-12T22:13:40Z",
+  "updated": "2026-12-13T10:03:30Z",
   "claims": [
     {
       "id": "c1",
@@ -2213,7 +2213,7 @@
         "docs/d5/ask-path-probe.md"
       ],
       "origin": "llm",
-      "status": "proposed"
+      "status": "approved"
     }
   ],
   "obligations": [

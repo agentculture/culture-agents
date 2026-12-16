@@ -12,7 +12,76 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Start here (2026-12-13): D5 is being built; wave 1 is out
+## Start here (2026-12-16): embodiment 133 was reviewed and fixed; three pull requests wait for the owner
+
+Read this entry first; the ones under it are older.
+
+- **What changed on 2026-12-16** (embodiment 133, tip `01d130d`, 6893 passed):
+  - a review of the whole pull request (verdict: request changes) found three defects and
+    eleven smaller ones; all are fixed in 133 except one the owner left open (below). The
+    review is `pr133.md` in the reports directory beside the briefs. Issue 134 is fixed in 133.
+  - the owner's decisions: the event inlet is a lane with its own switch,
+    `EMBODIMENT_EVENT_INLET`, off by default, and no credential file is written while it is off
+    (`d5`); the default conversation for events starts as the conversation the owner is in
+    (`d6`). Both were tried on the test instance.
+  - decided by the owner on 2026-12-16: the decision model that gates a start is shown the task
+    only, not the repository's name or the harness (finding S4 of the review; left as it is).
+    Nothing of the review waits for him now.
+  - culture-agents 43: its `npm-stage` job failed because npm held 100 staged development
+    versions of the core (its limit). The owner rejected them on 2026-12-16 with the script of
+    the personal skill `npm-clear-staging` (a reject needs his one-time code); all checks pass.
+    Every pull request push stages one more, so it fills again; issue 44 asks for a CLI verb.
+  - the test instance on port 18825 now needs `EMBODIMENT_EVENT_INLET=on` at its start.
+
+- **Open pull requests, all waiting for the owner to merge:**
+  - embodiment 133 (0.27.0, branch `feat/d5-runs-lane`): every embodiment task of the plan up to
+    `t25` except `t23`, the default conversation for events, the run-claim check, and the fixes of
+    three independent reviews. Check its checks and SonarCloud before telling the owner it is green.
+  - culture-agents 43 (0.22.1, branch `runs/d5-wave3`, worktree `d5-wave3`): the long-wait fix,
+    reviewed and fixed; this note and deviations `d1` to `d4` are on that branch.
+  - embeddings-tumbler 17 (0.15.0, `feat/strip-tone`, worktree `strip-tone`): `strip.tone(values)`.
+- **The owner's decisions of 2026-12-15** (all eight are answered; `d1` to `d4` are recorded with
+  `devague deviate`, the others confirm what was built; `d5` and `d6` are of 2026-12-16):
+  1. the gate's decision gets 2.5 s, then the core its 2 s (`d2`);
+  2. an approval by words is judged from the owner's words alone;
+  3. keep `pywebpush`;
+  4. a quiet event starts nothing;
+  5. no fallback model for an event's turn;
+  6. a decision-model check of replies that claim a run action, in this pull request (`d4`);
+  7. "1 default conversation by default, but side conversations allowed. Default conversation
+     can change (Move to another one or create a new one)" (`d1`). Answered on 2026-12-16 (`d6`): the default starts
+     as the conversation the owner is in; with no live conversation the event opens one;
+  8. every new lane is off until the operator turns it on (`d3`). Standing rule: an upgrade must
+     not change how Gwen behaves.
+- **Next, in order:**
+  1. the owner merges the three pull requests; embeddings-tumbler 0.15.0 is released;
+  2. `t23`, the still strip on top of the chat (brief `t23.md` in the briefs directory), its own
+     small embodiment pull request;
+  3. `t26` to `t29` with the owner: the live culture-rules configuration and run events on, the
+     rig (latency, silence, the 0.2 s barge-in bound), the allow-list entry, the acceptance.
+     Each live act needs the owner's go at that moment, the upgrade of the installed core too.
+- **Embodiment worktrees** (under the sibling directory named `.worktrees.embodiment`): `d5b`
+  holds `feat/d5-runs-lane`; `d5-page`, `d5-points`, `d5-claims` and the old `d5` are merged
+  and can be removed once the pull request is merged. The main checkout has uncommitted files
+  that are not ours: never touch it, nor the live unit.
+- **Follow-ups filed in embodiment:** issue 132 (intermittent tests, five by now) and
+  issue 134 (an event that names an agent's conversation; fixed in 133, close it at the merge).
+- **Not verified, for the acceptance:** an arrival's tone and words and a spoken correction
+  through a real speaker; the 0.2 s barge-in bound; the context's points against a real
+  embedding backend; push from the built page to the owner's phone; a real arrivals file from
+  the live unit through the migration; the rollout and roll back on the live unit; a hold of
+  12 hours.
+- **Running on this machine from the main agent's tests** (stop them when the owner is done;
+  their state is in the session's scratchpad, which a reboot wipes): Gwen from the `d5-page`
+  worktree on port 18825 of the tailnet address (runs lane, proactive turns and the run-claim
+  check on, against a private core on a socket under the runtime directory, `ca-t4`); an older
+  one on 18823; the strip pages on 18824.
+- **How reviews went this time:** three independent Claude agents each found real defects that
+  tests had not; the OpenCode cortex review ran 37 minutes past its 45 and, continued in the
+  same session, gave a partial report with its subagents' work lost. Stop a cortex run at its
+  deadline and continue the session with "write the report now".
+
+## Earlier (2026-12-13): D5 is being built; wave 1 is out
 
 **Gate 2 is passed.** The owner squash merged pull request 41 (0.21.4) and said "Let's go" to the
 split as proposed, on 2026-12-13. Cross-repository work in embodiment and embeddings-tumbler was
@@ -29,7 +98,86 @@ approved for that session; a new session asks again before working there or in c
     `feat/d5-t8-run-book`, `feat/d5-t9-arrivals-store`, `feat/d5-t10-stay-silent`,
     `feat/d5-t11-context-chunker`, `feat/d5-t13-bus-kinds`, `feat/d5-t14-event-inlet`;
   - embeddings-tumbler: `feat/still-strip` (worktree `d5-still-strip`), a pull request of its own.
-- **State on 2026-12-13, midday: three pull requests are open, green and reviewed; they wait
+- **State on 2026-12-13, late evening, written for a context compaction (superseded by the
+  entry above).**
+  - **The request in force:** the owner said "Let's go" on the split on 2026-12-13 and drives
+    D5 through the plan's waves; he tests on his phone as parts land and decides design points
+    as they come up. His approval of work in embodiment and embeddings-tumbler was given in
+    that session: a new session asks again before touching those repositories or culture-rules.
+  - **Merged and released:** culture-agents 0.22.0 (pull request 42), embodiment 0.26.0 (131),
+    embeddings-tumbler 0.14.0 (16). Lapse `l5` is approved.
+  - **Open pull requests, waiting for the owner to merge:**
+    - culture-agents 43 (0.22.1, branch `runs/d5-wave3`, worktree `d5-wave3`): a question from
+      a Claude Code run could not be answered after 10 minutes (the adapter's hook timeout,
+      measured); the driver now sets it above the worker's 12 hours and refuses a lost answer
+      with `conflict`. Reviewed; three SonarCloud issues in a test helper were fixed in the
+      last push: check its checks again.
+    - embeddings-tumbler 17 (0.15.0, `feat/strip-tone`, worktree `strip-tone`): the strip
+      shows old to new (`strip.tone(values)`), the owner's variant C; green.
+  - **embodiment, branch `feat/d5-runs-lane`, worktree `d5b`, at `78922cc`, NOT pushed, no
+    version bump yet (it will be 0.27.0):** plan tasks `t7`, `t12`, `t15`, `t16`, `t17`, `t18`,
+    the decision-model gate, and three rounds of review fixes. Suite 6087 passed, 2 skipped;
+    lint clean. Live records of 2026-12-13 are in its `docs/live-test-results/`.
+    - What works live on a test instance (Hebrew, role `cortex`, a real Claude Code run on a
+      private core): start a run by asking for work, stop it, steer and answer by words (a
+      one-word answer included), Gwen speaks up unprompted when a run asks or ends and when a
+      relayed event arrives through the inlet; an event that gives orders is reported, not
+      obeyed.
+    - **Next there, in order (`embodiment/daemon/app.py` is edited by one agent at a time):**
+      `t19` an arrival in the audio (opus; brief written, hooks named in the interface notes),
+      `t20` the context's points for the strip, `t21` arrivals in the chat with the unread
+      mark and the catch-up, `t22` the runs view, `t23` the strip on the page (needs
+      embeddings-tumbler 0.15.0 released), `t24`, `t25` (README, CLAUDE.md, release docs), then
+      an independent review of `t18` and the last fix round (neither is reviewed yet), a
+      version bump, and the pull request. Then `t26` to `t29` with the owner (live
+      culture-rules configuration, the rig, the acceptance).
+    - Known limits to carry into the page tasks and the pull request text: the model can claim
+      it sent an answer without calling the tool (seen once); a chosen silence and an arrival's
+      mark do not survive a reload; the first line of a long reply slides under the two round
+      buttons at the top of the thread; the strip's fit runs on the main thread.
+  - **The owner's decisions of 2026-12-13:** run control is gated by a decision model, not by
+    word rules ("there is no end to it"): `embodiment/runs/gate.py` asks the gateway's
+    `decider` role two questions about the operator's own words and the proposed action;
+    measured 101 of 105 with no wrong act (`2026-12-13-decider-gate.md` in embodiment; the
+    wording is tuned on the same list it is measured on). The strip's colour: variant C, cool
+    to warm, muted.
+  - **Waiting for the owner (he has been asked each; none answered yet):**
+    1. a deviation from the spec's 2 seconds for a start: the decision has its own 2.5 s
+       deadline before the call's 2 s (obligation `o2`); record it with `/deviate` when he
+       approves;
+    2. an approval by words is decided from his own words alone (built as the default, one
+       switch in `gate.py`);
+    3. web push: keep `pywebpush` (17 new packages, `aiohttp` among them) or write the send
+       with `cryptography` alone (recommended);
+    4. a quiet relayed event should start no conversation (recommended; today every event that
+       names no conversation starts one);
+    5. what an event's turn does when the persona's default model is unavailable (today it is
+       empty and nothing tells him);
+    6. whether to build a check for a reply that claims an action no tool performed.
+  - **Running on this machine from the main agent's tests** (stop them when the owner is done;
+    their state and helper scripts are in the session's scratchpad, which a reboot wipes):
+    Gwen from `d5b` on port 18825 of the tailnet address (runs lane on, pointed at a private
+    core on a socket under the runtime directory, `ca-t4`, started from the main checkout at
+    0.22.0, so the 10-minute defect shows there); Gwen from the old `d5` worktree on port
+    18823; the strip pages on port 18824. A `pkill` of the private core was refused by the
+    permission system once; `kill` of its process id worked.
+  - **How the work is done:** one task agent per task (sonnet, or opus where a turn or a driver
+    changes; never fable), each in its own worktree under the sibling directory named
+    `.worktrees.` plus the repository's name, briefed from `devague plan waves --json` with the
+    shared rules file; the main agent merges after the suite passes, tries the thing live on a
+    test instance, has an independent agent review the code (not its conclusions), and has
+    findings fixed before a pull request. OpenCode cortex reviews overran a 45-minute budget by
+    hours twice and stopped once without a report: set a timer, or use independent Claude
+    agents for a second read. The owner also wants the OpenCode worker model to follow new
+    usage pages unaided, and live use of what is built.
+  - **Records:** every task agent's report, review and tester output, the briefs, the shared
+    rules file and `wave1-interfaces.md` (what each task built, for later briefs) are in the
+    acceptance directory outside the repository, `d5-briefs` and `d5-briefs/reports`.
+  - **Seen and not ours:** this machine's gateway has no local model backend reachable, so the
+    persona's default role, speech output and recall fail on the test instances (`cortex` and
+    `decider` are served by other machines). Embodiment has three tests that fail now and then
+    (issue 132 there names two; the third is `test_audio_host.py`'s unreaped-child test).
+- **State on 2026-12-13, midday (superseded by the entry above): three pull requests were open; they waited
   for the owner to merge.**
   - culture-agents 42 (0.22.0): `t1`, `t3`, `t4`, `t5`. The ask path is built in both drivers
     and ran live once per harness (`docs/d5/ask-path-live.md`; the Claude Code run was repeated

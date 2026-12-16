@@ -56,6 +56,8 @@ export class ClaudeCodeBackend<W extends Workspace> implements HarnessBackend<W>
     private readonly closeTimeoutMs: number = SESSION_CLOSE_TIMEOUT_MS,
     /** Whether the ask path is on (CLAUDE_CODE_ASK_PATH in capabilities.ts); off, a question ends the turn as failed. */
     private readonly ask: boolean = false,
+    /** Longest wait after an answer for the continued turn's first sign of life (turn.ts). */
+    private readonly answerWaitMs?: number,
   ) {}
 
   async open(workspace: W, signal: AbortSignal, sink: Sink): Promise<HarnessSession> {
@@ -68,7 +70,7 @@ export class ClaudeCodeBackend<W extends Workspace> implements HarnessBackend<W>
     const session = await agent.createSession({ sessionId: sessionIdFor(this.runId), abortSignal: signal });
     let closed: Promise<void> | null = null;
     return {
-      startTurn: (task) => startClaudeTurn(agent, session, task, { ask: this.ask, tap: tapWriter(this.tap) }),
+      startTurn: (task) => startClaudeTurn(agent, session, task, { ask: this.ask, tap: tapWriter(this.tap), answerWaitMs: this.answerWaitMs }),
       close: () =>
         (closed ??= withTimeout("closing the Claude Code session", this.closeTimeoutMs, () => session.destroy()).catch((err: unknown) => {
           sink({ type: "output", data: { channel: "diagnostic", text: `claude-code: ${errorMessage(err).slice(0, 500)}` } });

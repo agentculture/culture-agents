@@ -14,7 +14,7 @@ import type { TurnEvent } from "../../src/harness/common/types.js";
 import { OpenCodeClient, type FormInfo, type V2Event } from "../../src/harness/opencode/client.js";
 import { openCodeAnswer, OPENCODE_ASK_PATH } from "../../src/harness/opencode/capabilities.js";
 import { startOpenCodeTurn } from "../../src/harness/opencode/turn.js";
-import type { AskedQuestion } from "../../src/worker/driver.js";
+import { isStoppedWaiting, type AskedQuestion } from "../../src/worker/driver.js";
 import { FakeOpenCode } from "./fake-opencode.js";
 
 const FIXTURES = new URL("../../../test/harness/fixtures/", import.meta.url);
@@ -149,6 +149,82 @@ test("a failed reply leaves the question answerable again", async (t) => {
   assert.equal(server.replies.length, 1);
   server.finish("succeeded");
   await turn.outcome;
+});
+
+test("a form the server no longer holds (it stopped waiting, unannounced): the answer is refused, not offered again", async (t) => {
+  const { server, turn, questions } = await setup(t);
+  const form = recordedForm(server.sessionId);
+  server.addForm(form);
+  const [question] = await questions();
+  server.forms.splice(0, server.forms.length); // gone on the server, with no form.cancelled on the stream
+  await assert.rejects(Promise.resolve(turn.answer?.(question?.ref ?? "", { answer: ANSWER })), (err: Error) => isStoppedWaiting(err) && /no longer holds/.test(err.message));
+  await assert.rejects(Promise.resolve(turn.answer?.(question?.ref ?? "", { answer: "late" })), /no pending question/);
+  assert.equal(server.replies.length, 0);
+  server.finish("failed");
+  assert.equal((await turn.outcome).kind, "failed", "the execution ends as the session authority says");
+});
+
+test("a 404 for a form the server still lists is a failed delivery: the answer can be sent again", async (t) => {
+  const { server, turn, questions } = await setup(t);
+  server.addForm(recordedForm(server.sessionId));
+  const [question] = await questions();
+  server.notFoundReplies = 1;
+  await assert.rejects(Promise.resolve(turn.answer?.(question?.ref ?? "", { answer: ANSWER })), (err: Error) => !isStoppedWaiting(err) && /returned 404/.test(err.message));
+  server.onReply = () => server.finish("succeeded");
+  await turn.answer?.(question?.ref ?? "", { answer: ANSWER });
+  assert.equal(server.replies.length, 1);
+  assert.equal((await turn.outcome).kind, "completed");
+});
+
+const refusal = async (answering: Promise<void> | undefined): Promise<Error> => {
+  try {
+    await answering;
+  } catch (err) {
+    return err as Error;
+  }
+  throw new Error("the answer was taken");
+};
+
+test("a plain 404 for a form no longer listed, with no earlier attempt: the answer is refused as not taken", async (t) => {
+  const { server, turn, questions } = await setup(t);
+  server.addForm(recordedForm(server.sessionId));
+  const [question] = await questions();
+  server.forms.splice(0, server.forms.length);
+  const err = await refusal(turn.answer?.(question?.ref ?? "", { answer: ANSWER }));
+  assert.ok(isStoppedWaiting(err));
+  assert.match(err.message, /stopped waiting for the answer, which was not taken/);
+  server.finish("failed");
+  await turn.outcome;
+});
+
+test("an earlier reply attempt that failed, then a 404 for a form no longer listed: refused, saying the earlier attempt may have been taken, never that it was not", async (t) => {
+  const { server, turn, questions } = await setup(t);
+  server.addForm(recordedForm(server.sessionId));
+  const [question] = await questions();
+  server.failReplies = 1;
+  await assert.rejects(Promise.resolve(turn.answer?.(question?.ref ?? "", { answer: ANSWER })), /returned 500/);
+  server.forms.splice(0, server.forms.length); // gone: perhaps the first reply was taken, and the stream missed its form.replied
+  const err = await refusal(turn.answer?.(question?.ref ?? "", { answer: ANSWER }));
+  assert.ok(isStoppedWaiting(err), "the question is withdrawn all the same");
+  assert.match(err.message, /may have been taken/);
+  assert.doesNotMatch(err.message, /not taken/);
+  server.finish("failed");
+  await turn.outcome;
+});
+
+test("a 404 whose form list then cannot be read: the question stays pending and the caller hears a retryable delivery error", async (t) => {
+  const { server, turn, questions } = await setup(t);
+  server.addForm(recordedForm(server.sessionId));
+  const [question] = await questions();
+  server.notFoundReplies = 1;
+  server.failFormLists = 1;
+  const err = await refusal(turn.answer?.(question?.ref ?? "", { answer: ANSWER }));
+  assert.equal(isStoppedWaiting(err), false, "not withdrawn: the worker answers unavailable, retryable");
+  assert.match(err.message, /returned 404/);
+  server.onReply = () => server.finish("succeeded");
+  await turn.answer?.(question?.ref ?? "", { answer: ANSWER });
+  assert.equal(server.replies.length, 1, "the question was still pending, and the answer sent again is taken");
+  assert.equal((await turn.outcome).kind, "completed");
 });
 
 test("a cancel while a question waits interrupts the execution and sends no reply", async (t) => {

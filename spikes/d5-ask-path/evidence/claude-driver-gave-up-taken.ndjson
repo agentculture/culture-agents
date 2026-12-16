@@ -1,0 +1,8 @@
+{"t":"0.1s","at":"2026-12-13T12:00:00.274Z","probe":"claude-driver-gave-up","holdMs":20000,"questionTimeoutMs":43800000}
+{"t":"5.0s","at":"2026-12-13T12:00:05.119Z","event":{"type":"output","data":{"channel":"tool_call","text":"{\"allowPartialAnswers\":true,\"questions\":[{\"id\":\"question-1\",\"question\":\"Which colour should I use?\",\"header\":\"Colour\",\"options\":[{\"id\":\"option-1\",\"label\":\"red\",\"description\":\"Write \\\"red\\\" to colour.txt\"},{\"id\":\"option-2\",\"label\":\"green\",\"description\":\"Write \\\"green\\\" to colour.txt\"}],\"allowMultiple\":false,\"allowFreeForm\":true}]}","tool":"askUserQuestions"}}}
+{"t":"5.0s","at":"2026-12-13T12:00:05.127Z","event":{"type":"question","question":{"text":"Which colour should I use?","choices":[{"id":"option-1","label":"red","description":"Write \"red\" to colour.txt"},{"id":"option-2","label":"green","description":"Write \"green\" to colour.txt"}],"free_text":true,"multiple":false,"ref":"toolu_01BMZ4RhdrU5BA3ifWtJVVz6#question-1","kind":"question"}}}
+{"t":"25.8s","at":"2026-12-13T12:00:25.971Z","answer":"Green","refused":null,"refusedAfterS":0.728}
+{"t":"27.3s","at":"2026-12-13T12:00:27.483Z","event":{"type":"output","data":{"channel":"tool_call","text":"{\"file_path\":\"colour.txt\",\"content\":\"Green\"}","tool":"write"}}}
+{"t":"27.4s","at":"2026-12-13T12:00:27.522Z","event":{"type":"output","data":{"channel":"tool_result","text":"{\"type\":\"create\",\"filePath\":\"colour.txt\",\"content\":\"Green\",\"structuredPatch\":[],\"originalFile\":null,\"userModified\":false}","tool":"write"}}}
+{"t":"28.5s","at":"2026-12-13T12:00:28.686Z","outcome":{"kind":"completed","summary":"done"}}
+{"t":"35.3s","at":"2026-12-13T12:00:35.474Z","result":"PASS"}

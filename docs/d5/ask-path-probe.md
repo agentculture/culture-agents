@@ -76,7 +76,8 @@ Nothing beyond the D2 record's own list was measured today. Still open from that
 relevant to `t4`:
 
 - a wait longer than 5 minutes (the Claude Code adapter has a question timeout whose default was
-  not found);
+  not found; measured later the same day at 10 minutes, see "A question that waits long" in
+  `ask-path-live.md`);
 - the worker process ending while a question is pending;
 - steer or cancel while a question is pending;
 - more than one pending question, and a second answer to the same question;

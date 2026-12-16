@@ -1,0 +1,98 @@
+{
+  "plan_slug": "d5-embodiment-integration",
+  "schema_version": 2,
+  "created": "2026-12-15T18:44:51Z",
+  "updated": "2026-12-16T07:30:23Z",
+  "deviations": [
+    {
+      "id": "d1",
+      "what": "A relayed event that names no conversation goes to one default conversation, not to a new conversation each time. The default conversation exists by default and the operator can change it: move it to another existing conversation, or create a new one. An event that names a conversation still goes to that one (a side conversation).",
+      "task_ref": "t18",
+      "reason": "Owner decision on 2026-12-15, after an independent review found that one new conversation per event allows up to 360 new conversations an hour at the inlet's cap. The owner's words: '1 default conversation by default, but side conversations allowed. Default conversation can change (Move to another one or create a new one)'. Condition h17's first half (one relayed event starts a new conversation) is met in the acceptance by an event that arrives when the operator has just created a new default conversation, or by naming one.",
+      "affects": [
+        "t29",
+        "t21"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 1
+    },
+    {
+      "id": "d2",
+      "what": "The run-control gate asks the gateway's decision model before a start, stop, steer or answer, with its own deadline of 2.5 seconds; the call to the core then keeps its own 2 seconds. Obligation o2's 2 seconds for a start no longer covers the whole tool call: the bound is decision within 2.5 s, then the core within 2 s (worst case 4.5 s; measured decision latency median 0.95 s, 90th percentile 1.06 s over 121 sentences).",
+      "task_ref": "t15",
+      "reason": "Owner decision on 2026-12-15 ('2.5 s + 2 s'). The owner ruled on 2026-12-13 that intent is decided by the decision model, not by word rules; a 1.2 s decision deadline timed out on a cold call, and a refusal on a slow first call costs the operator more than a second of waiting. The gate fails closed either way.",
+      "affects": [
+        "t16",
+        "t29"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 2
+    },
+    {
+      "id": "d3",
+      "what": "Every lane D5 adds to Gwen is off until the operator turns it on, so an upgrade to embodiment 0.27.0 alone changes nothing she does. Turns the daemon starts for an arrival are off unless EMBODIMENT_PROACTIVE_TURNS=on; an arrival's tone and words are off unless EMBODIMENT_SPEECH_LEVEL is normal or urgent; web push is off unless EMBODIMENT_WEB_PUSH=on and a public hostname are set; the runs lane stays off until its three settings are named. Claim c46 (proactive turns ship on in D5) and condition h34 (the switch's default is on in the released configuration) no longer hold as written: the switch exists and its default is off. The level cap for speech (q18, default normal and urgent) keeps its levels; its default is off. The event inlet has no switch: nothing arrives until the operator hands its credential to a relay.",
+      "task_ref": "t17",
+      "reason": "Owner decision on 2026-12-15 ('b it is', option B: off by default, each lane turned on explicitly like the runs lane). The release task found that daemon-started turns and arrival audio were on by default, so an upgrade alone would let Gwen speak unprompted about an arrival. The acceptance (t29) turns each lane on by its setting and checks h34's other half unchanged: turning the switch off stops daemon-started turns and spoken words but not the entries in the chat, and status shows its state.",
+      "affects": [
+        "t19",
+        "t24",
+        "t25",
+        "t29"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 3
+    },
+    {
+      "id": "d4",
+      "what": "A check of Gwen's replies is added, which the plan did not have: after a reply of the operator's own turn in which no run tool was called, the gateway's decision model is asked whether the reply claims that Gwen started, stopped, steered or answered a run; at 0.8 or more a fixed correction is written to the conversation, naming the reply it corrects, shown on the page under that reply and spoken for a spoken turn with live voice on. It is off unless EMBODIMENT_RUN_CLAIM_CHECK=on and the runs lane is on, it fails closed (a slow, failed or unclear check adds nothing), and it comes after the reply (about a second), it does not prevent it. Measured against 80 replies: 77 right, 13 of 16 held-out rows, no clear reply corrected.",
+      "task_ref": "t15",
+      "reason": "Owner decision on 2026-12-15 ('Model check, in this PR'), after a live reply said a run was started when no run tool had been called. The honest replies (h43) cover a tool call that was refused, not a claim with no tool call at all. Built in the embodiment 0.27.0 pull request with its own measured list of replies, by the owner's rule that intent is decided by the decision model and not by word rules.",
+      "affects": [
+        "t22",
+        "t25",
+        "t29"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 4
+    },
+    {
+      "id": "d5",
+      "what": "The event inlet becomes a lane with its own switch, amending d3: EMBODIMENT_EVENT_INLET is off by default. With it off, a start of embodiment reads and writes no inlet credential file and the inlet refuses every caller; with it on, the credential is read or minted at that start, and the operator still hands it to a relay by hand. Before this, 0.27.0 minted the credential at the first start with no setting.",
+      "task_ref": "t14",
+      "reason": "Owner decision, 2026-12-16 (\"1. recommendation accepted\"), on finding S2 of the review of embodiment pull request 133: minting the file at the first start broke the rule that an upgrade changes nothing until a lane is turned on.",
+      "affects": [
+        "t18",
+        "t25",
+        "t26"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 5
+    },
+    {
+      "id": "d6",
+      "what": "The default conversation for events starts as the conversation the operator is in, amending d1: with no default yet (or one that no longer exists), the first event that names no conversation joins the daemon's live conversation and makes it the default, with no new conversation and no first row. With no live conversation, or one another agent holds over the mesh, the event opens a new conversation as d1 built. An event never replaces a default that exists.",
+      "task_ref": "t18",
+      "reason": "Owner decision, 2026-12-16 (\"3. yes\"), on the question d1 left open: whether the default should start as the conversation he is in.",
+      "affects": [
+        "t20"
+      ],
+      "origin": "user",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 6
+    }
+  ],
+  "evidence": [],
+  "deltas": [],
+  "supersessions": []
+}

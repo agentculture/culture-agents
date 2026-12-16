@@ -43,6 +43,20 @@ export interface AnswerReply {
   decision?: Decision;
 }
 
+/**
+ * Thrown by `Driver.answer` when the harness can no longer take an answer to the request (it stopped
+ * waiting for it). The worker then withdraws the question and refuses the answer with `conflict`
+ * (no `run.answer` for that question). The Claude Code driver then ends the run `failed`; an
+ * OpenCode run ends as its session says. Read by its marker, not `instanceof`.
+ */
+export class StoppedWaitingError extends Error {
+  override readonly name = "StoppedWaitingError";
+  readonly stoppedWaiting = true;
+}
+
+/** Whether a driver's answer failed because the harness stopped waiting (see `StoppedWaitingError`). */
+export const isStoppedWaiting = (err: unknown): boolean => (err as { stoppedWaiting?: unknown } | null)?.stoppedWaiting === true;
+
 /** What a driver reports. The stream ends after its first outcome event. */
 export type DriverEvent =
   /** The harness session started (the run moves to `running`). */

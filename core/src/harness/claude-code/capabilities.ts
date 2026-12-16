@@ -40,7 +40,9 @@ export function claudeCodeAnswer(on: boolean = CLAUDE_CODE_ASK_PATH): Capability
     "Tool approvals are not raised: the driver runs Claude Code with allow-all permissions, so only the model's own questions reach the operator.",
     "While a question waits, a steer is refused and not delivered; a cancel ends the wait and the run.",
     "The question waits in the worker process and the harness's session: a core restart keeps it, but if the worker ends, the question ends with the run.",
-    "A question has its own time limit of 12 hours, or less when the operator configured less; the run's deadline pauses while it is pending. No real harness was measured holding a question for longer than 5 minutes, and the adapter's own question timeout (left at the Claude Code default) was not found.",
+    "A question has its own time limit of 12 hours, or less when the operator configured less; the run's deadline pauses while it is pending. Claude Code holds a question in a hook whose own timeout defaults to 10 minutes; the driver sets it to 12 hours and 10 minutes, so the run's own limit comes first. Measured live: holds up to 9 minutes with the default, and 30 minutes with a hook timeout of 12 hours; a longer hold was not measured.",
+    "If the harness has stopped waiting when the answer comes (its continued turn stays silent for 5 seconds, or shows the harness's own error for a question call), the answer is refused with conflict and not recorded, the question is withdrawn, and the run ends failed saying Claude Code stopped waiting.",
+    "Two exceptions to an answer not recorded: with a call of several questions, a question answered before the refused one stays accepted and recorded although the model never received it (the answers reach Claude Code only once every question of the call has one); and the harness's own error for the answered call found later in the continued stream fails the run after the caller already got its accepted answer.",
     "The live run of this path is recorded in docs/d5/ask-path-live.md.",
   );
 }

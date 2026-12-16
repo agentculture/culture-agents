@@ -55,7 +55,7 @@ export function deferredCapabilities(): Pick<
  * both harnesses can ask; the capability is what the driver does, not what the harness could do.
  */
 export const NO_ASK_PATH =
-  "This harness's driver has no ask path: it raises no question, so it takes no answer. The probes in docs/d2/probe-approvals.md and docs/d5/ask-path-probe.md show the harness itself can ask (holds of up to 5 minutes measured, 12 hours not).";
+  "This harness's driver has no ask path: it raises no question, so it takes no answer. The probes in docs/d2/probe-approvals.md and docs/d5/ask-path-probe.md show the harness itself can ask (holds of up to 30 minutes measured in docs/d5/ask-path-live.md, 12 hours not).";
 
 export const supported = (...caveats: string[]): Capability => ({ supported: true, reason: null, caveats });
 export const unsupported = (reason: string): Capability => ({ supported: false, reason, caveats: [] });
