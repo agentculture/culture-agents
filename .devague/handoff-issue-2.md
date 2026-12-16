@@ -24,10 +24,9 @@ Read this entry first; the ones under it are older.
     `EMBODIMENT_EVENT_INLET`, off by default, and no credential file is written while it is off
     (`d5`); the default conversation for events starts as the conversation the owner is in
     (`d6`). Both were tried on the test instance.
-  - **open with the owner:** whether the decision model that gates a start should also be shown
-    the repository's name and the harness the model chose (today it is shown the task only;
-    both are bounded by the configured lists). Showing them changes the gate's wording, so the
-    gate would be measured again. He asked why it is needed; nothing is built.
+  - decided by the owner on 2026-12-16: the decision model that gates a start is shown the task
+    only, not the repository's name or the harness (finding S4 of the review; left as it is).
+    Nothing of the review waits for him now.
   - culture-agents 43: its `npm-stage` job fails because npm holds 100 staged development
     versions of the core, which only the owner can remove (2FA). The job is not required; whether
     the release on merge is affected is not known.
