@@ -36,8 +36,20 @@ Read this entry first; the ones under it are older.
     `embodiment-backup-2026-12-16-before-0.27.0` beside it. Roll back of this step: put the
     unit's checkout back on 0.25.1, which is what it ran, and restart. Once 0.28.0 is on the
     unit, the roll back is to 0.27.0.
-  - not done: a real conversation with her since the upgrade (asked of the owner); 0.28.0 on
-    the unit (needs his go); any lane turned on.
+  - 0.28.0 is on the unit (2026-12-18, down 7 seconds), from the merge commit of 135, with
+    every lane reading off afterwards. State was copied first to
+    `embodiment-backup-2026-12-18-before-0.28.0`. Roll back: the checkout back on 0.27.0.
+  - the inlet is on (2026-12-18): `EMBODIMENT_EVENT_INLET=on` in the unit's environment file
+    (a copy from before the change is beside it, ending `.before-inlet-2026-12-18`). The
+    credential file was minted with mode 0600 and the ledger got its one expected entry
+    (`http-inlet-credential-created`). One quiet test event was accepted, the same id again
+    was a duplicate, a caller with no credential got 401, one arrival is kept and unseen in
+    a default conversation the event opened, and no turn started. The credential is handed
+    to no relay yet (`t26`). `status["arrival_audio"]["tones"]` reads `{"level": 1}` after
+    the quiet event, where the rollout document says it stays empty: read it as one arrival
+    not played because of its level, and check the wording at the acceptance.
+  - not done: a real conversation with her since the upgrades (asked of the owner); the test
+    arrival seen on the page; any other lane.
   - the rollout's order (`docs/rollout-d5.md` in embodiment): the inlet with one test event;
     her own turns and the speech level; the runs lane (also needs Gwen on the core's
     allow-list and the upgrade of the installed core, each its own go); push; the run-claim
@@ -49,8 +61,7 @@ Read this entry first; the ones under it are older.
   - 0.28.0 on the live unit and the inlet as the first lane, with one test event ("approved
     as recommended"). Every later lane still needs his word.
 - **Next, in order:**
-  1. 0.28.0 on the live unit and the inlet with one test event (approved 2026-12-18), then
-     his go for the next lane;
+  1. his go for the next lane (her own turns and the speech level);
   2. `t26`: the relay guide and the live culture-rules configuration with run events on;
   3. `t27` and `t28` on the rig (latency, silence, the 0.2 s barge-in bound);
   4. `t29`: the live acceptance and its record; then `validate-delivery` and
