@@ -2,7 +2,7 @@
   "plan_slug": "d5-embodiment-integration",
   "schema_version": 2,
   "created": "2026-12-15T18:44:51Z",
-  "updated": "2026-12-16T08:44:32Z",
+  "updated": "2026-12-18T21:02:58Z",
   "deviations": [
     {
       "id": "d1",
@@ -98,7 +98,7 @@
       "reason": "Found by the task agent on 2026-12-16 against the installed package: update() answers invalid-field for points with no label. The alternative is a new embeddings-tumbler release that makes label optional in the strip form.",
       "affects": [],
       "origin": "llm",
-      "status": "proposed",
+      "status": "approved",
       "classification": "acceptable",
       "seq": 7
     }

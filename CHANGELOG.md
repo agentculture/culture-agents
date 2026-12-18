@@ -9,7 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Working state only: the handoff note says every build task of D5 is merged (embodiment 0.27.0 and 0.28.0, embeddings-tumbler 0.15.0 and 0.15.1) and what the live part needs from the owner; deviation `d7` of the D5 plan is recorded as proposed (an empty label on every point handed to the still strip, and the strip's own switch).
+- Working state only: the handoff note says every build task of D5 is merged (embodiment 0.27.0 and 0.28.0, embeddings-tumbler 0.15.0 and 0.15.1) and what the live part needs from the owner; deviation `d7` of the D5 plan is recorded, and approved by the owner on 2026-12-18 (an empty label on every point handed to the still strip, and the strip's own switch).
 
 ## [0.22.1] - 2026-12-13
 

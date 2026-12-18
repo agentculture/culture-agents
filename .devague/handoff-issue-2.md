@@ -42,16 +42,15 @@ Read this entry first; the ones under it are older.
     her own turns and the speech level; the runs lane (also needs Gwen on the core's
     allow-list and the upgrade of the installed core, each its own go); push; the run-claim
     check. The strip's switch is one more.
-- **Waiting for the owner:**
-  - deviation `d7` (proposed, recorded on this branch): every point handed to the viewer
-    carries an empty label and fixed constants for the fields the viewer's contract requires,
-    because the released viewer refuses a point without a label field; and the strip's switch.
-    Yes keeps it (`devague deviate --confirm d7 --plan d5-embodiment-integration`, his word
-    only); no means a viewer release that makes the label optional;
-  - which lane to turn on next.
+- **The owner's decisions of 2026-12-18:**
+  - deviation `d7` is approved ("d7 yes"): every point handed to the viewer carries an empty
+    label and fixed constants for the fields the viewer's contract requires, because the
+    released viewer refuses a point without a label field; and the strip has its own switch;
+  - 0.28.0 on the live unit and the inlet as the first lane, with one test event ("approved
+    as recommended"). Every later lane still needs his word.
 - **Next, in order:**
-  1. the owner's go for 0.28.0 on the live unit and for the first lane (recommended: the inlet,
-     with one test event);
+  1. 0.28.0 on the live unit and the inlet with one test event (approved 2026-12-18), then
+     his go for the next lane;
   2. `t26`: the relay guide and the live culture-rules configuration with run events on;
   3. `t27` and `t28` on the rig (latency, silence, the 0.2 s barge-in bound);
   4. `t29`: the live acceptance and its record; then `validate-delivery` and
