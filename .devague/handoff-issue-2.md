@@ -26,13 +26,16 @@ Read this entry first; the ones under it are older.
   - embeddings-tumbler 17 (0.15.0, `strip.tone`) and 18 (0.15.1: SonarCloud's four findings,
     and a browser test that failed at random because its measuring window took in a
     neighbouring dot). Embodiment pins the viewer at exactly 0.15.0; 0.15.1 changes only the
-    version string in the shipped file.
+    version string in the shipped file. Its publish run on main failed once on an older
+    test (`test_the_log_line_names_method_path_op_status_and_length`, a broken pipe in the
+    test's server) and passed when run again; 0.15.1 is on PyPI.
 - **The live unit** (the owner's go of 2026-12-16 was "step by step": ask before each lane):
   - step 1 is done (2026-12-16): the unit moved from 0.25.1 to 0.27.0 with no D5 setting, down
     for 8 seconds. Every new lane read off, no inlet credential file was written, the ledger
     had 123 entries before and after. The state directory was copied beforehand to
-    `embodiment-backup-2026-12-16-before-0.27.0` beside it. Roll back: put the unit's checkout
-    back on 0.25.1 and restart.
+    `embodiment-backup-2026-12-16-before-0.27.0` beside it. Roll back of this step: put the
+    unit's checkout back on 0.25.1, which is what it ran, and restart. Once 0.28.0 is on the
+    unit, the roll back is to 0.27.0.
   - not done: a real conversation with her since the upgrade (asked of the owner); 0.28.0 on
     the unit (needs his go); any lane turned on.
   - the rollout's order (`docs/rollout-d5.md` in embodiment): the inlet with one test event;
@@ -58,11 +61,12 @@ Read this entry first; the ones under it are older.
   one-time code); embodiment issue 132 (intermittent tests).
 - **Test instances on the development machine** (state in the session's scratchpad, which a
   reboot wipes): Gwen from the `d5-strip` worktree on port 18825 with every switch on except
-  push, against a private core; an older one on 18823; the strip pages on 18824. Stop them
-  when the owner is done.
+  push, against a private core; an older one from the old `d5` worktree on 18823; the strip
+  pages on 18824. Stop them when the owner is done.
 - **Worktrees that can be removed** (all merged): embodiment `gwen-next`, `d5b`, `d5-page`,
-  `d5-points`, `d5-claims`, the old `d5`, `d5-strip`; embeddings-tumbler `strip-tone` and
-  `sonar-fake-dom`. Never touch embodiment's main checkout.
+  `d5-points`, `d5-claims`; embeddings-tumbler `strip-tone` and `sonar-fake-dom`. Embodiment
+  `d5-strip` and the old `d5` only after the test instances that run from them are stopped.
+  Never touch embodiment's main checkout, nor `gwen-live`, which the live unit runs from.
 - **Not verified, for the acceptance:** as listed in the entry of 2026-12-16 below, and: the
   two fixes of 2026-12-18 in a real browser; the strip in the dark theme and on a phone.
 
