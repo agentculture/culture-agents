@@ -12,9 +12,77 @@ This is working state, not a design document. The authoritative records are:
   `docs/deliveries/2026-11-24-issue-2-cross-repo-reorganization.md` and the
   derived `docs/current-spec.md`.
 
-## Start here (2026-12-16): embodiment 133 was reviewed and fixed; three pull requests wait for the owner
+## Start here (2026-12-18): every build task of D5 is merged; the live part with the owner is next
 
 Read this entry first; the ones under it are older.
+
+- **Merged** (all squash merged by the owner):
+  - embodiment 133 (0.27.0): the plan's embodiment tasks up to `t25`, except `t23`;
+  - embodiment 135 (0.28.0, merged 2026-12-18): `t23`, the still strip on top of the chat, with
+    its switch `EMBODIMENT_CONTEXT_STRIP`, off by default. A review on 2026-12-18 found two
+    defects (points that arrive while the context is still being embedded were not drawn; a
+    theme change redrew in the old colours); both are fixed with tests that failed first;
+  - culture-agents 43 (0.22.1);
+  - embeddings-tumbler 17 (0.15.0, `strip.tone`) and 18 (0.15.1: SonarCloud's four findings,
+    and a browser test that failed at random because its measuring window took in a
+    neighbouring dot). Embodiment pins the viewer at exactly 0.15.0; 0.15.1 changes only the
+    version string in the shipped file. Its publish run on main failed once on an older
+    test (`test_the_log_line_names_method_path_op_status_and_length`, a broken pipe in the
+    test's server) and passed when run again; 0.15.1 is on PyPI.
+- **The live unit** (the owner's go of 2026-12-16 was "step by step": ask before each lane):
+  - step 1 is done (2026-12-16): the unit moved from 0.25.1 to 0.27.0 with no D5 setting, down
+    for 8 seconds. Every new lane read off, no inlet credential file was written, the ledger
+    had 123 entries before and after. The state directory was copied beforehand to
+    `embodiment-backup-2026-12-16-before-0.27.0` beside it. Roll back of this step: put the
+    unit's checkout back on 0.25.1, which is what it ran, and restart. Once 0.28.0 is on the
+    unit, the roll back is to 0.27.0.
+  - 0.28.0 is on the unit (2026-12-18, down 7 seconds), from the merge commit of 135, with
+    every lane reading off afterwards. State was copied first to
+    `embodiment-backup-2026-12-18-before-0.28.0`. Roll back: the checkout back on 0.27.0.
+  - the inlet is on (2026-12-18): `EMBODIMENT_EVENT_INLET=on` in the unit's environment file
+    (a copy from before the change is beside it, ending `.before-inlet-2026-12-18`). The
+    credential file was minted with mode 0600 and the ledger got its one expected entry
+    (`http-inlet-credential-created`). One quiet test event was accepted, the same id again
+    was a duplicate, a caller with no credential got 401, one arrival is kept and unseen in
+    a default conversation the event opened, and no turn started. The credential is handed
+    to no relay yet (`t26`). `status["arrival_audio"]["tones"]` reads `{"level": 1}` after
+    the quiet event, where the rollout document says it stays empty: read it as one arrival
+    not played because of its level, and check the wording at the acceptance.
+  - not done: a real conversation with her since the upgrades (asked of the owner); the test
+    arrival seen on the page; any other lane.
+  - the rollout's order (`docs/rollout-d5.md` in embodiment): the inlet with one test event;
+    her own turns and the speech level; the runs lane (also needs Gwen on the core's
+    allow-list and the upgrade of the installed core, each its own go); push; the run-claim
+    check. The strip's switch is one more.
+- **The owner's decisions of 2026-12-18:**
+  - deviation `d7` is approved ("d7 yes"): every point handed to the viewer carries an empty
+    label and fixed constants for the fields the viewer's contract requires, because the
+    released viewer refuses a point without a label field; and the strip has its own switch;
+  - 0.28.0 on the live unit and the inlet as the first lane, with one test event ("approved
+    as recommended"). Every later lane still needs his word.
+- **Next, in order:**
+  1. his go for the next lane (her own turns and the speech level);
+  2. `t26`: the relay guide and the live culture-rules configuration with run events on;
+  3. `t27` and `t28` on the rig (latency, silence, the 0.2 s barge-in bound);
+  4. `t29`: the live acceptance and its record; then `validate-delivery` and
+     `summarize-delivery`.
+- **Also open:** issue 44 here (a CLI verb to clear npm's staged development versions; until
+  then the personal skill `npm-clear-staging`, and the owner approves each reject with his
+  one-time code); embodiment issue 132 (intermittent tests).
+- **Test instances on the development machine** (state in the session's scratchpad, which a
+  reboot wipes): Gwen from the `d5-strip` worktree on port 18825 with every switch on except
+  push, against a private core; an older one from the old `d5` worktree on 18823; the strip
+  pages on 18824. Stop them when the owner is done.
+- **Worktrees that can be removed** (all merged): embodiment `gwen-next`, `d5b`, `d5-page`,
+  `d5-points`, `d5-claims`; embeddings-tumbler `strip-tone` and `sonar-fake-dom`. Embodiment
+  `d5-strip` and the old `d5` only after the test instances that run from them are stopped.
+  Never touch embodiment's main checkout, nor `gwen-live`, which the live unit runs from.
+- **Not verified, for the acceptance:** as listed in the entry of 2026-12-16 below, and: the
+  two fixes of 2026-12-18 in a real browser; the strip in the dark theme and on a phone.
+
+## 2026-12-16: embodiment 133 was reviewed and fixed; three pull requests waited for the owner
+
+This entry is older; the pull requests it lists are merged.
 
 - **What changed on 2026-12-16** (embodiment 133, tip `01d130d`, 6893 passed):
   - a review of the whole pull request (verdict: request changes) found three defects and

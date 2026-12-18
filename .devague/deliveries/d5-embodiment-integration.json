@@ -2,7 +2,7 @@
   "plan_slug": "d5-embodiment-integration",
   "schema_version": 2,
   "created": "2026-12-15T18:44:51Z",
-  "updated": "2026-12-16T07:30:23Z",
+  "updated": "2026-12-18T21:02:58Z",
   "deviations": [
     {
       "id": "d1",
@@ -90,6 +90,17 @@
       "status": "approved",
       "classification": "acceptable",
       "seq": 6
+    },
+    {
+      "id": "d7",
+      "what": "The data the page hands the still strip carries an empty label on every point and fixed constants for the fields the viewer's data contract requires (model, provenance source and producer, text_included false). Honesty condition h51 says the data contains no label or text field; the released viewer (embeddings-tumbler 0.15.0) refuses a point without a label field, which may be empty. No text of the conversation reaches the viewer, and a test pins that every label is empty and that no string comes from the daemon. Also added: a switch, EMBODIMENT_CONTEXT_STRIP, off by default, because the first read of the points route starts embedding work (follows d3).",
+      "task_ref": "t23",
+      "reason": "Found by the task agent on 2026-12-16 against the installed package: update() answers invalid-field for points with no label. The alternative is a new embeddings-tumbler release that makes label optional in the strip form.",
+      "affects": [],
+      "origin": "llm",
+      "status": "approved",
+      "classification": "acceptable",
+      "seq": 7
     }
   ],
   "evidence": [],
